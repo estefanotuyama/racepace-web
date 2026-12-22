@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./protocol": "./protocol/index.ts"
+    "./protocol": "./protocol/index.ts",
+    "./session": "./session/index.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"
