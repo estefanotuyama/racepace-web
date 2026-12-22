@@ -5,7 +5,7 @@ became seventh, months later. https://github.com/jolpica/jolpica-f1
 """
 
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -178,11 +178,9 @@ class OfficialSource:
         rows = race.QualifyingResults
         if all(row.Q1 is None for row in rows):
             return None
-        return _in_order(
-            [
-                OfficialQualifyingRow(row.number, row.position, (row.Q1, row.Q2, row.Q3))
-                for row in rows
-            ]
+        return tuple(
+            OfficialQualifyingRow(row.number, row.position, (row.Q1, row.Q2, row.Q3))
+            for row in rows
         )
 
     def _round(
@@ -219,21 +217,6 @@ class OfficialSource:
                 for row in teams.StandingsLists[0].ConstructorStandings
             ),
         )
-
-
-def _in_order(rows: list[OfficialQualifyingRow]) -> tuple[OfficialQualifyingRow, ...]:
-    """In Imola 2025 the record has two cars in 16th place. Then the times decide: first by the last
-    part somebody has a time in, and then by that time."""
-    if [row.position for row in rows] == list(range(1, len(rows) + 1)):
-        return tuple(rows)
-
-    def by_time(row: OfficialQualifyingRow) -> tuple:
-        first, second, third = row.segments_ms
-        reached = [third is None, second is None, first is None]
-        return (*reached, third or second or first or 0)
-
-    ordered = sorted(rows, key=by_time)
-    return tuple(replace(row, position=place) for place, row in enumerate(ordered, start=1))
 
 
 def _row(row: _Finisher) -> OfficialRaceRow:

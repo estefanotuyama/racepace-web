@@ -145,6 +145,23 @@ def test_a_driver_without_a_time_has_laps_but_no_place(downloads, tmp_path):
             ],
             "best laps match the official times",
         ),
+        # Colapinto was the last of the sixteen in Q2, and has a time in it.
+        (
+            lambda rows: [r | {"Q2": ""} if r["number"] == "43" else r for r in rows],
+            "best laps match the official times",
+        ),
+        # His best lap in Q1 took 1:21.200, and another one 1:22.247.
+        (
+            lambda rows: [r | {"Q1": "1:22.247"} if r["number"] == "43" else r for r in rows],
+            "best laps match the official times",
+        ),
+        # Nobody in 13th place, and everybody behind it one place too low.
+        (
+            lambda rows: [
+                r | {"position": str(int(r["position"]) + (int(r["position"]) >= 13))} for r in rows
+            ],
+            "everyone who drove is in the result",
+        ),
         # The last four went out in Q1, all with a time.
         (
             lambda rows: rows[:-4] + [r | {"Q1": "", "Q2": "", "Q3": ""} for r in rows[-4:]],
@@ -162,6 +179,53 @@ def test_a_hole_in_the_official_qualifying_is_caught(downloads, tmp_path, offici
 
     failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
     assert failed == [check]
+
+
+def test_only_laps_whose_time_was_taken_away_count_as_deleted(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2025, ["emilia-romagna/qualifying", "bahrain/qualifying"])
+    imola = published(tmp_path, 2025, "emilia-romagna/qualifying")
+    bahrain = published(tmp_path, 2025, "bahrain/qualifying")
+
+    def deleted(session: dict, driver: str) -> list[int]:
+        return [lap["lap"] for lap in session["laps"] if lap["driver"] == driver and lap["deleted"]]
+
+    # Bearman's fastest lap ended after the red flag, which put Lawson ahead of him.
+    assert deleted(imola, "BEA") == [8]
+    assert [of(imola["result"], driver)["position"] for driver in ("LAW", "BEA")] == [16, 19]
+    # Hulkenberg's lap 8 was over the track limits. That was seen after Q2, where he drove two more.
+    assert deleted(bahrain, "HUL") == [8, 13, 16]
+
+
+def test_a_source_with_wrong_sectors_in_every_lap_is_refused(downloads, tmp_path):
+    (page,) = downloads.folder.glob("**/2026/main/Abu Dhabi Grand Prix/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    table["s1"] = [s + 1 if isinstance(s, float) else s for s in table["s1"]]
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert failed == ["few sectors are wrong"]
+
+
+def test_a_penalty_that_was_served_settles_no_other(downloads, tmp_path):
+    # Leclerc serves 5 s, the stewards look at it again and leave it, and 10 s are still open.
+    (page,) = downloads.folder.glob("**/2026/main/Abu Dhabi Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    for text in (
+        "FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 16 (LEC) - TRACK LIMITS",
+        "FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 16 (LEC) - TRACK LIMITS",
+        "FIA STEWARDS: 10 SECOND TIME PENALTY FOR CAR 16 (LEC) - CAUSING A COLLISION",
+        "FIA STEWARDS: INCIDENT INVOLVING CAR 16 (LEC) REVIEWED NO FURTHER INVESTIGATION"
+        " - FAILING TO SERVE TIME PENALTY CORRECTLY",
+    ):
+        for column in table.values():
+            column.append(column[-1])
+        table["msg"][-1], table["dNum"][-1] = text, "16"
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    (failed,) = [c for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert failed.problems == ("LEC still owed 10000 ms, result has 0",)
 
 
 def test_a_drive_through_replaces_only_the_penalty_that_was_not_served(downloads, tmp_path):

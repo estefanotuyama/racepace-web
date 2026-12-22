@@ -283,22 +283,13 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps = [row(i) for i in range(len(columns.lap))]
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
-    return tuple(
-        _with_sound_sectors(_timed(lap)) for _, rows in by_driver for lap in _realigned(list(rows))
-    )
+    return tuple(_timed(lap) for _, rows in by_driver for lap in _realigned(list(rows)))
 
 
 def _on_clock(at_ms: int | None) -> int | None:
     """In the third practice in Spain 2025 the source writes 0 for what the feed missed at first.
     Before 0 is a time like any other: some cars are on the track before the session begins."""
     return at_ms or None
-
-
-def _with_sound_sectors(lap: SourceLap) -> SourceLap:
-    """Without the sectors when they do not add up to the lap, because one of the three is wrong."""
-    if lap.time_ms is None or None in lap.sectors_ms or _adds_up(lap, lap.time_ms):
-        return lap
-    return replace(lap, sectors_ms=(None, None, None))
 
 
 def _realigned(laps: list[SourceLap]) -> list[SourceLap]:

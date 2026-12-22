@@ -32,8 +32,6 @@ def main() -> None:
         copying = Downloads(used, httpx.Client(transport=httpx.MockTransport(from_disk)))
         for year, place in SESSIONS.values():
             prepare(copying, Path(folder) / "out", year, [place])
-        # Read only when the official record has a hole, which one of the tests makes.
-        copying.get("https://api.openf1.org/v1/session_result?session_key=11230")
         with zipfile.ZipFile(SOURCES, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
             for path in sorted(used.rglob("*")):
                 if path.is_file():

@@ -16,6 +16,7 @@ from .clock import LapSpan, RaceClock, feed_spans, nearest_penalty, race_clock
 from .track_state import intervals, states_during
 from .version import FORMAT_VERSION
 
+SECTOR_ERROR_MS = 3
 DRIVER_IN_TEXT = re.compile(r"\(([A-Z]{3})\)")
 
 Official = (
@@ -99,7 +100,7 @@ def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict], is_taken: bool) ->
         "startMs": span.start_ms,
         "endMs": span.end_ms,
         "timeMs": lap.time_ms,
-        "sectorsMs": list(lap.sectors_ms),
+        "sectorsMs": list(lap.sectors_ms) if _adds_up(lap) else [None, None, None],
         "tyre": lap.tyre,
         "tyreAgeLaps": lap.tyre_age,
         "stint": lap.stint,
@@ -110,6 +111,13 @@ def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict], is_taken: bool) ->
         "deleted": True if is_taken else lap.deleted,
         "segment": lap.segment,
     }
+
+
+def _adds_up(lap: SourceLap) -> bool:
+    """When the sectors are not the lap, one of the three is wrong and nobody knows which."""
+    if lap.time_ms is None or None in lap.sectors_ms:
+        return True
+    return abs(sum(lap.sectors_ms) - lap.time_ms) <= SECTOR_ERROR_MS
 
 
 def _notice(notice: SourceNotice, driver_of: dict[int, str]) -> dict:
@@ -128,29 +136,28 @@ def _notice(notice: SourceNotice, driver_of: dict[int, str]) -> dict:
 def _times_taken_away(
     source: SourceSession, official: dict[str, OfficialQualifyingRow]
 ) -> set[tuple[str, int]]:
-    """Qualifying laps that lost their time after the timing screens had shown it.
+    """Qualifying laps that lost their time after the timing screens had shown it. Two sources have
+    to agree on the times that are left, because a hole in one of them looks the same.
 
     The driver was disqualified. Or the official best is a slower lap of theirs, as for Bearman in
-    Imola 2025. Or they took part in a part they should not have reached, as Hulkenberg in Bahrain
-    2025: they have no time in it, and their place is behind everybody who has.
+    Imola 2025. Or they took part in a part they had not reached, as Hulkenberg in Bahrain 2025.
     """
+    # The last ten go through to the third part, and half of the others go out in each of the first.
+    admitted = {1: len(official), 2: 10 + (len(official) - 10) // 2, 3: 10}
     taken = set()
-    for segment in (1, 2, 3):
-        timed = {d: row for d, row in official.items() if row.segments_ms[segment - 1] is not None}
-        last = max((row.position for row in timed.values()), default=0)
-        for driver, row in official.items():
-            laps = {
-                lap.lap: lap.time_ms
-                for lap in source.laps
-                if lap.driver == driver and lap.segment == segment and _is_flying(lap)
-            }
-            best = row.segments_ms[segment - 1]
+    for driver, row in official.items():
+        if not row.confirmed:
+            continue
+        for lap in source.laps:
+            if lap.driver != driver or lap.segment is None or not _is_flying(lap):
+                continue
+            best = row.segments_ms[lap.segment - 1]
             if best is None:
-                went_too_far = any(row.segments_ms) and row.position > last
-                gone = laps if row.excluded or went_too_far else ()
+                is_taken = not any(row.segments_ms) or row.position > admitted[lap.segment]
             else:
-                gone = [n for n, ms in laps.items() if ms < best] if best in laps.values() else ()
-            taken |= {(driver, number) for number in gone}
+                is_taken = lap.time_ms < best
+            if is_taken:
+                taken.add((driver, lap.lap))
     return taken
 
 

@@ -1,12 +1,11 @@
 """Compares a packed session with the official result, which is always right."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from itertools import pairwise
 
-from ..pack import CLOCK_ERROR_MS, nearest_penalty
+from ..pack import CLOCK_ERROR_MS, SECTOR_ERROR_MS, nearest_penalty
 from .report import Check
 
-SECTOR_ERROR_MS = 3
 CANCELLED_PENALTIES = {(2025, "australian", "ANT")}
 """Announced in the race and cancelled by the stewards afterwards, which no source says. In the
 official result Antonelli is fourth without it."""
@@ -173,17 +172,22 @@ def _positions(file: dict) -> Check:
 def _penalties(file: dict) -> Check:
     """A penalty announced during the race must be served, replaced or in the result."""
     owed: dict[str, list[int]] = defaultdict(list)
+    reported: Counter[str] = Counter()
     for notice in file["notices"]:
         text = notice["text"]
         if len(notice["drivers"]) != 1:
             continue
-        penalties = owed[notice["drivers"][0]]
+        driver = notice["drivers"][0]
+        penalties = owed[driver]
         served = "PENALTY SERVED" in text
         if "FAILING TO SERVE TIME PENALTY" in text and not served:
             # A penalty that was not served correctly is replaced by this one. When the stewards
-            # find that it was served after all, there is nothing more to it. The oldest goes first.
+            # find that it was served after all, there is nothing more to it. It is the one that was
+            # reported as served, if any, and else the oldest.
             is_settled = "PENALTY FOR CAR" in text or "NO FURTHER INVESTIGATION" in text
-            if penalties and is_settled:
+            if is_settled and reported[driver]:
+                reported[driver] -= 1
+            elif is_settled and penalties:
                 penalties.pop(0)
         if "DRIVE THROUGH PENALTY" in text:
             continue
@@ -193,6 +197,7 @@ def _penalties(file: dict) -> Check:
                 penalties.append(seconds)
             elif seconds in penalties:
                 penalties.remove(seconds)
+                reported[driver] += 1
     problems, silent = [], []
     for row in file["result"]:
         if row["penaltyMs"] is None:

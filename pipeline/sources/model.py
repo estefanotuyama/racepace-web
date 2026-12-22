@@ -98,8 +98,10 @@ class OfficialQualifyingRow:
     number: int
     position: int
     segments_ms: tuple[int | None, int | None, int | None]
-    excluded: bool = False
-    """Whether they lost all their times, as after a disqualification."""
+    confirmed: bool = False
+    """Whether a second source has the same times, or no place for somebody without any."""
+    moved: bool = False
+    """Whether the place is from the second source, because the record has two cars in it."""
 
 
 @dataclass(frozen=True)

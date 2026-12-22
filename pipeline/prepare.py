@@ -1,12 +1,15 @@
 """Prepares sessions of one season: fetch, pack, check, and publish only if every check passes."""
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .checks import (
     Check,
+    check_corrections,
     check_format,
+    check_movement,
     check_replay,
     check_season,
     check_session,
@@ -118,15 +121,16 @@ def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, lis
     replay = pack_replay(source, traces, **where) if traces else None
     without = "too few laps with sound car positions" if traces else None
     packed = pack(replay)
-    unsound = [] if replay is None else [c for c in check_replay(replay, packed) if not c.passed]
-    if unsound:
-        replay, without = None, f"{unsound[0].name}: {unsound[0].problems[0]}"
+    movement = None if replay is None else check_movement(replay)
+    if movement is not None and not movement.passed:
+        replay, without = None, movement.problems[0]
         packed = pack(None)
     checks = [check_format("session", packed), *check_session(packed)]
+    checks += check_corrections(source, official, packed)
     if session in {"race", "sprint"}:
         checks.append(check_teams(packed, {row.number: row.team for row in official}))
     if replay is not None:
-        checks += [check_format("replay", replay), *check_replay(replay, packed)]
+        checks += [check_format("replay", replay), movement, *check_replay(replay, packed)]
     elif without:
         checks.append(Check("goes without a replay", (), without))
     return packed, replay, checks
@@ -156,23 +160,30 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
         return weekend.sprint
     if session == "qualifying":
         rows = season.official.qualifying(weekend.round)
-        return _with_excluded(rows, season, key) if rows else season.openf1.qualifying(key)
+        others = season.openf1.qualifying(key)
+        return _confirmed(rows, others) if rows else others
     if session == "sprint-qualifying":
         return season.openf1.qualifying(key)
     return season.openf1.practice(key)
 
 
-def _with_excluded(
-    rows: tuple[OfficialQualifyingRow, ...], season: Season, key: int
+def _confirmed(
+    rows: tuple[OfficialQualifyingRow, ...], others: tuple[OfficialQualifyingRow, ...]
 ) -> tuple[OfficialQualifyingRow, ...]:
-    """A row without any time is a disqualification or a hole in the record. After a
-    disqualification the other source gives no place, and a hole it does not share."""
-    if all(any(row.segments_ms) for row in rows):
-        return rows
-    placed = {row.number for row in season.openf1.qualifying(key)}
-    return tuple(
-        replace(
-            row, excluded=bool(placed) and row.number not in placed and not any(row.segments_ms)
+    """The official record next to a second source, which also settles a place given to two cars."""
+    other_of = {row.number: row for row in others}
+    shared = {place for place, cars in Counter(row.position for row in rows).items() if cars > 1}
+
+    def compared(row: OfficialQualifyingRow) -> OfficialQualifyingRow:
+        other = other_of.get(row.number)
+        if other is None:
+            return replace(row, confirmed=bool(others) and not any(row.segments_ms))
+        moved = row.position in shared and other.position != row.position
+        return replace(
+            row,
+            position=other.position if moved else row.position,
+            confirmed=other.segments_ms == row.segments_ms,
+            moved=moved,
         )
-        for row in rows
-    )
+
+    return tuple(sorted(map(compared, rows), key=lambda row: row.position))
