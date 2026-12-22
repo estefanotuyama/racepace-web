@@ -1,8 +1,9 @@
 export type { CantTellReason, Evidence, Outcome, Row, Value } from './evidence'
 export { behindFirst, getFacts, lapThatSet, type TyreSet, tyreSets } from './facts'
 export { explainGap } from './gap'
+export { inARow } from './laps'
 export { findMoments } from './moments'
-export { comparePace } from './pace'
+export { comparePace, isTooClose } from './pace'
 export { withoutPenalty } from './penalty'
 export { longRuns, type SteadyRun, steadyRuns } from './practice'
 export {

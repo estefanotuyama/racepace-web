@@ -60,7 +60,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
     get_facts: factsTool(session, desk, says),
     compare_pace: tool({
       description:
-        'Who was faster, measured fairly: laps where both ran freely, side by side. Also says whether the answer holds when the laps are counted in other fair ways. Race laps are noisy: under about 0.1 s a lap is too small to call one driver faster. Use it for any question about speed or pace. It says nothing about why they were faster, or about time lost in the pits.',
+        'Who was faster, measured fairly: laps where both ran freely, side by side. Also says whether the answer holds when the laps are counted in other fair ways. The verdict also says when the difference is too close to call. Use it for any question about speed or pace. It says nothing about why they were faster, or about time lost in the pits.',
       inputSchema: z.strictObject({
         ...pair,
         rules: z
@@ -193,7 +193,7 @@ function practiceTools(session: PracticeSession, season: Season, desk: Desk): To
     get_facts: factsTool(session, desk, says),
     long_runs: tool({
       description:
-        'Race practice: every run of steady laps on one set of tyres, with its typical lap time. Nobody knows how much fuel a car carried, and that can be worth more than the differences.',
+        'Race practice: every run of steady laps in a row on one set of tyres, with its typical lap time. Nobody knows how much fuel a car carried, and that can be worth more than the differences.',
       inputSchema: z.strictObject({ drivers: drivers.nullable().describe('Null for everyone') }),
       execute: async ({ drivers }) => {
         desk.step(says.runs(someOf(drivers)))

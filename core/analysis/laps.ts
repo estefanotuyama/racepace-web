@@ -88,3 +88,15 @@ export function raceView(
     ...change,
   }
 }
+
+/** Cuts laps that are in order wherever one is missing: 3, 4, 5, 9 are two stretches. */
+export function inARow<T>(laps: readonly T[], numberOf: (lap: T) => number): T[][] {
+  const found: T[][] = []
+  for (const lap of laps) {
+    const open = found.at(-1)
+    const before = open?.at(-1)
+    if (open && before !== undefined && numberOf(before) === numberOf(lap) - 1) open.push(lap)
+    else found.push([lap])
+  }
+  return found
+}

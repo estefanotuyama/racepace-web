@@ -54,10 +54,26 @@ A way with fewer than 5 laps has no answer. The verdict is the first of these th
 
 | Order | Verdict | When |
 |---|---|---|
-| 1 | `changes` | Any answer names someone else than the result does, or nobody |
-| 2 | `unknown` | `same-tyre` has no answer: they were never on comparable tyres for long enough |
-| 3 | `size-changes` | Everyone agrees on who, but among the result and the answers the largest difference is more than 200 ms above the smallest, and more than 1.5 times as large |
-| 4 | `holds` | Otherwise |
+| 1 | `too-close` | The result is less than 100 ms, including 0 |
+| 2 | `changes` | Any answer names someone else than the result does, or nobody |
+| 3 | `unknown` | `same-tyre` has no answer: they were never on comparable tyres for long enough |
+| 4 | `size-changes` | Everyone agrees on who, but among the result and the answers the largest difference is more than 200 ms above the smallest, and more than 1.5 times as large |
+| 5 | `holds` | Otherwise |
+
+With `too-close` the answer still says who and by how much, because that is what was measured. It only says that it means nothing.
+
+**Why 100 ms.** Take every pair of drivers in the 27 races and sprints of 2026 with at least 20 laps to compare, 4,207 in all, and compare them twice: on every other lap, and on the laps in between. The two halves of the same race should agree on who was faster.
+
+| Result | Pairs | The halves name different drivers |
+|---|---|---|
+| under 25 ms | 84 | 85% |
+| 25 to 50 ms | 86 | 55% |
+| 50 to 75 ms | 82 | 40% |
+| 75 to 100 ms | 63 | 32% |
+| 100 to 150 ms | 121 | 19% |
+| 150 to 200 ms | 125 | 14% |
+| 200 to 300 ms | 242 | 4% |
+| more | 3,404 | 2% or less |
 
 ## Gap: `leadMs(session, a, b, lap)`
 
@@ -165,7 +181,9 @@ Each lap is a driver and a lap number, and they can be the same driver's.
 
 ## Long runs in practice: `longRuns(session, drivers)`
 
-For each driver and stint: laps with a time, without a pit time, and on a fully green track, no slower than 103.5% of the fastest of them. A deleted time counts. A stint with 6 or more such laps is a long run. Its figures are the tyre, the first counted lap, the number of counted laps and their median time. Runs are listed fastest first.
+For each driver and stint: laps with a time, without a pit time, and on a fully green track, no slower than 103.5% of the fastest of them in the whole stint. A deleted time counts. **Every stretch of 6 or more such laps in a row is a long run**, so one lap that does not count, or is missing, ends it, and a stint can have two. Its figures are the tyre of its first lap, that lap, the number of laps and their median time. Runs are listed fastest first, equal ones by code and then by first lap.
+
+The laps have to be in a row because a driver who tries for one fast lap after another, with slow laps in between, has six good laps too, and says nothing about race pace.
 
 Fuel is unknown, and it can be worth more than the differences. Every answer from practice says so.
 

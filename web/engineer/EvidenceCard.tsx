@@ -1,4 +1,4 @@
-import type { Evidence } from '@racepace/core/analysis'
+import { type Evidence, isTooClose } from '@racepace/core/analysis'
 import { gapText, paceText } from '../ui'
 
 type Props = {
@@ -34,15 +34,18 @@ function summary(evidence: Evidence, nameOf: (driver: string) => string) {
       const all = lapsUsed.length + lapsLeftOut.length
       const { by, faster } = outcome.values
       const counted = `${rules ? `, ${rules}` : ''}${laps}`
-      return outcome.found && by?.is === 'time' && faster?.is === 'driver'
-        ? {
-            figure: `${paceText(by.ms)} a lap`,
-            line: `${nameOf(faster.driver)} faster, median of ${lapsUsed.length} laps${counted}`,
-          }
-        : {
-            figure: `${lapsUsed.length} of ${all} laps count`,
-            line: `Too few to compare${counted}`,
-          }
+      if (!outcome.found || by?.is !== 'time') {
+        return {
+          figure: `${lapsUsed.length} of ${all} laps count`,
+          line: `Too few to compare${counted}`,
+        }
+      }
+      const who =
+        faster?.is === 'driver' && !isTooClose(evidence) ? `${nameOf(faster.driver)} faster` : null
+      return {
+        figure: `${paceText(by.ms)} a lap`,
+        line: `${who ?? 'Too close to call'}, median of ${lapsUsed.length} laps${counted}`,
+      }
     }
     case 'gap': {
       const { gained, gainedBy } = outcome.values

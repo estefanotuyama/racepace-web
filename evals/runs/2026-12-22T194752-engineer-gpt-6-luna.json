@@ -1,0 +1,1459 @@
+{
+ "at": "2026-12-22T19:47:52.600Z",
+ "commit": "5f90a89",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "too close, laps in a row, no tag on the screen",
+ "tries": 4,
+ "stopped": null,
+ "judge": {
+  "usd": 0.0019106000000000006,
+  "calls": 8,
+  "inputTokens": 6373,
+  "cachedTokens": 0,
+  "outputTokens": 2491,
+  "payers": {
+   "developer": 8
+  }
+ },
+ "questions": [
+  {
+   "id": "show-pair",
+   "group": "moving-the-screen",
+   "turns": [
+    "Show me Norris against Russell."
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Showing Norris against Russell across the whole race.",
+       "written": "Showing Norris against Russell across the whole race."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "NOR",
+         "second": "RUS"
+        },
+        "others": [],
+        "laps": null,
+        "wholeRace": true,
+        "rules": [],
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"NOR\",\"RUS\"]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"NOR\",\"RUS\"],\"others\":[],\"laps\":null,\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":null}"
+      },
+      {
+       "name": "only on-screen claims",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.00012533000000000032,
+      "calls": 2,
+      "inputTokens": 5844,
+      "cachedTokens": 5648,
+      "outputTokens": 89,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.4
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "The race view now compares Norris with Russell across the whole race.",
+       "written": "The race view now compares Norris with Russell across the whole race."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "NOR",
+         "second": "RUS"
+        },
+        "others": [],
+        "laps": null,
+        "wholeRace": true,
+        "rules": [],
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"NOR\",\"RUS\"]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"NOR\",\"RUS\"],\"others\":[],\"laps\":null,\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":null}"
+      },
+      {
+       "name": "only on-screen claims",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.00011974000000000012,
+      "calls": 2,
+      "inputTokens": 5844,
+      "cachedTokens": 5714,
+      "outputTokens": 93,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "The race result view now shows Norris against Russell across the whole race.",
+       "written": "The race result view now shows Norris against Russell across the whole race."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "NOR",
+         "second": "RUS"
+        },
+        "others": null,
+        "laps": null,
+        "wholeRace": true,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"NOR\",\"RUS\"]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"NOR\",\"RUS\"],\"others\":[],\"laps\":null,\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":null}"
+      },
+      {
+       "name": "only on-screen claims",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.0001214899999999997,
+      "calls": 2,
+      "inputTokens": 5846,
+      "cachedTokens": 5714,
+      "outputTokens": 96,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "The race result view now compares Norris and Russell across the whole race.",
+       "written": "The race result view now compares Norris and Russell across the whole race."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "NOR",
+         "second": "RUS"
+        },
+        "others": null,
+        "laps": null,
+        "wholeRace": true,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"NOR\",\"RUS\"]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"NOR\",\"RUS\"],\"others\":[],\"laps\":null,\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":null}"
+      },
+      {
+       "name": "only on-screen claims",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.0001214899999999997,
+      "calls": 2,
+      "inputTokens": 5846,
+      "cachedTokens": 5714,
+      "outputTokens": 96,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.7
+    }
+   ]
+  },
+  {
+   "id": "show-last-ten",
+   "group": "moving-the-screen",
+   "turns": [
+    "Zoom in on laps 49 to 58 and show me their pace."
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Zoomed in on laps 49–58 and switched to the pace view for Verstappen and Piastri.",
+       "written": "Zoomed in on laps 49–58 and switched to the pace view for Verstappen and Piastri."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": [],
+        "laps": {
+         "from": 49,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": [],
+        "chart": "pace",
+        "tab": "pace",
+        "replayAtLap": 58
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"laps\":[49,58],\"chart\":\"pace\"}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[49,58],\"rules\":[],\"chart\":\"pace\",\"tab\":\"pace\",\"atLap\":58}"
+      },
+      {
+       "name": "has a on-screen claim",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.00012891999999999982,
+      "calls": 2,
+      "inputTokens": 5870,
+      "cachedTokens": 5732,
+      "outputTokens": 109,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Zoomed in on laps 49–58 and switched the chart to pace for Verstappen and Piastri.",
+       "written": "Zoomed in on laps 49–58 and switched the chart to pace for Verstappen and Piastri."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": [],
+        "laps": {
+         "from": 49,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "pace",
+        "tab": "pace",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"laps\":[49,58],\"chart\":\"pace\"}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[49,58],\"rules\":[],\"chart\":\"pace\",\"tab\":\"pace\",\"atLap\":null}"
+      },
+      {
+       "name": "has a on-screen claim",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.000129545,
+      "calls": 2,
+      "inputTokens": 5871,
+      "cachedTokens": 5732,
+      "outputTokens": 110,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Zoomed in on laps 49–58 and switched to the pace view for Verstappen and Piastri.",
+       "written": "Zoomed in on laps 49–58 and switched to the pace view for Verstappen and Piastri."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": [],
+        "laps": {
+         "from": 49,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "pace",
+        "tab": "pace",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"laps\":[49,58],\"chart\":\"pace\"}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[49,58],\"rules\":[],\"chart\":\"pace\",\"tab\":\"pace\",\"atLap\":null}"
+      },
+      {
+       "name": "has a on-screen claim",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.000129545,
+      "calls": 2,
+      "inputTokens": 5871,
+      "cachedTokens": 5732,
+      "outputTokens": 110,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Zoomed in on laps 49–58 and switched to the pace view for Verstappen and Piastri.",
+       "written": "Zoomed in on laps 49–58 and switched to the pace view for Verstappen and Piastri."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": [],
+        "laps": {
+         "from": 49,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": [],
+        "chart": "pace",
+        "tab": "pace",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"laps\":[49,58],\"chart\":\"pace\"}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[49,58],\"rules\":[],\"chart\":\"pace\",\"tab\":\"pace\",\"atLap\":null}"
+      },
+      {
+       "name": "has a on-screen claim",
+       "pass": true,
+       "why": "on-screen"
+      }
+     ],
+     "spending": {
+      "usd": 0.00013754499999999977,
+      "calls": 2,
+      "inputTokens": 5870,
+      "cachedTokens": 5657,
+      "outputTokens": 109,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 2.7
+    }
+   ]
+  },
+  {
+   "id": "show-the-pass",
+   "group": "moving-the-screen",
+   "turns": [
+    "Take me to the lap where Verstappen passed Piastri for the lead."
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen passed Piastri for the lead on Lap 57.",
+       "written": "Verstappen passed Piastri for the lead on Lap 57."
+      },
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "I’ve moved the replay to Lap 57 and zoomed in on the closing laps.",
+       "written": "I’ve moved the replay to Lap 57 and zoomed in on the closing laps."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "find_moments",
+       "input": {
+        "fromLap": 1,
+        "toLap": 58,
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 55,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 57
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"atLap\":57}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[55,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":57}"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025801500000000033,
+      "calls": 3,
+      "inputTokens": 9642,
+      "cachedTokens": 8974,
+      "outputTokens": 170,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 5.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen passed Piastri for the lead on lap 57. I’ve moved the replay to the end of that lap.",
+       "written": "Verstappen passed Piastri for the lead on lap 57. I’ve moved the replay to the end of that lap."
+      },
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "The view is zoomed to laps 55–58.",
+       "written": "The view is zoomed to laps 55–58."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "find_moments",
+       "input": {
+        "fromLap": 1,
+        "toLap": 58,
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 55,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 57
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"atLap\":57}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[55,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":57}"
+      }
+     ],
+     "spending": {
+      "usd": 0.0002522750000000006,
+      "calls": 3,
+      "inputTokens": 9642,
+      "cachedTokens": 9050,
+      "outputTokens": 176,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 5.5
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Moved the replay to the end of Lap 57, where Verstappen passed Piastri for the lead.",
+       "written": "Moved the replay to the end of Lap 57, where Verstappen passed Piastri for the lead."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "find_moments",
+       "input": {
+        "fromLap": 1,
+        "toLap": 58,
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": null,
+        "wholeRace": true,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 57
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"atLap\":57}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":null,\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":57}"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025601500000000006,
+      "calls": 3,
+      "inputTokens": 9658,
+      "cachedTokens": 8974,
+      "outputTokens": 162,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 6
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Verstappen passed Piastri for the lead on Lap 57 ({e2.moments.pass-57-VER.lap}).",
+       "written": "Verstappen passed Piastri for the lead on Lap 57 (57)."
+      },
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "I’ve moved the replay to Lap 57.",
+       "written": "I’ve moved the replay to Lap 57."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "find_moments",
+       "input": {
+        "fromLap": 1,
+        "toLap": 58,
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 54,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "order",
+        "replayAtLap": 57
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"atLap\":57}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[54,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"order\",\"atLap\":57}"
+      }
+     ],
+     "spending": {
+      "usd": 0.00036254000000000017,
+      "calls": 4,
+      "inputTokens": 13513,
+      "cachedTokens": 12559,
+      "outputTokens": 236,
+      "payers": {
+       "unknown": 4
+      }
+     },
+     "seconds": 9.2
+    }
+   ]
+  },
+  {
+   "id": "show-last-stint",
+   "group": "moving-the-screen",
+   "turns": [
+    "Show me Verstappen's last stint against Piastri."
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "I’ve zoomed the gap view to Verstappen and Piastri’s final stint, from Lap 35 to the finish. Verstappen made his second stop on Lap 34; Piastri stopped once, also on Lap 34.",
+       "written": "I’ve zoomed the gap view to Verstappen and Piastri’s final stint, from Lap 35 to the finish. Verstappen made his second stop on Lap 34; Piastri stopped once, also on Lap 34."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 35,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 58
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"VER\",\"PIA\"],\"laps\":[35,58]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[35,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":58}"
+      }
+     ],
+     "spending": {
+      "usd": 0.0002351549999999999,
+      "calls": 3,
+      "inputTokens": 9374,
+      "cachedTokens": 8838,
+      "outputTokens": 160,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 5.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "Showing Verstappen and Piastri from Lap 35 to the finish, after their stops on Lap 34, with the gap chart.",
+       "written": "Showing Verstappen and Piastri from Lap 35 to the finish, after their stops on Lap 34, with the gap chart."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 35,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 58
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"VER\",\"PIA\"],\"laps\":[35,58]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[35,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":58}"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025403000000000014,
+      "calls": 3,
+      "inputTokens": 9421,
+      "cachedTokens": 8838,
+      "outputTokens": 186,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 7.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "I’ve zoomed the gap chart to Verstappen and Piastri’s final stint, from Lap 35 to the finish.",
+       "written": "I’ve zoomed the gap chart to Verstappen and Piastri’s final stint, from Lap 35 to the finish."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 35,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 58
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"VER\",\"PIA\"],\"laps\":[35,58]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[35,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":58}"
+      }
+     ],
+     "spending": {
+      "usd": 0.0002867799999999995,
+      "calls": 3,
+      "inputTokens": 9475,
+      "cachedTokens": 8838,
+      "outputTokens": 238,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8
+    },
+    {
+     "claims": [
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "I’ve zoomed the gap chart to laps 35–58, comparing Verstappen with Piastri.",
+       "written": "I’ve zoomed the gap chart to laps 35–58, comparing Verstappen with Piastri."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": {
+         "from": 35,
+         "to": 58
+        },
+        "wholeRace": false,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": 58
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "shows {\"pair\":[\"VER\",\"PIA\"],\"laps\":[35,58]}",
+       "pass": true,
+       "why": "{\"page\":\"race\",\"year\":2026,\"weekend\":\"abu-dhabi\",\"session\":\"race\",\"pair\":[\"VER\",\"PIA\"],\"others\":[],\"laps\":[35,58],\"rules\":[],\"chart\":\"gap\",\"tab\":\"result\",\"atLap\":58}"
+      }
+     ],
+     "spending": {
+      "usd": 0.00031073999999999945,
+      "calls": 3,
+      "inputTokens": 9482,
+      "cachedTokens": 9159,
+      "outputTokens": 358,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8.5
+    }
+   ]
+  }
+ ]
+}

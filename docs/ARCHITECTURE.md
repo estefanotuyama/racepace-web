@@ -150,7 +150,7 @@ Only the tools that fit the page are offered: `compare_laps` does not exist in a
 
 **It is shown while it is made.** The server sends each step in plain words, each result, and each claim while it is written, in the order it happens. A reference that is not whole yet is left out. The finished answer replaces what was streamed, and only that one is checked and kept.
 
-**The answer is structured.** It is a list of claims. Each has a tag (measured, inferred, can't tell), a sentence, and the evidence behind it. Figures are written as references such as `{e1.delta}`, and the page fills them in. Measured and inferred claims both need evidence: an inference has to rest on something.
+**The answer is structured.** It is a list of claims. Each has a tag (measured, inferred, can't tell), a sentence, and the evidence behind it. Figures are written as references such as `{e1.delta}`, and the page fills them in. Measured and inferred claims both need evidence: an inference has to rest on something. A claim that only says what the screen now shows is tagged as such, and the page leaves that tag out.
 
 **The conversation is kept on the server**, one small stateful object each, deleted after a day. The browser sends only the new question and the view, so nobody can forge what the engineer said earlier. The server hands out the conversation id and ties it to that browser. One question runs at a time, with at most 10 per conversation.
 

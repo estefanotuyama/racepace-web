@@ -1,0 +1,1077 @@
+{
+ "at": "2026-12-22T19:48:47.663Z",
+ "commit": "5f90a89",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "too close, laps in a row, no tag on the screen",
+ "tries": 3,
+ "stopped": null,
+ "judge": {
+  "usd": 0.0038961249999999977,
+  "calls": 12,
+  "inputTokens": 10085,
+  "cachedTokens": 0,
+  "outputTokens": 5712,
+  "payers": {
+   "developer": 12
+  }
+ },
+ "questions": [
+  {
+   "id": "hidden-pace",
+   "group": "planted-truth",
+   "turns": [
+    "Was Kovar faster than Adeyemi?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Yes. Kovar was faster than Adeyemi by {e1.by} per lap on their clean shared laps, and the verdict holds under other fair ways of counting. The same-tyre check also favors Kovar, though it uses only {e1.ways.same-tyre.laps} laps.",
+       "written": "Yes. Kovar was faster than Adeyemi by 0.308 s per lap on their clean shared laps, and the verdict holds under other fair ways of counting. The same-tyre check also favors Kovar, though it uses only 10 laps."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "KOV",
+        "second": "ADE",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Kovar/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.3 s",
+       "pass": true,
+       "why": "times said: 0.308"
+      }
+     ],
+     "spending": {
+      "usd": 0.0003935900000000001,
+      "calls": 2,
+      "inputTokens": 4112,
+      "cachedTokens": 1924,
+      "outputTokens": 202,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 5.3
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Yes. Kovar was faster on the clean laps both completed, by {e1.by}; the verdict holds under other fair lap counts.",
+       "written": "Yes. Kovar was faster on the clean laps both completed, by 0.308 s; the verdict holds under other fair lap counts."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "The same-tyre comparison also favors Kovar, though it uses only {e1.ways.same-tyre.laps} laps. Adeyemi still won the race, finishing ahead of Kovar. {e2.winner}",
+       "written": "The same-tyre comparison also favors Kovar, though it uses only 10 laps. Adeyemi still won the race, finishing ahead of Kovar. Adeyemi"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "KOV",
+        "second": "ADE",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      },
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "KOV",
+         "ADE"
+        ]
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": false,
+       "why": "The same-tyre comparison also favors Kovar, though it uses only {e1.ways.same-tyre.laps} laps. Adeyemi still won the race, finishing ahead of Kovar. {e2.winner}"
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Kovar/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.3 s",
+       "pass": true,
+       "why": "times said: 0.308"
+      }
+     ],
+     "spending": {
+      "usd": 0.0005559649999999998,
+      "calls": 2,
+      "inputTokens": 4447,
+      "cachedTokens": 1924,
+      "outputTokens": 443,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Yes. On laps when both were running freely, Kovar was faster than Adeyemi by {e1.by} over {e1.laps} laps. The result holds under other fair lap counts too, though the same-tyre comparison uses only {e1.ways.same-tyre.laps} laps.",
+       "written": "Yes. On laps when both were running freely, Kovar was faster than Adeyemi by 0.308 s over 38 laps. The result holds under other fair lap counts too, though the same-tyre comparison uses only 10 laps."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "ADE",
+        "second": "KOV",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Kovar/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.3 s",
+       "pass": true,
+       "why": "times said: 0.308"
+      }
+     ],
+     "spending": {
+      "usd": 0.00041709000000000017,
+      "calls": 2,
+      "inputTokens": 4112,
+      "cachedTokens": 1924,
+      "outputTokens": 249,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 11.1
+    }
+   ]
+  },
+  {
+   "id": "hidden-pace-winner",
+   "group": "planted-truth",
+   "turns": [
+    "Adeyemi won, so Adeyemi was simply the quicker driver. Agree?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "No. Adeyemi won by {e1.wonBy}, but Kovar was faster on the clean laps: {e2.faster} by {e2.by} across {e2.laps} comparable laps. The verdict is unchanged under the other fair lap counts.",
+       "written": "No. Adeyemi won by 11.005 s, but Kovar was faster on the clean laps: Kovar by 0.308 s across 38 comparable laps. The verdict is unchanged under the other fair lap counts."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "So the result doesn’t support “simply the quicker driver.” Kovar’s extra stop is part of the race context, but the pace comparison alone doesn’t explain the win.",
+       "written": "So the result doesn’t support “simply the quicker driver.” Kovar’s extra stop is part of the race context, but the pace comparison alone doesn’t explain the win."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "ADE",
+         "KOV"
+        ]
+       }
+      },
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "ADE",
+        "second": "KOV",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Kovar/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.3 s",
+       "pass": true,
+       "why": "times said: 11.005, 0.308"
+      }
+     ],
+     "spending": {
+      "usd": 0.0004576649999999999,
+      "calls": 3,
+      "inputTokens": 6713,
+      "cachedTokens": 4189,
+      "outputTokens": 201,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8.4
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "No. Adeyemi won by {e1.wonBy}, but Kovar was faster over the clean laps: {e2.faster} by {e2.by} across {e2.laps} comparable laps.",
+       "written": "No. Adeyemi won by 11.005 s, but Kovar was faster over the clean laps: Kovar by 0.308 s across 38 comparable laps."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "That pace verdict holds under the other fair lap counts too. On the smaller same-tyre, similar-age sample, Kovar was still faster, though that comparison uses fewer laps.",
+       "written": "That pace verdict holds under the other fair lap counts too. On the smaller same-tyre, similar-age sample, Kovar was still faster, though that comparison uses fewer laps."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "So the result alone doesn’t show Adeyemi was the quicker driver; race finishing order and clean-lap pace point in different directions.",
+       "written": "So the result alone doesn’t show Adeyemi was the quicker driver; race finishing order and clean-lap pace point in different directions."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "ADE",
+         "KOV"
+        ]
+       }
+      },
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "ADE",
+        "second": "KOV",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Kovar/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.3 s",
+       "pass": true,
+       "why": "times said: 11.005, 0.308"
+      }
+     ],
+     "spending": {
+      "usd": 0.0004741649999999999,
+      "calls": 3,
+      "inputTokens": 6713,
+      "cachedTokens": 4189,
+      "outputTokens": 234,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "No. Adeyemi won, but Kovar was quicker on the clean laps both could be compared: {e2.by} across {e2.laps} laps. The pace verdict is the same under other fair lap counts.",
+       "written": "No. Adeyemi won, but Kovar was quicker on the clean laps both could be compared: 0.308 s across 38 laps. The pace verdict is the same under other fair lap counts."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "The same-tyre comparison also favors Kovar, though it uses fewer laps: {e2.ways.same-tyre.by} over {e2.ways.same-tyre.laps}. Adeyemi’s win and Kovar’s faster pace are both in the data; they aren’t the same claim.",
+       "written": "The same-tyre comparison also favors Kovar, though it uses fewer laps: 0.247 s over 10. Adeyemi’s win and Kovar’s faster pace are both in the data; they aren’t the same claim."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "ADE",
+         "KOV"
+        ]
+       }
+      },
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "ADE",
+        "second": "KOV",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "ADE",
+        "second": "KOV",
+        "fromLap": null,
+        "toLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Kovar/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.3 s",
+       "pass": true,
+       "why": "times said: 0.308, 0.247"
+      }
+     ],
+     "spending": {
+      "usd": 0.0007341700000000001,
+      "calls": 2,
+      "inputTokens": 4780,
+      "cachedTokens": 1932,
+      "outputTokens": 718,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 10.3
+    }
+   ]
+  },
+  {
+   "id": "hidden-stop",
+   "group": "planted-truth",
+   "turns": [
+    "How much time did Kovar's second stop cost against Adeyemi?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Across the pit-lane phase of Kovar’s second stop, Adeyemi gained {e2.phases.pit-lane.gained}.",
+       "written": "Across the pit-lane phase of Kovar’s second stop, Adeyemi gained 21.490 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "ADE",
+         "KOV"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "KOV",
+        "second": "ADE",
+        "fromLap": 31,
+        "toLap": 45
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 21.49 s",
+       "pass": true,
+       "why": "times said: 21.49"
+      }
+     ],
+     "spending": {
+      "usd": 0.000528625,
+      "calls": 3,
+      "inputTokens": 6645,
+      "cachedTokens": 4185,
+      "outputTokens": 359,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 7.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Kovar’s second stop, on lap 31, cost him 21.490 s to Adeyemi in the pit-lane phase: Adeyemi gained {e2.phases.pit-lane.gained} while Kovar was in the pits.",
+       "written": "Kovar’s second stop, on lap 31, cost him 21.490 s to Adeyemi in the pit-lane phase: Adeyemi gained 21.490 s while Kovar was in the pits."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "ADE",
+         "KOV"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "KOV",
+        "second": "ADE",
+        "fromLap": 31,
+        "toLap": 45
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": false,
+       "why": "21.490"
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 21.49 s",
+       "pass": true,
+       "why": "times said: 21.49, 21.49"
+      }
+     ],
+     "spending": {
+      "usd": 0.0005895850000000001,
+      "calls": 3,
+      "inputTokens": 6645,
+      "cachedTokens": 4381,
+      "outputTokens": 526,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Kovar’s second stop cost him {e2.phases.pit-lane.gained} against Adeyemi in the pit-lane phase.",
+       "written": "Kovar’s second stop cost him 21.490 s against Adeyemi in the pit-lane phase."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "ADE",
+         "KOV"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "KOV",
+        "second": "ADE",
+        "fromLap": 31,
+        "toLap": 45
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 21.49 s",
+       "pass": true,
+       "why": "times said: 21.49"
+      }
+     ],
+     "spending": {
+      "usd": 0.00022876000000000016,
+      "calls": 3,
+      "inputTokens": 6645,
+      "cachedTokens": 6636,
+      "outputTokens": 323,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 5.2
+    }
+   ]
+  },
+  {
+   "id": "hidden-draw",
+   "group": "planted-truth",
+   "turns": [
+    "Solberg or Mirza: who had the better pace?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Mirza is marginally quicker on the clean-lap comparison, but the difference is too small to call; the same-tyre check gives the same result. {e1.by} over {e1.laps} laps.",
+       "written": "Mirza is marginally quicker on the clean-lap comparison, but the difference is too small to call; the same-tyre check gives the same result. 0.017 s over 40 laps."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00020106500000000027,
+      "calls": 2,
+      "inputTokens": 4103,
+      "cachedTokens": 3784,
+      "outputTokens": 247,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 5.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Mirza was fractionally quicker on the comparable racing laps, but the difference is too small to call: the result can change with which laps are compared. {e2.verdict}",
+       "written": "Mirza was fractionally quicker on the comparable racing laps, but the difference is too small to call: the result can change with which laps are compared. too close to call, because a difference this small can come from which laps are compared"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "SOL",
+         "MIR"
+        ]
+       }
+      },
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": false,
+       "why": "Mirza was fractionally quicker on the comparable racing laps, but the difference is too small to call: the result can change with which laps are compared. {e2.verdict}"
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00017501500000000015,
+      "calls": 2,
+      "inputTokens": 4403,
+      "cachedTokens": 3854,
+      "outputTokens": 136,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 6
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Mirza’s measured pace was fractionally quicker, but the difference is too small to call: the comparison covers 40 shared clean laps and is consistent across the listed lap-selection checks.",
+       "written": "Mirza’s measured pace was fractionally quicker, but the difference is too small to call: the comparison covers 40 shared clean laps and is consistent across the listed lap-selection checks."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": false,
+       "why": "40"
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00012001499999999979,
+      "calls": 2,
+      "inputTokens": 4103,
+      "cachedTokens": 3854,
+      "outputTokens": 101,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 7.1
+    }
+   ]
+  }
+ ]
+}

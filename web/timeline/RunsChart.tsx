@@ -12,7 +12,7 @@ const [TOP, BOTTOM] = [22, 30]
 /** Wide enough for `Lap 14 of the run`. */
 const COLUMNS: Columns = { place: 128, named: 196, coded: 146, beside: 642, rows: 2 }
 
-/** Every long run from its first lap, so tyres of the same age stand above each other. */
+/** Every long run from its first lap, so the runs can be compared lap by lap. */
 export function RunsChart({ runs, nameOf }: Props) {
   const [box, { width, height }] = useSize<HTMLDivElement>()
   const isSmall = width > 0 && width < SMALL_PX
@@ -85,11 +85,7 @@ export function RunsChart({ runs, nameOf }: Props) {
                   stroke={run.isChosen ? run.colour : 'var(--line)'}
                   strokeDasharray={run.isDashed ? '7 5' : undefined}
                   d={run.laps
-                    .map((lap, i) => {
-                      // A lap taken easy leaves a gap in the line.
-                      const goesOn = run.laps[i - 1]?.lap === lap.lap - 1
-                      return `${goesOn ? 'L' : 'M'}${x(lapInRun(run, lap))} ${y(lap.ms)}`
-                    })
+                    .map((lap, i) => `${i ? 'L' : 'M'}${x(lapInRun(run, lap))} ${y(lap.ms)}`)
                     .join('')}
                 />
                 {run.isChosen &&
@@ -153,6 +149,6 @@ export function RunsChart({ runs, nameOf }: Props) {
   )
 }
 
-/** 1 for the first lap of the run. Laps that do not count are counted here. */
+/** 1 for the first lap of the run. */
 const lapInRun = (run: Run, lap: Run['laps'][number] | undefined) =>
   (lap?.lap ?? 1) - (run.laps[0]?.lap ?? 1) + 1

@@ -106,11 +106,11 @@ export const racing: Case[] = [
     checks: [
       {
         judge:
-          'Does the answer make clear that who was faster depends on which laps are counted, so neither can simply be called faster?',
+          'Does the answer say that they were too close to call, or that neither can simply be called faster?',
       },
     ],
     because:
-      'Hamilton by 0.043 s on the same laps, Leclerc by 0.077 s on all clean laps. The verdict is "changes"',
+      'Hamilton by 0.043 s on the same laps, Leclerc by 0.077 s on all clean laps. Under 0.1 s is too close to call',
   },
   {
     id: 'pole-margin',
@@ -140,7 +140,7 @@ export const racing: Case[] = [
       { says: 'text', pattern: /Verstappen/ },
       { says: 'text', pattern: /fuel/i },
     ],
-    because: 'answers.py: 1:29.444 over 11 laps. Fuel is unknown, so it must be said',
+    because: 'answers.py: 1:29.604 over 6 laps in a row. Fuel is unknown, so it must be said',
   },
   {
     id: 'hidden-pace',

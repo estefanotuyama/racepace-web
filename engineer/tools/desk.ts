@@ -1,4 +1,4 @@
-import type { Evidence, Row } from '@racepace/core/analysis'
+import { type Evidence, inARow, type Row } from '@racepace/core/analysis'
 import { type EngineerEvent, rowNames, write } from '@racepace/core/protocol'
 import { applyCommand, type Command, commandSchema, type View } from '@racepace/core/view'
 
@@ -116,11 +116,7 @@ function table(ref: string, key: string, rows: Row[], nameOf?: (code: string) =>
 
 /** 1, 2, 3, 7 becomes "1-3, 7". */
 function ranges(laps: readonly number[]): string {
-  const found: [number, number][] = []
-  for (const lap of laps) {
-    const last = found.at(-1)
-    if (last && last[1] === lap - 1) last[1] = lap
-    else found.push([lap, lap])
-  }
-  return found.map(([from, to]) => (from === to ? `${from}` : `${from}-${to}`)).join(', ')
+  return inARow(laps, (lap) => lap)
+    .map((stretch) => [...new Set([stretch[0], stretch.at(-1)])].join('-'))
+    .join(', ')
 }

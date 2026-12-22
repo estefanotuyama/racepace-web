@@ -24,6 +24,8 @@ SESSIONS = [
 ]
 
 ENOUGH_LAPS = 5
+TOO_CLOSE_MS = 100
+LONG_RUN_LAPS = 6
 RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 SPRINT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1]
 NEUTRAL = {"red", "safety-car", "virtual-safety-car"}
@@ -189,6 +191,8 @@ def pace_on_own_laps(session, a, b, laps):
 
 
 def verdict_of(pace, ways):
+    if pace["byMs"] < TOO_CLOSE_MS:
+        return "too-close"
     answers = [way for way in ways.values() if way is not None]
     if any(way["faster"] is None or way["faster"] != pace["faster"] for way in answers):
         return "changes"
@@ -641,19 +645,21 @@ def long_runs(session, drivers):
     rows = []
     for (driver, _), laps in stints.items():
         fastest = min(lap["timeMs"] for lap in laps)
-        run = [
-            lap for lap in laps if lap["timeMs"] * 1000 <= fastest * 1035
-        ]  # 103.5%, without floats
-        if len(run) >= 6:
-            rows.append(
-                {
-                    "driver": driver,
-                    "tyre": run[0]["tyre"],
-                    "from": run[0]["lap"],
-                    "laps": len(run),
-                    "medianMs": median([lap["timeMs"] for lap in run]),
-                }
-            )
+        # 103.5%, without floats
+        counted = [lap for lap in laps if lap["timeMs"] * 1000 <= fastest * 1035]
+        # Laps in a row have the same distance between their number and their place in the list.
+        in_a_row = groupby(enumerate(counted), key=lambda pair: pair[1]["lap"] - pair[0])
+        for run in ([lap for _, lap in stretch] for _, stretch in in_a_row):
+            if len(run) >= LONG_RUN_LAPS:
+                rows.append(
+                    {
+                        "driver": driver,
+                        "tyre": run[0]["tyre"],
+                        "from": run[0]["lap"],
+                        "laps": len(run),
+                        "medianMs": median([lap["timeMs"] for lap in run]),
+                    }
+                )
     return {"rows": sorted(rows, key=lambda row: (row["medianMs"], row["driver"], row["from"]))}
 
 

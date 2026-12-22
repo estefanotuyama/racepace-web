@@ -1,4 +1,4 @@
-import { compareLaps, comparePace, explainGap, getFacts } from '@racepace/core/analysis'
+import { compareLaps, comparePace, explainGap, getFacts, steadyRuns } from '@racepace/core/analysis'
 import { expect, test } from 'vitest'
 import { replayFixture, sessionFixture } from '../fixtures'
 
@@ -39,4 +39,24 @@ test('a question about somebody or something that is not there is an error, not 
   expect(() => explainGap(race, 'VER', 'PIA', [40, 20])).toThrow('wrong way round')
   expect(() => explainGap(race, 'VER', 'PIA', [40, 80])).toThrow('58 laps')
   expect(() => explainGap(race, 'VER', 'PIA', [0, 5])).toThrow('no lap 0')
+})
+
+test('a slow lap ends a long run, and enough laps after it are another one', () => {
+  const practice = sessionFixture('2026-abu-dhabi-practice-2')
+  if (practice.kind !== 'practice') throw new Error('Wrong fixture')
+  const [lap] = practice.laps
+  if (!lap) throw new Error('No laps')
+  const steady = { ...lap, stint: 1, track: ['green' as const], pitInMs: null, pitOutMs: null }
+  // Six laps, a slow one, seven laps.
+  const laps = Array.from({ length: 14 }, (_, i) => ({
+    ...steady,
+    lap: i + 1,
+    timeMs: i === 6 ? 120_000 : 90_000,
+  }))
+  const runs = steadyRuns({ ...practice, laps }, null)
+
+  expect(runs.map((run) => [run.laps[0]?.lap, run.laps.length])).toEqual([
+    [1, 6],
+    [8, 7],
+  ])
 })

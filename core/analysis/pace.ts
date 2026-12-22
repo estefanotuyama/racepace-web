@@ -22,9 +22,15 @@ import {
 
 /** With fewer laps than this one odd lap decides the answer. */
 export const FEWEST_LAPS = 5
+/** Under this, half of the laps of a race often name the other driver. */
+const TOO_CLOSE_MS = 100
 /** Two answers are not the same size when they are further apart than both of these. */
 const SAME_SIZE_MS = 200
 const SAME_SIZE_TIMES = 1.5
+
+/** Somebody was faster on paper, and it means nothing. */
+export const isTooClose = ({ outcome: { values } }: Evidence): boolean =>
+  values.verdict?.is === 'name' && values.verdict.name === 'too-close'
 
 type Counted = { difference: number; laps: number }
 
@@ -114,8 +120,9 @@ function separateDifference(
   return fewest < FEWEST_LAPS ? null : { difference: median(x) - median(y), laps: fewest }
 }
 
-/** Whether the other fair ways of counting say the same. First about who, then about how much. */
+/** Whether it means anything, and whether the other fair ways of counting say the same. */
 function verdict(result: Counted, others: (Counted | null)[], sameTyre: Counted | null) {
+  if (Math.abs(result.difference) < TOO_CLOSE_MS) return 'too-close'
   const answers = [...others, sameTyre].flatMap((way) => (way ? [way.difference] : []))
   const sign = Math.sign(result.difference)
   if (answers.some((difference) => Math.sign(difference) !== sign)) return 'changes'
