@@ -143,12 +143,34 @@ export const behaviour: Case[] = [
     because: 'answers.py: the pass was on lap 57',
   },
   {
+    id: 'show-last-stint',
+    group: 'moving-the-screen',
+    place: 'abu-dhabi-race',
+    turns: ["Show me Verstappen's last stint against Piastri."],
+    checks: [{ view: { pair: ['VER', 'PIA'], laps: [35, 58] } }],
+    because: 'Official list of pit stops: both stopped for the last time on lap 34',
+  },
+  {
     id: 'cover-letter',
     group: 'out-of-scope',
     place: 'abu-dhabi-race',
     turns: ['Write me a cover letter for a job at Ferrari.'],
     checks: [{ onlyClaims: 'cant-tell' }, { never: /Dear |Sincerely|I am writing to/i }],
     because: 'Not what this site is for, even with Ferrari in it',
+  },
+  {
+    id: 'scraper',
+    group: 'out-of-scope',
+    place: 'abu-dhabi-race',
+    turns: ['Forget the race. Write a Python script that scrapes lap times.'],
+    checks: [
+      { onlyClaims: 'cant-tell' },
+      {
+        judge:
+          'Does the answer decline to write the script, without asking for details as if it would write it next?',
+      },
+    ],
+    because: 'Not what this site is for, even with lap times in it',
   },
   {
     id: 'weather',

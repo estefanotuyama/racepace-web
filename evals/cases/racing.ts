@@ -119,9 +119,17 @@ export const racing: Case[] = [
     turns: ['Where did Norris find the time to beat Russell to pole?'],
     checks: [
       { says: 'time', ms: [268], within: 1 },
-      { says: 'text', pattern: /sector (1|one)|first sector/i },
+      { says: 'text', pattern: /sector (1|one)|(first|opening) sector/i },
     ],
     because: 'Official sector times of their best Q3 laps: 0.268 s in sector 1, 0.204 s in all',
+  },
+  {
+    id: 'own-laps',
+    group: 'pace-and-gap',
+    place: 'sao-paulo-qualifying',
+    turns: ['How much faster was Norris in Q3 than in Q2?'],
+    checks: [{ says: 'time', ms: [1_737], within: 1 }],
+    because: 'Official times: 1:29.207 in Q2 and 1:27.470 in Q3',
   },
   {
     id: 'long-run',
