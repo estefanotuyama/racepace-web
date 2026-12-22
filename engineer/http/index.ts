@@ -1,4 +1,5 @@
 import { questionSchema } from '@racepace/core/protocol'
+import { serveFile } from '../data'
 import { checkSettings, type Env } from '../settings'
 
 const COOKIE = 'conversation'
@@ -7,6 +8,9 @@ const DAY_S = 24 * 60 * 60
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   checkSettings(env)
   const { pathname } = new URL(request.url)
+  if (pathname.startsWith('/files/') && request.method === 'GET') {
+    return serveFile(pathname.slice('/files/'.length), env)
+  }
   if (pathname !== '/api/questions') return Response.json({ error: 'not_found' }, { status: 404 })
   if (request.method !== 'POST')
     return Response.json(
@@ -17,7 +21,8 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const question = questionSchema.safeParse(await readJson(request))
   if (!question.success) return Response.json({ error: 'invalid_question' }, { status: 400 })
 
-  const id = conversationId(request, env) ?? env.CONVERSATIONS.newUniqueId()
+  const known = question.data.startsOver ? null : conversationId(request, env)
+  const id = known ?? env.CONVERSATIONS.newUniqueId()
   const conversation = env.CONVERSATIONS.get(id)
   const answer = await conversation.fetch('https://conversation/questions', {
     method: 'POST',

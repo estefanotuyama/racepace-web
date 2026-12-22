@@ -25,7 +25,7 @@ export function getFacts(session: Session, drivers: readonly [string, ...string[
       stopLaps(laps, who).map((lap) => ({ driver: driver(who), lap: lapValue(lap) })),
     )
     tables.tyres = drivers.flatMap((who) =>
-      tyresOf(laps, who).map((tyre) => ({ driver: driver(who), tyre: name(tyre) })),
+      tyreSets(session, who).map(({ tyre }) => ({ driver: driver(who), tyre: name(tyre) })),
     )
   }
   return evidence({
@@ -101,13 +101,25 @@ export function stopLaps(laps: LapsOf, who: string): number[] {
     .map((lap) => lap.lap)
 }
 
-/** The first compound, and the one after each change of set. */
-function tyresOf(laps: LapsOf, who: string): string[] {
-  const known = [...laps(who).values()].filter((lap) => lap.tyre !== null)
-  return known.flatMap((lap, i) => {
+/** The laps a driver did on one set of tyres, both included. */
+export type TyreSet = { from: number; to: number; tyre: NonNullable<Lap['tyre']> }
+
+/** Every set a driver used, in order. A lap without a known compound belongs to the set before it. */
+export function tyreSets(session: Session, driver: string): TyreSet[] {
+  const laps = [...lapsOf(session)(driver).values()].sort((x, y) => x.lap - y.lap)
+  const known = laps.filter((lap) => lap.tyre !== null)
+  const starts = known.flatMap((lap, i) => {
     const before = known[i - 1]
-    return lap.tyre !== null && (!before || isAnotherSet(before, lap)) ? [lap.tyre] : []
+    const isNew = !before || isAnotherSet(before, lap)
+    return lap.tyre !== null && isNew ? [{ from: lap.lap, tyre: lap.tyre }] : []
   })
+  const [first, last] = [laps[0], laps.at(-1)]
+  if (!first || !last) return []
+  return starts.map(({ from, tyre }, i) => ({
+    from: i === 0 ? first.lap : from,
+    to: (starts[i + 1]?.from ?? last.lap + 1) - 1,
+    tyre,
+  }))
 }
 
 function isAnotherSet(before: Lap, lap: Lap): boolean {

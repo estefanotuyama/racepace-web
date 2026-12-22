@@ -10,13 +10,16 @@
   "assets": {
     "directory": "../web/dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/files/*"]
   },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "racepace" }],
   "durable_objects": {
     "bindings": [{ "name": "CONVERSATIONS", "class_name": "Conversation" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversation"] }],
-  "vars": { "LOGFIRE_ENVIRONMENT": "live" },
+  // The engineer gives a recorded answer until the spending limits are in place.
+  "vars": { "LOGFIRE_ENVIRONMENT": "live", "ENGINEER": "fake" },
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   // Cloudflare's own request logs would store each visitor's address and city.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } }
 }

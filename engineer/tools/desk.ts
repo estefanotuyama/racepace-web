@@ -1,6 +1,6 @@
 import type { Evidence, Row } from '@racepace/core/analysis'
-import { rowNames, write } from '@racepace/core/protocol'
-import { applyCommand, type Command, type View } from '@racepace/core/view'
+import { type EngineerEvent, rowNames, write } from '@racepace/core/protocol'
+import { applyCommand, type Command, commandSchema, type View } from '@racepace/core/view'
 
 /** After this many calculations an answer has to do with what it has. */
 export const MAX_CALCULATIONS = 8
@@ -17,8 +17,15 @@ export type Desk = {
   show(commands: readonly Command[]): string
 }
 
-/** `earlier` is the evidence of the turns before, so e1 means the same thing all along. */
-export function openDesk(start: View, earlier: ReadonlyMap<string, Evidence> = new Map()): Desk {
+/**
+ * `earlier` is the evidence of the turns before, so e1 means the same thing all along. `tell` hears
+ * of every result and every change of the screen as it happens.
+ */
+export function openDesk(
+  start: View,
+  earlier: ReadonlyMap<string, Evidence> = new Map(),
+  tell: (event: EngineerEvent) => void = () => {},
+): Desk {
   const kept = new Map(earlier)
   let view = start
   return {
@@ -33,17 +40,23 @@ export function openDesk(start: View, earlier: ReadonlyMap<string, Evidence> = n
       }
       const ref = known?.[0] ?? `e${kept.size + 1}`
       kept.set(ref, evidence)
+      tell({ type: 'evidence', ref, evidence })
       return describe(ref, evidence)
     },
     describe: (nameOf) => [...kept].map(([ref, one]) => describe(ref, one, nameOf)).join('\n\n'),
     show(commands) {
       let next: View = view
       for (const command of commands) {
+        const checked = commandSchema.safeParse(command)
+        if (!checked.success) {
+          return `${checked.error.issues.map((issue) => issue.message).join('. ')}. Nothing changed.`
+        }
         const changed = applyCommand(next, command)
         if (!changed) return `${command.do} does not work on this page. Nothing changed.`
         next = changed
       }
       view = next
+      tell({ type: 'view', view })
       return `On screen now: ${JSON.stringify(view)}`
     },
   }

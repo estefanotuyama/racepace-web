@@ -107,3 +107,27 @@ function placeOf(weekend: Weekend | undefined, kind: Kind, name: string): number
   const index = weekend ? totals(weekend, kind).findIndex((row) => row.name === name) : -1
   return index < 0 ? null : index + 1
 }
+
+export type StandingsRow = {
+  /** A driver's code or a team's id. */
+  name: string
+  points: number
+  /** Points since the round before, so a sprint and its race count together. */
+  gained: number
+}
+
+/** The championship after a round, best first. */
+export function standingsAfter(
+  season: Season,
+  of: 'drivers' | 'teams',
+  round: number,
+): StandingsRow[] {
+  const rows = (at: number) => {
+    const weekend = season.weekends.find((one) => one.round === at)
+    return of === 'drivers'
+      ? (weekend?.drivers ?? []).map(({ driver, points }) => ({ name: driver, points }))
+      : (weekend?.teams ?? []).map(({ team, points }) => ({ name: team, points }))
+  }
+  const before = new Map(rows(round - 1).map((row) => [row.name, row.points]))
+  return rows(round).map((row) => ({ ...row, gained: row.points - (before.get(row.name) ?? 0) }))
+}

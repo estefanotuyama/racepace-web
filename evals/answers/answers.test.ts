@@ -4,10 +4,17 @@ import {
   type Evidence,
   explainGap,
   findMoments,
+  gapByLap,
   getFacts,
+  lapsBehindWinner,
+  ledToTheEndFrom,
   longRuns,
+  orderAfterLap,
   type Row,
   seasonStory,
+  standingsAfter,
+  typicalPace,
+  tyreSets,
   withoutPenalty,
 } from '@racepace/core/analysis'
 import type { Rule } from '@racepace/core/rules'
@@ -19,18 +26,27 @@ import { replayFixture, seasonFixture, sessionFixture, unzip } from '../fixtures
  * Every answer was worked out twice: by `core`, and by `answers.py`, written by someone who saw
  * only docs/CALCULATIONS.md. Here the two must agree.
  */
-type Case = { fixture: string; call: string; args: Args; answer: unknown }
+type Case = {
+  fixture: string
+  call: string
+  args: Args
+  answer: unknown
+  /** Laps that are altered first, for gaps in the data that none of our sessions has. */
+  changed?: { driver: string; lap: number; field: string; value: unknown }[]
+}
 /** Each call has only some of these. */
 type Args = {
   a: string
   b: string
   driver: string
+  lap: number
   drivers: [string, ...string[]]
   laps: [number, number]
   rules: Rule[]
   first: DriverLap
   second: DriverLap
   kind: 'drivers' | 'teams'
+  round: number
   names: [string, string]
 }
 const cases = unzip(new URL('./answers.json.gz', import.meta.url)) as Case[]
@@ -49,7 +65,7 @@ test.each([...new Set(cases.map((c) => c.call))])('%s agrees with the separate a
 
 test('every answer has its own id, and a view the page accepts', () => {
   const questions = new Map<string, string>()
-  for (const { fixture, call, args } of cases) {
+  for (const { fixture, call, args } of cases.filter((c) => !DRAWN.includes(c.call))) {
     const { id, view } = ask({ fixture, call, args })
     const question = JSON.stringify([fixture, call, args])
     expect(questions.get(id) ?? question).toBe(question)
@@ -82,8 +98,51 @@ function ask({ fixture, call, args }: Omit<Case, 'answer'>): Evidence {
   throw new Error(`No ${call} for ${fixture}`)
 }
 
+/** What the chart and the lists draw. It is plain rows, not evidence. */
+const DRAWN = [
+  'gapByLap',
+  'orderAfterLap',
+  'typicalPace',
+  'ledToTheEndFrom',
+  'tyreSets',
+  'lapsBehindWinner',
+  'standingsAfter',
+]
+
+function drawn({ fixture, call, args, changed = [] }: Case): unknown {
+  if (call === 'standingsAfter') return standingsAfter(seasonFixture('2026'), args.kind, args.round)
+  const original = sessionFixture(fixture)
+  if (original.kind !== 'race' && original.kind !== 'sprint') throw new Error('Only for races')
+  const session = {
+    ...original,
+    laps: original.laps.map((lap) => ({
+      ...lap,
+      ...Object.fromEntries(
+        changed
+          .filter((change) => change.driver === lap.driver && change.lap === lap.lap)
+          .map(({ field, value }) => [field, value]),
+      ),
+    })),
+  }
+  switch (call) {
+    case 'gapByLap':
+      return gapByLap(session, args.a, args.b)
+    case 'orderAfterLap':
+      return orderAfterLap(session, args.lap)
+    case 'ledToTheEndFrom':
+      return ledToTheEndFrom(session)
+    case 'tyreSets':
+      return tyreSets(session, args.driver)
+    case 'lapsBehindWinner':
+      return lapsBehindWinner(session, args.driver)
+    default:
+      return typicalPace(session, args.laps, args.rules)
+  }
+}
+
 /** Our evidence in the shape the Python script writes. */
 function answer(asked: Case): unknown {
+  if (DRAWN.includes(asked.call)) return drawn(asked)
   const evidence = ask(asked)
   switch (asked.call) {
     case 'comparePace':

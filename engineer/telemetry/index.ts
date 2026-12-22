@@ -33,17 +33,15 @@ export function nameTrace(name: string, attributes: Attributes): void {
   trace.getActiveSpan()?.updateName(name).setAttributes(attributes)
 }
 
-/** Times an answer until its last word. The span around it already ends when the first one is sent. */
-export async function traceAnswer(answer: () => Promise<Response>): Promise<Response> {
+/** Times an answer until its last word. The span around it ends when the stream is opened. */
+export async function traceAnswer<T>(answer: () => Promise<T>): Promise<T> {
   const span = trace.getTracer('racepace').startSpan('answer')
   try {
-    const response = await context.with(trace.setSpan(context.active(), span), answer)
-    const end = () => span.end()
-    const body = response.body?.pipeThrough(new TransformStream({ flush: end, cancel: end }))
-    return new Response(body, response)
+    return await context.with(trace.setSpan(context.active(), span), answer)
   } catch (error) {
     span.recordException(error instanceof Error ? error : String(error))
-    span.end()
     throw error
+  } finally {
+    span.end()
   }
 }

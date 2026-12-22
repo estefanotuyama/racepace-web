@@ -107,6 +107,10 @@ In `053917` it flagged 10 answers. Read by hand, 6 were real mistakes that the o
 | References piled up after the sentence, in 4 of 10 answers | It had to write the sentence before it could name its evidence | The evidence comes first | 1 of 15 |
 | Text from race control looked like the engineer's own words | Quotes had no quotation marks | They do | No case in 10 tries |
 
+### 7. Views are checked before they reach the page
+
+The review of the race screen found that an impossible view, such as laps 30 to 20, passed the tool and then broke the answer on the page. Now the tool refuses it and tells the model why. Moving the screen, run again: 12 of 12 (`2026-12-22T061429`).
+
 ## Still open
 
 - **No verdict for "too close to call".** With 0.017 s between two equal drivers, the calculation still names a winner, and so does the engineer. This needs a change in CALCULATIONS.md.

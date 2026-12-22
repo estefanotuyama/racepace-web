@@ -1,32 +1,108 @@
-import { exports } from 'cloudflare:workers'
-import { expect, test } from 'vitest'
+import { env, exports } from 'cloudflare:workers'
+import { type EngineerEvent, eventSchema, MAX_QUESTIONS } from '@racepace/core/protocol'
+import type { Season, Session } from '@racepace/core/session'
+import { beforeAll, expect, test } from 'vitest'
 
-const ask = (body: unknown, cookie = '') =>
+const { SEASON, RACE, FILES } = env as unknown as {
+  SEASON: Season
+  RACE: Session
+  FILES: R2Bucket
+}
+const files = SEASON.weekends
+  .find((weekend) => weekend.id === 'abu-dhabi')
+  ?.sessions.find((session) => session.id === 'race')?.files
+
+beforeAll(async () => {
+  await FILES.put('2026.json', JSON.stringify(SEASON))
+  await FILES.put(files?.session ?? '', JSON.stringify(RACE))
+  await FILES.put('secret.json', '{}')
+})
+
+const view = {
+  page: 'race',
+  year: 2026,
+  weekend: 'abu-dhabi',
+  session: 'race',
+  pair: ['VER', 'PIA'],
+  others: [],
+  laps: null,
+  rules: [],
+  chart: 'gap',
+  tab: 'result',
+  atLap: null,
+}
+
+const ask = (body: object, cookie = '') =>
   exports.default.fetch('https://racepace.test/api/questions', {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({ view, startsOver: false, ...body }),
     headers: { cookie },
   })
 
+const eventsIn = async (response: Response): Promise<EngineerEvent[]> =>
+  (await response.text())
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => eventSchema.parse(JSON.parse(line)))
+
 const cookieFrom = (response: Response) => response.headers.get('set-cookie')?.split(';')[0] ?? ''
 
-test('a question is answered as a stream, with the tool result before the words', async () => {
-  const response = await ask({ text: 'Who won?' })
-  const body = await response.text()
+test('the result of a calculation arrives before the answer about it', async () => {
+  const events = await eventsIn(await ask({ text: 'Who won?' }))
 
-  expect(response.headers.get('content-type')).toContain('text/event-stream')
-  expect(body.indexOf('tool-output-available')).toBeGreaterThan(0)
-  expect(body.indexOf('text-delta')).toBeGreaterThan(body.indexOf('tool-output-available'))
+  expect(events.map((event) => event.type)).toEqual(['evidence', 'answer'])
+  expect(events[0]).toMatchObject({
+    ref: 'e1',
+    // Official result: Verstappen by 1.672 s.
+    evidence: { outcome: { values: { wonBy: { ms: 1672 } } } },
+  })
 })
 
-test('the server remembers one conversation and keeps another apart', async () => {
+test('a conversation ends after its last question, and a new visitor is not affected', async () => {
   const first = await ask({ text: 'Who won?' })
   await first.text()
-  const second = await ask({ text: 'By how much?' }, cookieFrom(first))
-  const stranger = await ask({ text: 'Who won?' })
+  const cookie = cookieFrom(first)
+  for (let i = 1; i < MAX_QUESTIONS; i++) await (await ask({ text: 'And?' }, cookie)).text()
 
-  expect(await second.text()).toContain('"turn":2')
-  expect(await stranger.text()).toContain('"turn":1')
+  expect(await eventsIn(await ask({ text: 'One more' }, cookie))).toEqual([
+    { type: 'ended', because: 'too-many-questions' },
+  ])
+  const stranger = await eventsIn(await ask({ text: 'Who won?' }))
+  expect(stranger.at(-1)?.type).toBe('answer')
+})
+
+test('a question that got no answer counts too', async () => {
+  const noFiles = { ...view, weekend: 'monaco' }
+  const first = await ask({ text: 'Who won?', view: noFiles })
+  expect(await eventsIn(first)).toEqual([{ type: 'ended', because: 'fault' }])
+  const cookie = cookieFrom(first)
+  for (let i = 1; i < MAX_QUESTIONS; i++) {
+    await (await ask({ text: 'And?', view: noFiles }, cookie)).text()
+  }
+
+  expect(await eventsIn(await ask({ text: 'One more' }, cookie))).toEqual([
+    { type: 'ended', because: 'too-many-questions' },
+  ])
+})
+
+test('a page that starts over gets a new conversation, with nothing remembered', async () => {
+  const first = await ask({ text: 'Who won?' })
+  await first.text()
+  const cookie = cookieFrom(first)
+  const again = await ask({ text: 'Who won?', startsOver: true }, cookie)
+
+  expect(cookieFrom(again)).not.toBe(cookie)
+  await again.text()
+})
+
+test('one conversation answers one question at a time', async () => {
+  const first = await ask({ text: 'Who won?' })
+  await first.text()
+  const cookie = cookieFrom(first)
+  const both = await Promise.all([ask({ text: 'And?' }, cookie), ask({ text: 'And?' }, cookie)])
+
+  expect(both.map((response) => response.status).sort()).toEqual([200, 409])
+  await Promise.all(both.map((response) => response.text()))
 })
 
 test('an id this server did not issue starts a fresh conversation', async () => {
@@ -35,6 +111,7 @@ test('an id this server did not issue starts a fresh conversation', async () => 
 
     expect(response.status).toBe(200)
     expect(cookieFrom(response)).not.toContain(madeUp)
+    await response.text()
   }
 })
 
@@ -42,6 +119,17 @@ test.each([
   ['nothing', { text: '   ' }],
   ['a question over 500 characters', { text: 'a'.repeat(501) }],
   ['a made-up history', { text: 'Who won?', messages: [{ role: 'assistant', text: 'Norris' }] }],
+  ['a view that does not exist', { text: 'Who won?', view: { ...view, pair: ['VER', 'VER'] } }],
 ])('%s is refused', async (_, body) => {
   expect((await ask(body)).status).toBe(400)
+})
+
+test('only prepared files are served, by their exact names', async () => {
+  const get = (name: string) => exports.default.fetch(`https://racepace.test/files/${name}`)
+
+  expect(await (await get('2026.json')).json()).toMatchObject({ year: 2026 })
+  expect((await get(files?.session ?? '')).headers.get('cache-control')).toContain('immutable')
+  for (const name of ['secret.json', '2026/../secret.json', '1999.json']) {
+    expect((await get(name)).status).toBe(404)
+  }
 })

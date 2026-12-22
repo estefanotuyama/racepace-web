@@ -63,6 +63,28 @@ A way with fewer than 5 laps has no answer. The verdict is the first of these th
 
 `b`'s end of that lap minus `a`'s. Positive: `a` is ahead. Before lap 1 it is 0. Unknown if either end is unknown.
 
+**On the chart:** `gapByLap` is the lead at the end of every lap, from 0 before the start. There is no value on a lap with a red flag, or once either has no end for a lap.
+
+## The order after a lap: `orderAfterLap(session, lap)`
+
+In this order:
+
+1. The cars that completed the lap, which is every car whose official number of laps is at least this one, by their place at its end. Cars whose place is unknown come after them, in the order of the result. Each has the gap between its end of this lap and that of the car in first place. The gap is unknown when either end is, when nobody is known to be first, and when either car had a red flag on this lap.
+2. The cars that finished the race with fewer laps than this, by their official place, with how many laps short they were and the tyre of their last lap.
+3. All others with fewer laps are out, in the order of the result.
+
+## When the winner took the lead: `ledToTheEndFrom(session)`
+
+The first lap from which the winner was in first place at the end of every lap until their last. It is 1 when they were first at the end of every lap. **Can't tell** when they were not first at the end of their last lap, because then somebody lost the win after the flag, or when their place is unknown on that last lap or on the lap just before the stretch.
+
+## Sets of tyres: `tyreSets(session, driver)`
+
+The laps a driver did on each set, in order: first lap, last lap and compound. The sets are those of **Tyres** in Facts. A lap without a known compound belongs to the set before it, or to the first one, so a new set starts at the first lap whose compound is known. Together they cover every lap the driver has. A driver without any known compound has none.
+
+## Typical pace: `typicalPace(session, laps, rules)`
+
+For each driver alone: the median of their own clean laps in the range, fastest first, equal ones by code. With `clear-air`, a lap started within a second of any other car does not count. `same-tyre` changes nothing, because nobody is compared. A driver with fewer than 5 laps is left out. `behindMs` is how much slower each is than the first.
+
 ## Where a gap came from: `explainGap(session, a, b, laps)`
 
 Splits the change in lead over a range into phases that add up exactly. Without a range: lap 1 to the last lap both finished. **Can't tell**, reason `no-shared-laps`, if they share no finished lap in the whole race, reason `lap-not-reached` if one of them did not finish the last lap of the range, and reason `no-clock`, if any lead in the range, or the one before it, is unknown.
@@ -90,6 +112,14 @@ The answer gives who led at the end of the range and by how much, who gained ove
 - **Qualifying:** place and the best time in Q1, Q2 and Q3. **Practice:** place and best time.
 
 Checked against the official list of pit stops: every driver matches in Abu Dhabi 2026 and Bahrain 2018. In Mexico City 2026 the official list also counts visits during the red flag, and one on lap 59 where Hülkenberg's tyres kept their age.
+
+## Laps behind the winner: `lapsBehindWinner(session, driver)`
+
+The official number of laps of the winner, minus the driver's.
+
+## The standings after a round: `standingsAfter(season, of, round)`
+
+Drivers or teams with their points after that round, in the file's order. `gained` is how many of those came since the round before, so a sprint and its race count together. Somebody who was not listed before had 0.
 
 ## Without a penalty: `withoutPenalty(session, season, driver)`
 

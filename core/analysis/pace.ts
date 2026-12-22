@@ -21,7 +21,7 @@ import {
 } from './laps'
 
 /** With fewer laps than this one odd lap decides the answer. */
-const FEWEST_LAPS = 5
+export const FEWEST_LAPS = 5
 /** Two answers are not the same size when they are further apart than both of these. */
 const SAME_SIZE_MS = 200
 const SAME_SIZE_TIMES = 1.5
