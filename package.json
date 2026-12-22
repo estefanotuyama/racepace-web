@@ -8,12 +8,13 @@
   "workspaces": [
     "core",
     "engineer",
+    "evals",
     "web"
   ],
   "scripts": {
     "check": "biome ci . && npm run types && npm test",
-    "types": "tsc -p core && tsc -p engineer && tsc -p web",
-    "test": "vitest run --root engineer",
+    "types": "tsc -p core && tsc -p engineer && tsc -p evals && tsc -p web",
+    "test": "vitest run --root engineer && vitest run --root evals",
     "formats": "node pipeline/formats/export.ts",
     "fmt": "biome check --write .",
     "build": "vite build web",
@@ -24,6 +25,7 @@
     "@biomejs/biome": "^2.6.11",
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

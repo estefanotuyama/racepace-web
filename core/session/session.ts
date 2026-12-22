@@ -5,7 +5,6 @@ import {
   formatVersion,
   ms,
   position,
-  sessionId,
   teamId,
   weekendId,
   year,
@@ -96,7 +95,7 @@ const raceResult = z.strictObject({
   /** A car can retire near the end and still be classified. */
   classified: z.boolean(),
   lapsCompleted: count,
-  /** Null for a start from the pit lane. */
+  /** Null when the official record has none, as for a pit lane start in some seasons. */
   grid: position.nullable(),
   points: z.number().nonnegative(),
   /** Official race time, with any time penalty added after the finish. */
@@ -130,7 +129,6 @@ const shared = {
   formatVersion,
   year,
   weekend: weekendId,
-  session: sessionId,
   entries: z.array(entry).min(1),
   laps: z.array(lap).min(1),
   intervals: z.array(interval).min(1),
@@ -148,18 +146,30 @@ const race = {
 const qualifying = { ...shared, result: z.array(qualifyingResult).min(1) }
 
 export const sessionSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('race'), ...race }),
-  z.strictObject({ kind: z.literal('sprint'), ...race }),
-  z.strictObject({ kind: z.literal('qualifying'), ...qualifying }),
-  z.strictObject({ kind: z.literal('sprint-qualifying'), ...qualifying }),
+  z.strictObject({ kind: z.literal('race'), session: z.literal('race'), ...race }),
+  z.strictObject({ kind: z.literal('sprint'), session: z.literal('sprint'), ...race }),
+  z.strictObject({
+    kind: z.literal('qualifying'),
+    session: z.literal('qualifying'),
+    ...qualifying,
+  }),
+  z.strictObject({
+    kind: z.literal('sprint-qualifying'),
+    session: z.literal('sprint-qualifying'),
+    ...qualifying,
+  }),
   z.strictObject({
     kind: z.literal('practice'),
+    session: z.enum(['practice-1', 'practice-2', 'practice-3']),
     ...shared,
     result: z.array(practiceResult).min(1),
   }),
 ])
 
 export type Session = z.infer<typeof sessionSchema>
+export type RaceSession = Extract<Session, { kind: 'race' | 'sprint' }>
+export type QualifyingSession = Extract<Session, { kind: 'qualifying' | 'sprint-qualifying' }>
+export type PracticeSession = Extract<Session, { kind: 'practice' }>
 export type Entry = z.infer<typeof entry>
 export type Lap = z.infer<typeof lap>
 export type Interval = z.infer<typeof interval>
