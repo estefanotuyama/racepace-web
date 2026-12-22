@@ -189,11 +189,56 @@ def test_only_laps_whose_time_was_taken_away_count_as_deleted(downloads, tmp_pat
     def deleted(session: dict, driver: str) -> list[int]:
         return [lap["lap"] for lap in session["laps"] if lap["driver"] == driver and lap["deleted"]]
 
-    # Bearman's fastest lap ended after the red flag, which put Lawson ahead of him.
+    # Bearman's fastest lap ended as the red flag came out. Without it he is behind Lawson.
     assert deleted(imola, "BEA") == [8]
     assert [of(imola["result"], driver)["position"] for driver in ("LAW", "BEA")] == [16, 19]
     # Hulkenberg's lap 8 was over the track limits. That was seen after Q2, where he drove two more.
     assert deleted(bahrain, "HUL") == [8, 13, 16]
+
+
+def test_a_hole_that_two_sources_share_is_not_a_time_taken_away(downloads, tmp_path):
+    # Colapinto was the last of the sixteen in Q2. Verstappen has no row, so there are nineteen.
+    (page,) = downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/1/qualifying/*")
+    page.write_text(page.read_text().replace("1:21.270", ""))
+    (other,) = downloads.folder.glob("api.openf1.org/v1/session_result*11230*")
+    rows = json.loads(other.read_text())
+    of_colapinto = next(row for row in rows if row["driver_number"] == 43)
+    of_colapinto["duration"][1] = None
+    other.write_text(json.dumps(rows))
+    report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
+
+    failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+def test_a_lap_faster_than_the_official_best_is_refused(downloads, tmp_path):
+    (page,) = downloads.folder.glob(
+        "**/2026/main/Australian Grand Prix/Qualifying/session_laptimes.json"
+    )
+    table = json.loads(page.read_text())
+    row = next(
+        i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True)) if at == ("COL", 5)
+    )
+    table["time"][row], table["s1"][row] = 80.0, None
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
+
+    failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+def test_one_car_with_wrong_sectors_is_refused(downloads, tmp_path):
+    (page,) = downloads.folder.glob("**/2026/main/Abu Dhabi Grand Prix/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    table["s1"] = [
+        s + 1 if driver == "PIA" and isinstance(s, float) else s
+        for driver, s in zip(table["drv"], table["s1"], strict=True)
+    ]
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert failed == ["few sectors are wrong"]
 
 
 def test_a_source_with_wrong_sectors_in_every_lap_is_refused(downloads, tmp_path):

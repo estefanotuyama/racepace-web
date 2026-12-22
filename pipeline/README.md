@@ -28,7 +28,7 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Lists somebody who was disqualified after the flag with 0 laps | The laps come from the timing source |
 | Gives a car in practice without a time the time of the leader | No time |
 | Has two cars in the same place in qualifying | A second official source decides |
-| Keeps a qualifying time that the stewards took away | The lap counts as deleted, if two official sources agree on the times that are left |
+| Keeps a qualifying time that the stewards took away | The lap counts as deleted, if two official sources agree on the times that are left, or one has no times and the other no place |
 | Has sectors that do not add up to the lap | That lap has no sectors. In more than 15% of the laps, the session is refused |
 | Writes 0 for a moment it missed | It is unknown |
 | Moves a car in a way no car can, after all of the above | The session is published without a replay |

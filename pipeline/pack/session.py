@@ -17,6 +17,9 @@ from .track_state import intervals, states_during
 from .version import FORMAT_VERSION
 
 SECTOR_ERROR_MS = 3
+FASTER_LAP_TAKEN = {(2025, "emilia-romagna", "BEA")}
+"""Their best lap was taken away after a review. Bearman's in Imola ended as the red flag came out.
+Without a name here, a lap faster than the official best is an error of the timing source."""
 DRIVER_IN_TEXT = re.compile(r"\(([A-Z]{3})\)")
 
 Official = (
@@ -60,7 +63,15 @@ def pack_session(
         spans = feed_spans(source.laps)
         result = [_timed_result(driver_of[row.number], row) for row in official]
         if kind != "practice":
-            taken = _times_taken_away(source, {driver_of[row.number]: row for row in official})
+            taken = _times_taken_away(
+                source,
+                {driver_of[row.number]: row for row in official},
+                {
+                    driver
+                    for at, where, driver in FASTER_LAP_TAKEN
+                    if (at, where) == (year, weekend)
+                },
+            )
 
     no_times = any(notice.at_ms is None for notice in source.notices)
     return {
@@ -134,16 +145,18 @@ def _notice(notice: SourceNotice, driver_of: dict[int, str]) -> dict:
 
 
 def _times_taken_away(
-    source: SourceSession, official: dict[str, OfficialQualifyingRow]
+    source: SourceSession, official: dict[str, OfficialQualifyingRow], reviewed: set[str]
 ) -> set[tuple[str, int]]:
     """Qualifying laps that lost their time after the timing screens had shown it. Two sources have
-    to agree on the times that are left, because a hole in one of them looks the same.
+    to agree on what is left, because a hole in one of them looks the same.
 
-    The driver was disqualified. Or the official best is a slower lap of theirs, as for Bearman in
-    Imola 2025. Or they took part in a part they had not reached, as Hulkenberg in Bahrain 2025.
+    The driver was disqualified and has no times. Or they took part in a part they had not reached,
+    as Hulkenberg in Bahrain 2025. Or it is a known case: `reviewed` holds those drivers.
     """
-    # The last ten go through to the third part, and half of the others go out in each of the first.
-    admitted = {1: len(official), 2: 10 + (len(official) - 10) // 2, 3: 10}
+    # Ten cars reach the third part, and half of the others go out in each of the first two. Teams
+    # are counted, because a car that sets no time or stays in the garage is missing elsewhere.
+    cars = 2 * len({entry.team_name for entry in source.entries})
+    admitted = {1: cars, 2: 10 + (cars - 10) // 2, 3: 10}
     taken = set()
     for driver, row in official.items():
         if not row.confirmed:
@@ -155,7 +168,7 @@ def _times_taken_away(
             if best is None:
                 is_taken = not any(row.segments_ms) or row.position > admitted[lap.segment]
             else:
-                is_taken = lap.time_ms < best
+                is_taken = driver in reviewed and lap.time_ms < best
             if is_taken:
                 taken.add((driver, lap.lap))
     return taken

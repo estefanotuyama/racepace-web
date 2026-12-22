@@ -1,5 +1,7 @@
 """Says what the pipeline changed in the sources, and refuses a session where it is too much."""
 
+from collections import Counter
+
 from ..sources import SourceSession
 from .report import Check
 
@@ -7,15 +9,25 @@ SECTORS_LOST = 0.15
 """Of the laps with every sector. The first practice in Las Vegas 2025 loses 14%, and the other
 sessions of 2025 and 2026 none."""
 
+SECTORS_LOST_BY_ONE = 0.5
+"""Of the laps of one driver. Above it their rows are a lap off. Russell loses 7 of 21 there."""
+
 
 def check_corrections(source: SourceSession, official: tuple, session: dict) -> list[Check]:
     source_of = {(lap.driver, lap.lap): lap for lap in source.laps}
     pairs = [(lap, source_of[lap["driver"], lap["lap"]]) for lap in session["laps"]]
     full = [(lap, raw) for lap, raw in pairs if raw.time_ms and None not in raw.sectors_ms]
-    lost = sum(None in lap["sectorsMs"] for lap, _ in full)
-    is_too_much = lost > SECTORS_LOST * len(full)
-    wrong = f"{lost} of {len(full)} laps have sectors that do not add up"
-    checks = [Check("few sectors are wrong", (wrong,) if is_too_much else (), wrong)]
+    driven = Counter(lap["driver"] for lap, _ in full)
+    lost = Counter(lap["driver"] for lap, _ in full if None in lap["sectorsMs"])
+    note = f"{lost.total()} of {len(full)} laps have sectors that do not add up"
+    problems = [
+        f"{driver} has {laps} of {driven[driver]} laps with wrong sectors"
+        for driver, laps in lost.items()
+        if laps > SECTORS_LOST_BY_ONE * driven[driver]
+    ]
+    if lost.total() > SECTORS_LOST * len(full):
+        problems.append(note)
+    checks = [Check("few sectors are wrong", tuple(problems), note)]
 
     driver_of = {entry["number"]: entry["driver"] for entry in session["entries"]}
     changed = [
@@ -28,5 +40,5 @@ def check_corrections(source: SourceSession, official: tuple, session: dict) -> 
         if getattr(row, "moved", False)
     ]
     if changed:
-        checks.append(Check("two sources agree on what was corrected", (), ", ".join(changed)))
+        checks.append(Check("corrected in the official result", (), ", ".join(changed)))
     return checks
