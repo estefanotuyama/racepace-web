@@ -4,10 +4,13 @@ import type { Evidence, Row, Value } from '../analysis'
 /** One sentence of an answer, with what kind of claim it is and what it rests on. */
 export const claimSchema = z.strictObject({
   tag: z.enum(['measured', 'inferred', 'cant-tell']),
+  /**
+   * The evidence behind it, by its short name alone. It comes before the sentence, because a model
+   * that still has to name its evidence puts it at the end of the sentence.
+   */
+  evidence: z.array(z.string().regex(/^e\d+$/)),
   /** Figures are written as references such as {e1.by}. The page fills them in. */
   text: z.string().min(1).max(500),
-  /** The evidence behind it, by its short name alone. */
-  evidence: z.array(z.string().regex(/^e\d+$/)),
 })
 export type Claim = z.infer<typeof claimSchema>
 
