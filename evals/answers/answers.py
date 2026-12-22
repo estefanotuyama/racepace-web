@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 FIXTURES = HERE.parent / "fixtures"
 QUALIFYING = "2026-sao-paulo-qualifying"
+ALTERED = "2026-abu-dhabi-race"
 SESSIONS = [
     "2026-abu-dhabi-race",
     "2026-mexico-city-race",
@@ -34,13 +35,23 @@ def read(name):
 
 
 def read_session(name):
-    """The file, with its laps by (driver, lap) and every car's lap ends in time order."""
     session = read(f"{name}.session")
-    session["ends"] = sorted(
-        (lap["endMs"], lap["driver"]) for lap in session["laps"] if lap["endMs"] is not None
-    )
-    session["laps"] = {(lap["driver"], lap["lap"]): lap for lap in session["laps"]}
-    return session
+    return with_laps(session, session["laps"])
+
+
+def with_laps(session, laps):
+    """The session with these laps by (driver, lap), and every car's lap ends in time order."""
+    ends = sorted((lap["endMs"], lap["driver"]) for lap in laps if lap["endMs"] is not None)
+    return session | {"laps": {(lap["driver"], lap["lap"]): lap for lap in laps}, "ends": ends}
+
+
+def altered(session, changes):
+    """The session with single fields of single laps replaced."""
+    laps = dict(session["laps"])
+    for change in changes:
+        key = change["driver"], change["lap"]
+        laps[key] = laps[key] | {change["field"]: change["value"]}
+    return with_laps(session, laps.values())
 
 
 def plain(points):
@@ -232,39 +243,64 @@ def gap_by_lap(session, a, b):
 
 
 def order_after_lap(session, lap):
-    done = [
-        session["laps"][r["driver"], lap]
-        for r in session["result"]
-        if finished(session, r["driver"], lap)
-    ]
-    done.sort(key=lambda row: row["position"])
-    red = {row["driver"] for row in done if "red" in (row["track"] or [])}
-    rows = [
-        {
-            "driver": row["driver"],
-            "place": row["position"],
-            "gapMs": None
-            if red & {row["driver"], done[0]["driver"]}
-            else row["endMs"] - done[0]["endMs"],
-            "lapsDown": 0,
-            "tyre": row["tyre"],
+    def lap_row(result, number):
+        """What is known of a lap. A lap the car completed can still be missing from the file."""
+        unknown = {"position": None, "endMs": None, "track": None, "tyre": None}
+        return session["laps"].get((result["driver"], number), unknown)
+
+    def row_of(result, place, gap_ms, laps_down, tyre, is_out):
+        return {
+            "driver": result["driver"],
+            "place": place,
+            "gapMs": gap_ms,
+            "lapsDown": laps_down,
+            "tyre": tyre,
+            "isOut": is_out,
         }
-        for row in done
+
+    results = sorted(session["result"], key=lambda r: r["position"])
+    running = [(r, lap_row(r, lap)) for r in results if r["lapsCompleted"] >= lap]
+    first = next((row for _, row in running if row["position"] == 1), None)
+
+    def gap(row):
+        if first is None or None in (row["endMs"], first["endMs"]):
+            return None
+        if "red" in [*(row["track"] or []), *(first["track"] or [])]:
+            return None
+        return row["endMs"] - first["endMs"]
+
+    # A stable sort: cars without a known place stay last, in the order of the result.
+    running.sort(key=lambda pair: (pair[1]["position"] is None, pair[1]["position"] or 0))
+    rows = [row_of(r, row["position"], gap(row), 0, row["tyre"], False) for r, row in running]
+    short = [r for r in results if r["lapsCompleted"] < lap]
+    for r in (r for r in short if r["outcome"] == "finished"):
+        completed = r["lapsCompleted"]
+        tyre = lap_row(r, completed)["tyre"]
+        rows.append(row_of(r, r["position"], None, lap - completed, tyre, False))
+    return rows + [
+        row_of(r, None, None, 0, None, True) for r in short if r["outcome"] != "finished"
     ]
-    others = [r for r in session["result"] if not finished(session, r["driver"], lap)]
-    for result in (r for r in others if r["outcome"] == "finished"):
-        driver, completed = result["driver"], result["lapsCompleted"]
-        rows.append(
-            {
-                "driver": driver,
-                "place": result["position"],
-                "gapMs": None,
-                "lapsDown": lap - completed,
-                "tyre": session["laps"][driver, completed]["tyre"],
-            }
-        )
-    out = {"place": None, "gapMs": None, "lapsDown": 0, "tyre": None}
-    return rows + [{"driver": r["driver"], **out} for r in others if r["outcome"] != "finished"]
+
+
+def led_to_the_end_from(session):
+    """The lap the winner took the lead for good, or None when the laps cannot tell."""
+    winner = next(r for r in session["result"] if r["position"] == 1)
+
+    def place(number):
+        return session["laps"].get((winner["driver"], number), {"position": None})["position"]
+
+    lap = winner["lapsCompleted"]
+    if place(lap) != 1:
+        return None
+    while lap > 1 and place(lap - 1) == 1:
+        lap -= 1
+    return None if lap > 1 and place(lap - 1) is None else lap
+
+
+def laps_behind_winner(session, driver):
+    completed = {r["driver"]: r["lapsCompleted"] for r in session["result"]}
+    winner = next(r["driver"] for r in session["result"] if r["position"] == 1)
+    return completed[winner] - completed[driver]
 
 
 def typical_pace(session, laps, rules):
@@ -278,7 +314,8 @@ def typical_pace(session, laps, rules):
         ]
         if len(times) >= ENOUGH_LAPS:
             rows.append({"driver": driver, "medianMs": median(times), "laps": len(times)})
-    return sorted(rows, key=lambda row: (row["medianMs"], row["driver"]))
+    rows.sort(key=lambda row: (row["medianMs"], row["driver"]))
+    return [row | {"behindMs": row["medianMs"] - rows[0]["medianMs"]} for row in rows]
 
 
 def phase_of(session, a, b, number):
@@ -352,16 +389,27 @@ def stops(session, driver):
     ]
 
 
-def tyres(session, driver):
-    """The first compound, then the one after each change of set. An unknown age proves no
-    change."""
-    known = [lap for lap in laps_of(session, driver) if lap["tyre"] is not None]
-    found = [lap["tyre"] for lap in known[:1]]
+def tyre_sets(session, driver):
+    """The laps on each set. An unknown age proves no change, and an unknown compound neither."""
+    laps = laps_of(session, driver)
+    known = [lap for lap in laps if lap["tyre"] is not None]
+    if not known:
+        return []
+    sets = [{"from": laps[0]["lap"], "to": laps[-1]["lap"], "tyre": known[0]["tyre"]}]
     for lap, following in pairwise(known):
         ages = lap["tyreAgeLaps"], following["tyreAgeLaps"]
         regrown = None in ages or ages[1] - ages[0] == following["lap"] - lap["lap"]
-        found += [] if lap["tyre"] == following["tyre"] and regrown else [following["tyre"]]
-    return found
+        if lap["tyre"] != following["tyre"] or not regrown:
+            # Laps without a known compound in between stay with the set before.
+            sets[-1]["to"] = following["lap"] - 1
+            sets.append(
+                {"from": following["lap"], "to": laps[-1]["lap"], "tyre": following["tyre"]}
+            )
+    return sets
+
+
+def tyres(session, driver):
+    return [used["tyre"] for used in tyre_sets(session, driver)]
 
 
 def get_facts(session, drivers):
@@ -622,6 +670,23 @@ def season_story(season, kind, names):
     return {"rounds": rounds, "changes": changes, "settled": settled}
 
 
+def standings_after(season, kind, round):
+    """Points after a round, and how many of them are new. Nobody listed before had 0."""
+    key = kind.removesuffix("s")
+    weekends = sorted(season["weekends"], key=lambda w: w["round"])
+    now = next(w for w in weekends if w["round"] == round)
+    earlier = [w for w in weekends if w["round"] < round]
+    before = {row[key]: row["points"] for row in earlier[-1][kind]} if earlier else {}
+    return [
+        {
+            "name": row[key],
+            "points": plain(row["points"]),
+            "gained": plain(row["points"] - before.get(row[key], 0)),
+        }
+        for row in now[kind]
+    ]
+
+
 def race_cases(session):
     drivers = [r["driver"] for r in session["result"]]
     top = drivers[:12]
@@ -655,6 +720,10 @@ def race_cases(session):
     for laps in (full, [planned - 9, planned]):
         for rules in ([], ["clear-air"]):
             yield typical_pace, {"laps": laps, "rules": rules}
+    yield led_to_the_end_from, {}
+    for driver in drivers:
+        yield tyre_sets, {"driver": driver}
+        yield laps_behind_winner, {"driver": driver}
 
 
 def best_lap(session, driver, segment):
@@ -684,6 +753,26 @@ def season_cases(season):
     for kind, key, count in (("drivers", "driver", 6), ("teams", "team", 5)):
         for names in combinations([row[key] for row in final[kind][:count]], 2):
             yield season_story, {"kind": kind, "names": list(names)}
+        for weekend in season["weekends"]:
+            yield standings_after, {"kind": kind, "round": weekend["round"]}
+
+
+def altered_cases(session):
+    """Gaps in the data that no real fixture has, each with the fields to replace first."""
+    winner = next(r for r in session["result"] if r["position"] == 1)
+    before_lead = led_to_the_end_from(session) - 1
+
+    def change(driver, lap, field, value):
+        return [{"driver": driver, "lap": lap, "field": field, "value": value}]
+
+    return [
+        (order_after_lap, {"lap": 10}, change("HAM", 10, "endMs", None)),
+        (order_after_lap, {"lap": 10}, change("HAM", 10, "position", None)),
+        (order_after_lap, {"lap": 10}, change("BOR", 10, "endMs", None)),
+        (order_after_lap, {"lap": 10}, change("ANT", 10, "position", None)),  # the leader
+        (led_to_the_end_from, {}, change(winner["driver"], winner["lapsCompleted"], "position", 2)),
+        (led_to_the_end_from, {}, change(winner["driver"], before_lead, "position", None)),
+    ]
 
 
 def session_cases(session):
@@ -719,6 +808,16 @@ def main():
         }
         for name, file, call, args in cases
     ]
+    answers += [
+        {
+            "fixture": ALTERED,
+            "call": CALLS[call],
+            "args": args,
+            "changed": changes,
+            "answer": call(altered(files[ALTERED], changes), **args),
+        }
+        for call, args, changes in altered_cases(files[ALTERED])
+    ]
     text = json.dumps(answers, sort_keys=True, separators=(",", ":"))
     (HERE / "answers.json.gz").write_bytes(
         gzip.compress(text.encode(), mtime=0)
@@ -738,6 +837,10 @@ CALLS = {
     gap_by_lap: "gapByLap",
     order_after_lap: "orderAfterLap",
     typical_pace: "typicalPace",
+    led_to_the_end_from: "ledToTheEndFrom",
+    tyre_sets: "tyreSets",
+    laps_behind_winner: "lapsBehindWinner",
+    standings_after: "standingsAfter",
 }
 
 if __name__ == "__main__":

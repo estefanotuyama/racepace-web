@@ -8,6 +8,8 @@ export const questionSchema = z.strictObject({
   text: z.string().trim().min(1).max(500),
   /** What is on screen, so "here" and "they" mean something. */
   view: viewSchema,
+  /** The page has no conversation yet, so whatever this browser asked before does not count. */
+  startsOver: z.boolean(),
 })
 export type Question = z.infer<typeof questionSchema>
 
