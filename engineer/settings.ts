@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import type { Limits } from './limits'
 
 export type Env = {
   CONVERSATIONS: DurableObjectNamespace
+  LIMITS: DurableObjectNamespace<Limits>
   /** The files the pipeline prepared. */
   FILES: R2Bucket
   LOGFIRE_TOKEN: string

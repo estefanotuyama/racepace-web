@@ -7,11 +7,16 @@ import { askEngineer, fakeModel, openaiModel } from '../agent'
 // biome-ignore lint/style/noRestrictedImports: only the server's bundler can read this file, so the index, which the evals use too, cannot pass it on.
 import instructions from '../agent/prompt.md'
 import { loadData } from '../data'
+import { isOverBudget, limitsOf, openMeter, QUESTION_USD } from '../limits'
 import type { Env } from '../settings'
 import { nameTrace, traceAnswer } from '../telemetry'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const PULSE_MS = 500
+const MODEL = 'gpt-6-luna'
+
+/** A question the limits let through, and the room they keep for it. */
+type Admitted = { question: Question; reservation: string }
 
 /** What was said and found so far, about one session. */
 type Memory = {
@@ -34,9 +39,13 @@ export class Conversation extends DurableObject<Env> {
   }
 
   override async fetch(request: Request): Promise<Response> {
-    if (this.isAnswering) return Response.json({ error: 'one_at_a_time' }, { status: 409 })
+    const { question, reservation } = await request.json<Admitted>()
+    if (this.isAnswering) {
+      await limitsOf(this.settings).settle(reservation, 0)
+      return Response.json({ error: 'one_at_a_time' }, { status: 409 })
+    }
     this.isAnswering = true
-    const question = await request.json<Question>()
+    const meter = openMeter(MODEL, { leftUsd: QUESTION_USD })
     const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
     const writer = writable.getWriter()
     const encoder = new TextEncoder()
@@ -50,15 +59,16 @@ export class Conversation extends DurableObject<Env> {
       // When the visitor has left, there is nobody to tell.
       writer.write(encoder.encode(`${JSON.stringify(event)}\n`)).catch(() => {})
     this.ctx.waitUntil(
-      this.answer(question, visitor.signal, send)
+      this.answer(question, visitor.signal, meter, send)
         .catch(async (error: unknown) => {
           console.error('The engineer could not answer', error)
-          await send({ type: 'ended', because: isTimeout(error) ? 'too-long' : 'fault' })
+          await send({ type: 'ended', because: isTooLong(error) ? 'too-long' : 'fault' })
         })
-        .finally(() => {
+        .finally(async () => {
           clearInterval(pulse)
           this.isAnswering = false
-          return writer.close().catch(() => {})
+          await writer.close().catch(() => {})
+          await limitsOf(this.settings).settle(reservation, meter.total.usd)
         }),
     )
     return new Response(readable, { headers: { 'content-type': 'application/x-ndjson' } })
@@ -67,6 +77,7 @@ export class Conversation extends DurableObject<Env> {
   private async answer(
     { text, view }: Question,
     signal: AbortSignal,
+    meter: ReturnType<typeof openMeter>,
     send: (event: EngineerEvent) => Promise<void>,
   ): Promise<void> {
     const asked = (await this.storage.get<number>('asked')) ?? 0
@@ -80,7 +91,7 @@ export class Conversation extends DurableObject<Env> {
     nameTrace('question', { turn: asked + 1, about: memory.about })
     const reply = await traceAnswer(() =>
       askEngineer({
-        model: this.model(),
+        model: meter.metered(this.model()),
         instructions,
         data,
         view,
@@ -108,7 +119,7 @@ export class Conversation extends DurableObject<Env> {
 
   private model() {
     const { ENGINEER, OPENAI_API_KEY } = this.settings
-    return ENGINEER === 'fake' ? fakeModel() : openaiModel('gpt-6-luna', OPENAI_API_KEY)
+    return ENGINEER === 'fake' ? fakeModel() : openaiModel(MODEL, OPENAI_API_KEY)
   }
 
   override async alarm(): Promise<void> {
@@ -119,4 +130,6 @@ export class Conversation extends DurableObject<Env> {
 const placeOf = ({ year, weekend, session }: Exclude<View, { page: 'season' }>) =>
   `${year}/${weekend}/${session}`
 
-const isTimeout = (error: unknown) => error instanceof Error && error.name === 'TimeoutError'
+/** Out of time, or out of what one question may cost. */
+const isTooLong = (error: unknown) =>
+  isOverBudget(error) || (error instanceof Error && error.name === 'TimeoutError')

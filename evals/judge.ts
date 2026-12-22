@@ -1,8 +1,8 @@
 import { comparePace, explainGap, getFacts } from '@racepace/core/analysis'
 import { openaiModel } from '@racepace/engineer/agent'
+import { budgetOf, openMeter } from '@racepace/engineer/meter'
 import { openDesk } from '@racepace/engineer/tools'
 import { openJudge } from './graders'
-import { budgetOf, openMeter } from './meter'
 import { namesAt, placeOf } from './places'
 
 /**

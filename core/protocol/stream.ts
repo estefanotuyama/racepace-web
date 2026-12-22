@@ -35,3 +35,6 @@ export const eventSchema = z.discriminatedUnion('type', [
   }),
 ])
 export type EngineerEvent = z.infer<typeof eventSchema>
+
+/** What the server says instead of an answer when a limit of the day is reached. */
+export const refusalSchema = z.strictObject({ error: z.enum(['visitor-limit', 'budget-used']) })

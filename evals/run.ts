@@ -2,11 +2,17 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { askEngineer, openaiModel, type Reply } from '@racepace/engineer/agent'
+import {
+  budgetOf,
+  isOverBudget,
+  openMeter,
+  pricedModel,
+  type Spending,
+} from '@racepace/engineer/meter'
 import { Case, Dataset, Evaluator, type EvaluatorContext } from 'logfire/evals'
 import { cases, type Case as Question } from './cases'
 import { type ContestantName, contestants } from './contestants'
 import { type Grade, grade, openJudge, written } from './graders'
-import { budgetOf, isOverBudget, openMeter, pricedModel, type Spending } from './meter'
 import { namesAt, placeOf } from './places'
 import { summarise } from './summary'
 

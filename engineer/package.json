@@ -15,6 +15,7 @@
   },
   "exports": {
     "./agent": "./agent/index.ts",
+    "./meter": "./limits/meter.ts",
     "./tools": "./tools/index.ts"
   },
   "version": "0.0.0"

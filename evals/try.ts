@@ -1,8 +1,8 @@
 import { fillIn } from '@racepace/core/protocol'
 import { askEngineer, openaiModel } from '@racepace/engineer/agent'
+import { openMeter } from '@racepace/engineer/meter'
 import type { Place } from './cases'
 import { contestants } from './contestants'
-import { openMeter } from './meter'
 import { namesAt, placeOf } from './places'
 
 /** One question: npm run ask -- "Was Max just faster than Piastri?" abu-dhabi-race */

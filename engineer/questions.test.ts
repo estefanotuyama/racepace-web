@@ -1,7 +1,8 @@
 import { env, exports } from 'cloudflare:workers'
 import { type EngineerEvent, eventSchema, MAX_QUESTIONS } from '@racepace/core/protocol'
 import type { Season, Session } from '@racepace/core/session'
-import { beforeAll, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { QUESTIONS_A_DAY } from './limits'
 
 const { SEASON, RACE, FILES } = env as unknown as {
   SEASON: Season
@@ -32,11 +33,17 @@ const view = {
   atLap: null,
 }
 
+// Every test is another visitor.
+let visitor = 0
+beforeEach(() => {
+  visitor++
+})
+
 const ask = (body: object, cookie = '') =>
   exports.default.fetch('https://racepace.test/api/questions', {
     method: 'POST',
     body: JSON.stringify({ view, startsOver: false, ...body }),
-    headers: { cookie },
+    headers: { cookie, 'cf-connecting-ip': `192.0.2.${visitor}` },
   })
 
 const eventsIn = async (response: Response): Promise<EngineerEvent[]> =>
@@ -93,6 +100,14 @@ test('a page that starts over gets a new conversation, with nothing remembered',
 
   expect(cookieFrom(again)).not.toBe(cookie)
   await again.text()
+})
+
+test('new conversations do not give a visitor more questions', async () => {
+  for (let i = 0; i < QUESTIONS_A_DAY; i++) await (await ask({ text: 'Who won?' })).text()
+  const refused = await ask({ text: 'Who won?' })
+
+  expect(refused.status).toBe(429)
+  expect(await refused.json()).toEqual({ error: 'visitor-limit' })
 })
 
 test('one conversation answers one question at a time', async () => {

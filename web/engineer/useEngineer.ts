@@ -3,11 +3,18 @@ import {
   type EngineerEvent,
   type EvidenceByRef,
   eventSchema,
+  refusalSchema,
 } from '@racepace/core/protocol'
 import type { View } from '@racepace/core/view'
 import { useEffect, useRef, useState } from 'react'
 
-type Ending = Extract<EngineerEvent, { type: 'ended' }>['because'] | 'stopped' | 'busy' | 'offline'
+type Ending =
+  | Extract<EngineerEvent, { type: 'ended' }>['because']
+  | 'stopped'
+  | 'busy'
+  | 'visitor-limit'
+  | 'budget-used'
+  | 'offline'
 
 export type Exchange = {
   question: string
@@ -62,6 +69,10 @@ export function useEngineer(onView: (view: View) => void) {
       })
       if (response.status === 409) {
         return change((exchange) => ({ ...exchange, ended: 'busy' }))
+      }
+      if (response.status === 429) {
+        const { error } = refusalSchema.parse(await response.json())
+        return change((exchange) => ({ ...exchange, ended: error }))
       }
       if (!response.ok || !response.body) throw new Error(`The engineer sent ${response.status}`)
       for await (const line of linesOf(response.body)) {

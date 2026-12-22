@@ -110,6 +110,9 @@ const ENDINGS: Record<NonNullable<Exchange['ended']>, string> = {
   'too-long': 'That took too long, so I stopped. Try a smaller question.',
   'too-many-questions': 'That was the last question of this conversation.',
   fault: 'Something went wrong on my side. Try again.',
+  'visitor-limit': 'That was your last question for today. Everything else keeps working.',
+  'budget-used':
+    'Today’s budget for questions is used up. Everything else keeps working. Come back tomorrow.',
   offline: 'I could not be reached. Check your connection and try again.',
 }
 

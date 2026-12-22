@@ -13,4 +13,5 @@ export {
   MAX_QUESTIONS,
   type Question,
   questionSchema,
+  refusalSchema,
 } from './stream'

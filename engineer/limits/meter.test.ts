@@ -12,7 +12,7 @@ const brokenOff = new MockLanguageModelV4({
 })
 
 test('a call that breaks off is charged the most it can cost, and an empty budget stops the next', async () => {
-  const budget = budgetOf('0.0001')
+  const budget = budgetOf('0.0020')
   const meter = openMeter('gpt-6-luna', budget)
   const ask = () =>
     generateText({

@@ -1,5 +1,5 @@
-import type { ModelName } from '@racepace/engineer/agent'
 import { type LanguageModelMiddleware, wrapLanguageModel } from 'ai'
+import type { ModelName } from '../agent'
 
 /** Dollars per million tokens, checked on 2026-12-22. */
 const PRICES: Record<ModelName, { input: number; cached: number; output: number }> = {
@@ -26,13 +26,9 @@ export function isOverBudget(error: unknown): boolean {
   return last !== undefined && isOverBudget(last)
 }
 
-/** What a whole run may still spend. Every meter of the run draws from it. */
+/** What one question, or a whole eval run, may still spend. Every meter of the run draws from it. */
 export type Budget = { leftUsd: number }
 
-/**
- * Counts what every call costs at full price, free or not, and refuses new calls once the budget
- * is used up.
- */
 /** Only models with a price can be used, or their cost would go unseen. */
 export function pricedModel(name: string): ModelName {
   const known = Object.keys(PRICES).find((model): model is ModelName => model === name)
@@ -47,6 +43,10 @@ export function budgetOf(dollars: string): Budget {
   return { leftUsd }
 }
 
+/**
+ * Counts what every call costs at full price, free or not. A call that could go over the budget is
+ * refused before it is made.
+ */
 export function openMeter(name: ModelName, budget: Budget) {
   const price = PRICES[name]
   const total: Spending = {
@@ -60,26 +60,26 @@ export function openMeter(name: ModelName, budget: Budget) {
   const middleware: LanguageModelMiddleware = {
     specificationVersion: 'v4',
     wrapGenerate: async ({ doGenerate, params }) => {
-      if (budget.leftUsd <= 0) throw new OverBudget('The run has used its budget')
+      const input = JSON.stringify([params.prompt, params.tools]).length / 2
+      const most = (input * price.input + (params.maxOutputTokens ?? 0) * price.output) / 1e6
+      if (most > budget.leftUsd) throw new OverBudget('The next call could go over the budget')
       // A call that breaks off may still be billed, and nobody says how much. Count the most it can be.
       const result = await Promise.resolve(doGenerate()).catch((error: unknown) => {
-        const input = JSON.stringify([params.prompt, params.tools]).length / 2
-        const most = input * price.input + (params.maxOutputTokens ?? 0) * price.output
-        budget.leftUsd -= most / 1e6
-        total.usd += most / 1e6
+        budget.leftUsd -= most
+        total.usd += most
         total.calls += 1
         total.payers.unknown = (total.payers.unknown ?? 0) + 1
         throw error
       })
-      const input = result.usage.inputTokens.total ?? 0
+      const read = result.usage.inputTokens.total ?? 0
       const cached = result.usage.inputTokens.cacheRead ?? 0
       const output = result.usage.outputTokens.total ?? 0
-      const fresh = input - cached
+      const fresh = read - cached
       const usd = (fresh * price.input + cached * price.cached + output * price.output) / 1e6
       budget.leftUsd -= usd
       total.usd += usd
       total.calls += 1
-      total.inputTokens += input
+      total.inputTokens += read
       total.cachedTokens += cached
       total.outputTokens += output
       const payer = payerOf(result.response?.body)
