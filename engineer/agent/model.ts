@@ -8,7 +8,7 @@ export function openaiModel(name: ModelName, apiKey: string) {
   return wrapLanguageModel({
     model: createOpenAI({ apiKey }).responses(name),
     middleware: defaultSettingsMiddleware({
-      settings: { providerOptions: { openai: { store: false, reasoningEffort: 'low' } } },
+      settings: { providerOptions: { openai: { store: false, reasoningEffort: 'medium' } } },
     }),
   })
 }
