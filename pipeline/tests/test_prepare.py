@@ -90,6 +90,20 @@ def test_a_race_whose_feed_clock_is_a_minute_off_still_gets_the_official_gaps(do
     assert not any(entry["hasPositions"] for entry in race["entries"])
 
 
+def test_new_tyres_start_on_the_lap_out_of_the_pits_after_the_feed_skipped_a_lap(
+    downloads, tmp_path
+):
+    prepare(downloads, tmp_path, 2018, ["bahrain/race"])
+    laps = [
+        lap
+        for lap in published(tmp_path, 2018, "bahrain/race")["laps"]
+        if lap["driver"] == "VET" and lap["pitOutMs"] is not None
+    ]
+
+    # Vettel stopped once, on lap 18, and finished on the same soft tyres.
+    assert [(lap["lap"], lap["tyre"], lap["tyreAgeLaps"]) for lap in laps] == [(19, "soft", 1)]
+
+
 def test_teams_lost_by_one_source_come_from_the_other(downloads, tmp_path):
     prepare(downloads, tmp_path, 2026, ["canadian/practice-1"])
     entries = published(tmp_path, 2026, "canadian/practice-1")["entries"]

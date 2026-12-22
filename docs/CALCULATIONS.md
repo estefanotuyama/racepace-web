@@ -1,0 +1,135 @@
+# Calculations
+
+What every figure on the site means, precisely enough to work it out without reading the code. `core` implements this page. `evals/answers` implements it a second time in Python, written from this page alone, and the two must agree.
+
+Inputs are the prepared session, replay and season files (`core/session`). All times are whole milliseconds. A median of an even count is the mean of the two middle values, rounded to a whole millisecond, halves away from zero.
+
+Questions are checked before they get here: every driver or team named is in the file, a pair is two different ones, and a range of laps is in order and inside the race. Anything else is an error, not an answer.
+
+**Every answer names who, never a sign.** "Verstappen faster, by 250" cannot be misread. A difference of zero names nobody.
+
+## Fair laps
+
+A lap of a race or sprint is **clean** unless one of these is true. The first that applies is the reason it is left out:
+
+| Order | Reason | When |
+|---|---|---|
+| 1 | `no-lap` | The driver has no such lap, or it was not finished |
+| 2 | `start` | Lap 1 |
+| 3 | `red-flag` | The lap is in a red flag period |
+| 4 | `pit-lane` | `pitInMs` or `pitOutMs` is set |
+| 5 | `not-green` | `track` is anything but exactly green, or unknown |
+| 6 | `no-time` | There is no lap time |
+
+A lap whose time the stewards deleted still counts: the car did drive it.
+
+A driver's **red flag period** runs from a lap whose `track` includes red to the restart lap, both included. The restart lap is the first later lap whose `track` is known and has no red, safety car or virtual safety car. The field starts again from standing, so that lap says nothing about pace.
+
+When two drivers are compared lap by lap, a lap is left out if it is not clean for either one. The first driver's reason is given if both have one. Then the optional rules apply, in this order:
+
+| Rule | Leaves out | When |
+|---|---|---|
+| `same-tyre` | `different-tyre` | Different compounds, a compound or age unknown, or ages more than 3 laps apart |
+| `clear-air` | `traffic` | Either car started the lap less than 1,000 ms after another car crossed the line |
+
+For `clear-air`, take every known lap end of every car in the session, in time order. A car's distance to traffic at the start of lap *n* is its own end of lap *n − 1* minus the latest earlier end by a **different** car. With no earlier end it is in clear air. A tie counts as 0.
+
+## Pace: `comparePace(session, a, b, laps, rules)`
+
+`laps` is an inclusive range. Left out, it is lap 1 to the last lap both drivers finished. Laps in it that one of them never drove are left out as `no-lap`. If they share no finished lap in the whole race, with or without a range: can't tell, reason `no-shared-laps`.
+
+- For each used lap: `a`'s lap time minus `b`'s. The result is the **median of those differences**.
+- **Fewer than 5 used laps: can't tell**, reason `too-few-laps`.
+- `faster` is the driver with the lower time, `byMs` the size, `laps` the number used.
+
+**Does it hold?** The same range is counted in three fair ways, always without `clear-air`:
+
+| Way | Difference |
+|---|---|
+| `same-laps` | Median of differences on laps clean for both |
+| `all-clean-laps` | Median of `a`'s clean laps minus the median of `b`'s, each driver on their own laps, each median rounded first. Each needs 5 |
+| `same-tyre` | `same-laps` with the `same-tyre` rule |
+
+A way with fewer than 5 laps has no answer. The verdict is the first of these that applies:
+
+| Order | Verdict | When |
+|---|---|---|
+| 1 | `changes` | Any answer names someone else than the result does, or nobody |
+| 2 | `unknown` | `same-tyre` has no answer: they were never on comparable tyres for long enough |
+| 3 | `size-changes` | Everyone agrees on who, but among the result and the answers the largest difference is more than 200 ms above the smallest, and more than 1.5 times as large |
+| 4 | `holds` | Otherwise |
+
+## Gap: `leadMs(session, a, b, lap)`
+
+`b`'s end of that lap minus `a`'s. Positive: `a` is ahead. Before lap 1 it is 0. Unknown if either end is unknown.
+
+## Where a gap came from: `explainGap(session, a, b, laps)`
+
+Splits the change in lead over a range into phases that add up exactly. Without a range: lap 1 to the last lap both finished. **Can't tell**, reason `no-shared-laps`, if they share no finished lap in the whole race, reason `lap-not-reached` if one of them did not finish the last lap of the range, and reason `no-clock`, if any lead in the range, or the one before it, is unknown.
+
+Each lap gets the first label that applies:
+
+| Order | Phase | When, for either driver |
+|---|---|---|
+| 1 | `red-flag` | The lap is in the driver's red flag period |
+| 2 | `start` | Lap 1, and lap 2 if it was not fully green |
+| 3 | `pit-lane` | `pitInMs` or `pitOutMs` is set. Usually a stop, but also a drive-through |
+| 4 | `safety-car` | `track` includes the safety car |
+| 5 | `virtual-safety-car` | `track` includes the virtual safety car |
+| 6 | `racing` | Otherwise |
+
+Neighbouring laps with the same label form one phase. Its change is the lead at its last lap minus the lead before its first. A `pit-lane` phase also says who was in the pits: one driver or both.
+
+The answer gives who led at the end of the range and by how much, who gained over the range and by how much, and for each phase its laps, who gained, and by how much.
+
+## Facts: `getFacts(session, drivers)`
+
+- **Race and sprint:** place, grid, laps, outcome, official gap, gap on the road, penalty after the finish, points, tyres in order, and stops.
+- A **stop** is a lap with `pitInMs`, not driven under a red flag, after which the driver has another lap on another set of tyres. It is the same set only when the compound is the same and the tyre age is exactly one more than before. So a drive-through is not a stop. Neither is retiring into the pits, changing tyres during a red flag, or being sent through the pit lane behind the safety car. With an age unknown, a visit to the pits counts as a stop.
+- **Tyres** are the compound the driver started on, and then the compound after each change of set. Skip laps without a known compound. Between one lap and the next that has one, the set changed when the compound differs, or when both ages are known and the age did not grow by exactly the number of laps between them.
+- **Qualifying:** place and the best time in Q1, Q2 and Q3. **Practice:** place and best time.
+
+Checked against the official list of pit stops: every driver matches in Abu Dhabi 2026 and Bahrain 2018. In Mexico City 2026 the official list also counts visits during the red flag, and one on lap 59 where Hülkenberg's tyres kept their age.
+
+## Without a penalty: `withoutPenalty(session, season, driver)`
+
+What the result would be without the time added after the finish. **Can't tell** when the driver's penalty is unknown (`no-official-time`), when it is 0 (`no-penalty`), or when points in the race do not follow the usual table (`unusual-points`).
+
+- Classified drivers are ordered by laps completed, most first, then by official time, with the penalty taken off for that driver only. A driver without an official time keeps their order behind those with one on the same laps.
+- Points by place: race 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Sprint 8, 7, 6, 5, 4, 3, 2, 1. The official points must match the table for everyone.
+- Everyone whose place or points change is listed with both.
+- The championship after that round is recalculated with the changed points, for drivers and teams. A driver's team is the one in this session. Equal points keep their official order. Everyone whose championship points or place change is listed with both.
+
+## Moments: `findMoments(session, laps, drivers)`
+
+Everything notable in a range of laps, ordered by lap, then in the order of this table. Within one kind: passes by who passed and then who was passed, notices in the order of the file, flags as they began, the rest by driver. With drivers given, only what involves one of them, plus flags.
+
+| Moment | When |
+|---|---|
+| `pass` | Two cars swap order between the end of one lap and the next, which is the lap of the pass, and neither has a pit time on that lap or a `pitInMs` on the one before, and the track is not red, safety car or virtual safety car in the later lap for either |
+| `stop` | As in Facts, on the lap the car enters |
+| `retired` | A driver whose outcome is `retired`, on the last lap they have. That is the unfinished one, or the last finished one after retiring into the pits. Lap 1 if they have none |
+| `flag` | A yellow is left out. Safety car, virtual safety car and red, on the lap being driven when it begins: one more than the most laps any car had finished |
+| `notice` | A race control notice with a lap in range that names a driver, except blue flags and texts containing DELETED. It involves everyone it names |
+
+The swap uses `position` at the end of each lap. A pass names who passed whom. In a red flag period of either car it is a `pass-at-restart` instead, listed after the passes: the field starts again from standing, and places change as they do on lap 1.
+
+## Two qualifying laps: `compareLaps(session, replay, first, second)`
+
+Each lap is a driver and a lap number, and they can be the same driver's.
+
+- Overall: the faster lap and by how much. **Can't tell**, `no-time`, if either has no time.
+- Each sector: the faster lap and by how much, if both have the sector.
+- Each corner: the lowest stored speed of each lap between 60 m before and 60 m after the corner, both included. Only corners where the two differ by 5 km/h or more are listed. A corner can only be compared if each car has one unbroken run over the whole stretch. The corners that cannot are listed too, so no data never looks like no difference.
+
+## Long runs in practice: `longRuns(session, drivers)`
+
+For each driver and stint: laps with a time, without a pit time, and on a fully green track, no slower than 103.5% of the fastest of them. A deleted time counts. A stint with 6 or more such laps is a long run. Its figures are the tyre, the first counted lap, the number of counted laps and their median time. Runs are listed fastest first.
+
+Fuel is unknown, and it can be worth more than the differences. Every answer from practice says so.
+
+## The season: `seasonStory(season, kind, names)`
+
+`kind` is drivers or teams. For the named pair: points after each round, who led between them, and each round where the lead between them changed hands: the other one is ahead than whoever was ahead last. A tie changes nothing.
+
+**When the title was settled:** the first round after which the margin of the championship leader, whoever the pair is, over second is more than anyone could still score. What is left is 25 for each race to come and 8 for each sprint, or 43 and 15 for a team. A margin exactly equal is not settled.

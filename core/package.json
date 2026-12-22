@@ -4,7 +4,10 @@
   "type": "module",
   "exports": {
     "./protocol": "./protocol/index.ts",
-    "./session": "./session/index.ts"
+    "./session": "./session/index.ts",
+    "./analysis": "./analysis/index.ts",
+    "./rules": "./rules/index.ts",
+    "./view": "./view/index.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

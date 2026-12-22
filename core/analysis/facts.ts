@@ -1,0 +1,142 @@
+import type { Lap, QualifyingSession, Session } from '../session'
+import type { View } from '../view'
+import {
+  count,
+  driver,
+  type Evidence,
+  evidence,
+  lap as lapValue,
+  name,
+  orNull,
+  place,
+  points,
+  type Row,
+  time,
+} from './evidence'
+import { expectAskable, type LapsOf, lapsOf, pairOf, raceView } from './laps'
+
+/** What the official result says, with stops and tyres. */
+export function getFacts(session: Session, drivers: readonly [string, ...string[]]): Evidence {
+  expectAskable(session, drivers)
+  const laps = lapsOf(session)
+  const tables: Record<string, Row[]> = { result: resultRows(session, laps, drivers) }
+  if (session.kind === 'race' || session.kind === 'sprint') {
+    tables.stops = drivers.flatMap((who) =>
+      stopLaps(laps, who).map((lap) => ({ driver: driver(who), lap: lapValue(lap) })),
+    )
+    tables.tyres = drivers.flatMap((who) =>
+      tyresOf(laps, who).map((tyre) => ({ driver: driver(who), tyre: name(tyre) })),
+    )
+  }
+  return evidence({
+    calculation: 'facts',
+    names: drivers,
+    view: viewOf(session, drivers),
+    outcome: { found: true, values: {}, tables },
+  })
+}
+
+function resultRows(session: Session, laps: LapsOf, drivers: readonly string[]): Row[] {
+  switch (session.kind) {
+    case 'race':
+    case 'sprint':
+      return session.result
+        .filter((row) => drivers.includes(row.driver))
+        .map((row) => ({
+          driver: driver(row.driver),
+          place: place(row.position),
+          grid: orNull(row.grid, place),
+          laps: count(row.lapsCompleted),
+          outcome: name(row.outcome),
+          gap: orNull(row.gapMs, time),
+          roadGap: orNull(row.roadGapMs, time),
+          penalty: orNull(row.penaltyMs, time),
+          points: points(row.points),
+          stops: count(stopLaps(laps, row.driver).length),
+        }))
+    case 'qualifying':
+    case 'sprint-qualifying':
+      return session.result
+        .filter((row) => drivers.includes(row.driver))
+        .map((row) => ({
+          driver: driver(row.driver),
+          place: place(row.position),
+          q1: orNull(row.segmentsMs[0], time),
+          q2: orNull(row.segmentsMs[1], time),
+          q3: orNull(row.segmentsMs[2], time),
+        }))
+    case 'practice':
+      return session.result
+        .filter((row) => drivers.includes(row.driver))
+        .map((row) => ({
+          driver: driver(row.driver),
+          place: place(row.position),
+          best: orNull(row.bestMs, time),
+        }))
+  }
+}
+
+/** Laps a driver ended in the pits for another set of tyres. Not under a red flag. */
+export function stopLaps(laps: LapsOf, who: string): number[] {
+  return [...laps(who).values()]
+    .filter((lap) => {
+      const next = laps(who).get(lap.lap + 1)
+      if (lap.pitInMs === null || !next || lap.track?.includes('red')) return false
+      // A set gets one lap older each lap. Coming out of the pits, an unknown age is a new set.
+      const older = lap.tyreAgeLaps !== null && next.tyreAgeLaps === lap.tyreAgeLaps + 1
+      return !(older && next.tyre === lap.tyre)
+    })
+    .map((lap) => lap.lap)
+}
+
+/** The first compound, and the one after each change of set. */
+function tyresOf(laps: LapsOf, who: string): string[] {
+  const known = [...laps(who).values()].filter((lap) => lap.tyre !== null)
+  return known.flatMap((lap, i) => {
+    const before = known[i - 1]
+    return lap.tyre !== null && (!before || isAnotherSet(before, lap)) ? [lap.tyre] : []
+  })
+}
+
+function isAnotherSet(before: Lap, lap: Lap): boolean {
+  if (before.tyre !== lap.tyre) return true
+  if (before.tyreAgeLaps === null || lap.tyreAgeLaps === null) return false
+  return lap.tyreAgeLaps - before.tyreAgeLaps !== lap.lap - before.lap
+}
+
+function viewOf(session: Session, drivers: readonly string[]): View {
+  const { year, weekend } = session
+  switch (session.kind) {
+    case 'race':
+    case 'sprint':
+      return raceView(session, drivers, { tab: 'result' })
+    case 'qualifying':
+    case 'sprint-qualifying': {
+      const [first, second] = lapsThatCounted(session, pairOf(session, drivers))
+      return { page: 'qualifying', year, weekend, session: session.session, first, second }
+    }
+    case 'practice':
+      return {
+        page: 'practice',
+        year,
+        weekend,
+        session: session.session,
+        drivers: [...drivers],
+      }
+  }
+}
+
+/** Each driver's best lap in the last segment both set a time in, so like is set against like. */
+function lapsThatCounted(session: QualifyingSession, [a, b]: [string, string]) {
+  const best = (who: string) => session.result.find((row) => row.driver === who)?.segmentsMs ?? []
+  const shared = best(a).findLastIndex((ms, i) => ms !== null && best(b)[i] != null)
+  const lapOf = (who: string) => {
+    const own = best(who)
+    const segment = shared >= 0 ? shared : own.findLastIndex((ms) => ms !== null)
+    const lap = session.laps.find(
+      (row) => row.driver === who && row.segment === segment + 1 && row.timeMs === own[segment],
+    )
+    return { driver: who, lap: lap?.lap ?? null }
+  }
+  return [lapOf(a), lapOf(b)] as const
+}

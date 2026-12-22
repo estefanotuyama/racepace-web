@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["core/**", "engineer/**", "web/**", "pipeline/**/*.ts", "*.json"]
+    "includes": ["core/**", "engineer/**", "evals/**/*.ts", "web/**", "pipeline/**/*.ts", "*.json"]
   },
   "formatter": {
     "indentStyle": "space",

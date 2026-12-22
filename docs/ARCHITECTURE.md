@@ -1,7 +1,7 @@
 # RacePace architecture
 
-Status: approved 2026-12-21. Steps 1 and 2 of the order of work are built.
-Related: [DESIGN.md](DESIGN.md) (what we build), [ENGINEERING.md](ENGINEERING.md) (rules for the code), [EVALS.md](EVALS.md) (how we know the engineer is good).
+Status: approved 2026-12-21. Steps 1 to 3 of the order of work are built.
+Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.md) (what every figure means), [ENGINEERING.md](ENGINEERING.md) (rules for the code), [EVALS.md](EVALS.md) (how we know the engineer is good).
 
 ## Five ideas that shape everything
 
@@ -41,7 +41,7 @@ pipeline/   sources/  checks/  pack/  publish/
 core/       session/  analysis/  rules/  view/  protocol/
 web/        pages/  timeline/  map/  standings/  engineer/  picker/  playback/  ui/
 engineer/   http/  conversation/  agent/  tools/  limits/  data/
-evals/      cases/  graders/  fixtures/  runs/  LOG.md
+evals/      answers/  cases/  graders/  fixtures/  runs/  LOG.md
 ```
 
 Folders are named after the product, not after technical layers. Everything about the timeline is in `timeline/`.
@@ -106,7 +106,7 @@ Found while comparing every session with its official result.
 
 Every calculation returns evidence. It always carries an id, what was asked (drivers, laps, rules), the laps used, the laps left out with the reason, and the view that shows it. Then one of two outcomes:
 
-- **Found:** named values, each marked as a time, count, position, points, driver or lap.
+- **Found:** named values and tables, each value marked as what it is: a time, count, place, points, speed, lap, driver, team, a name from a fixed list, or a quote from race control. A difference names who it favours and never carries a sign, so it cannot be read backwards.
 - **Can't tell:** the reason, such as "2 comparable laps, 5 needed", and what would change it.
 
 "Can't tell" is a normal answer, not an error, and a claim can point to it. The chart, the engineer's cards and the evals all read this one shape.

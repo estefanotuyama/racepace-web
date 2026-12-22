@@ -1,0 +1,8 @@
+{
+  "name": "@racepace/evals",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@racepace/core": "^0.0.0"
+  }
+}
