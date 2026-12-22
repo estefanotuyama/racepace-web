@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { gapText, lapTimeText, Tyre } from '../ui'
 import type { RaceView } from '../view'
 
+export { QualifyingList } from './QualifyingList'
 export { SeasonList, standingsOf } from './SeasonList'
 
 type Props = {

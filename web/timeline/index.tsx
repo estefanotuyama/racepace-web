@@ -14,7 +14,10 @@ import { Phases, phasesIn } from './Phases'
 import { Stints } from './Stints'
 import { lapScale } from './scale'
 
+export { PlayButtons } from './PlayButtons'
 export { PointsChart } from './PointsChart'
+export { type Run, RunsChart } from './RunsChart'
+export { SpeedChart, type Trace } from './SpeedChart'
 
 type Props = {
   session: RaceSession

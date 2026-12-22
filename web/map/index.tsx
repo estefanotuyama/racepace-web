@@ -2,7 +2,10 @@ import type { RaceSession, Replay } from '@racepace/core/session'
 import { useEffect, useMemo, useRef } from 'react'
 import { type CarState, type Clock, carsOf } from '../playback'
 import { useWidth } from '../ui'
-import { layOut } from './track'
+import { layOut } from './layOut'
+import { Track } from './Track'
+
+export { LapMap } from './LapMap'
 
 type Props = {
   session: RaceSession
@@ -61,18 +64,7 @@ export function TrackMap({ session, replay, clock, pair, colourOf, nameOf }: Pro
             role="img"
             aria-label="The track, with every car on it"
           >
-            <polygon className="track-edge" points={drawing.line.join(' ')} />
-            <polygon className="track" points={drawing.line.join(' ')} />
-            <FinishLine line={drawing.line} />
-            {!isSmall &&
-              replay.track.corners.map(({ label, xM, yM }) => {
-                const [x, y] = drawing.labelAt(xM, yM, 21)
-                return (
-                  <text key={label} className="corner" x={x} y={y + 4}>
-                    {label}
-                  </text>
-                )
-              })}
+            <Track {...{ drawing, replay }} hasLabels={!isSmall} />
           </svg>
         )}
         {/* Each car is its own layer. The browser moves it without drawing the track again. */}
@@ -127,22 +119,6 @@ function placeNames(cars: ReadonlyMap<string, HTMLElement>, pair: readonly [stri
   const isFirstUpper = Number(first?.dataset.y) <= Number(second?.dataset.y)
   first?.setAttribute('data-name', isFirstUpper ? 'above' : 'below')
   second?.setAttribute('data-name', isFirstUpper ? 'below' : 'above')
-}
-
-function FinishLine({ line }: { line: readonly (readonly [number, number])[] }) {
-  const [from, to] = [line[0], line[2]]
-  if (!from || !to) return null
-  const direction = Math.atan2(to[1] - from[1], to[0] - from[0]) + Math.PI / 2
-  const [dx, dy] = [10 * Math.cos(direction), 10 * Math.sin(direction)]
-  return (
-    <line
-      className="finish-line"
-      x1={from[0] - dx}
-      y1={from[1] - dy}
-      x2={from[0] + dx}
-      y2={from[1] + dy}
-    />
-  )
 }
 
 function writeReadout(element: HTMLElement, car: CarState | null) {

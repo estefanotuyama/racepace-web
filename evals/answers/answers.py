@@ -526,15 +526,26 @@ def find_moments(session, laps, drivers):
     return {"rows": sorted(rows, key=lambda row: (row["lap"], order.index(row["moment"])))}
 
 
-def lowest_speed(replay, driver, number, track_m):
+def lowest_speed(replay, row, track_m):
     """The lowest speed within 60 m of a corner, or None without the car on the whole stretch."""
-    middle = (number - 1) * replay["track"]["lengthM"] + track_m
+    middle = (row["lap"] - 1) * replay["track"]["lengthM"] + track_m
     start, end = middle - 60, middle + 60
-    for run in next((car["runs"] for car in replay["cars"] if car["driver"] == driver), []):
-        progress = list(accumulate(run["progressM"]))
-        if min(progress) <= start and max(progress) >= end:
-            speeds = accumulate(run["speedKph"])
-            samples = zip(progress, speeds, strict=True)
+    if None in (row["startMs"], row["endMs"]):
+        return None
+    cars = (car["runs"] for car in replay["cars"] if car["driver"] == row["driver"])
+    for run in next(cars, []):
+        samples = [
+            (at, speed)
+            for frame, (at, speed) in enumerate(
+                zip(accumulate(run["progressM"]), accumulate(run["speedKph"]), strict=True),
+                run["startFrame"],
+            )
+            if row["startMs"] - 5000
+            <= replay["startMs"] + frame * 1000 / replay["framesPerSecond"]
+            <= row["endMs"] + 5000
+        ]
+        places = [at for at, _ in samples]
+        if places and min(places) <= start and max(places) >= end:
             return min(speed for at, speed in samples if start <= at <= end)
     return None
 
@@ -553,9 +564,7 @@ def compare_laps(session, replay, first, second):
     ]
     corners, without_positions = [], []
     for corner in replay["track"]["corners"]:
-        one, two = (
-            lowest_speed(replay, x["driver"], x["lap"], corner["trackM"]) for x in (first, second)
-        )
+        one, two = (lowest_speed(replay, lap, corner["trackM"]) for lap in laps)
         if one is None or two is None:
             without_positions.append(corner["label"])
         elif abs(one - two) >= 5:

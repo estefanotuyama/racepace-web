@@ -17,9 +17,14 @@ export type Clock = {
   onTick(listener: () => void): () => void
 }
 
-export function createClock(startMs: number, endMs: number, atMs: number): Clock {
+export function createClock(
+  startMs: number,
+  endMs: number,
+  atMs: number,
+  startSpeed: number,
+): Clock {
   let nowMs = atMs
-  let speed = 10
+  let speed = startSpeed
   let playing = false
   let frame = 0
   let lastFrameMs = 0

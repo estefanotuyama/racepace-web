@@ -5,7 +5,13 @@ import { EvidenceCard } from './EvidenceCard'
 import type { Opening } from './opening'
 import { type Exchange, useEngineer } from './useEngineer'
 
-export { type Opening, openingOf, seasonOpening } from './opening'
+export {
+  type Opening,
+  openingOf,
+  practiceOpening,
+  qualifyingOpening,
+  seasonOpening,
+} from './opening'
 
 type Props = {
   opening: Opening

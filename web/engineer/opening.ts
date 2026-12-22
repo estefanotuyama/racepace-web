@@ -1,6 +1,11 @@
-import { getFacts, ledToTheEndFrom, seasonStory } from '@racepace/core/analysis'
-import type { RaceSession, Season } from '@racepace/core/session'
-import { gapText } from '../ui'
+import { getFacts, ledToTheEndFrom, longRuns, seasonStory } from '@racepace/core/analysis'
+import type {
+  PracticeSession,
+  QualifyingSession,
+  RaceSession,
+  Season,
+} from '@racepace/core/session'
+import { gapText, lapTimeText } from '../ui'
 
 export type Opening = { title: string; text: string; questions: string[] }
 
@@ -65,6 +70,51 @@ export function seasonOpening(season: Season, nameOf: (name: string) => string):
       ...(third && fourth
         ? [`Who won the fight between ${nameOf(third.team)} and ${nameOf(fourth.team)}?`]
         : []),
+    ],
+  }
+}
+
+/** Who took pole, and what one could ask about it. */
+export function qualifyingOpening(
+  session: QualifyingSession,
+  nameOf: (driver: string) => string,
+): Opening {
+  const [first, second] = session.result
+  if (!first || !second) throw new Error('Qualifying needs two drivers')
+  const [pole, next] = [first, second].map((row) => row.segmentsMs[2])
+  const [winner, runnerUp] = [nameOf(first.driver), nameOf(second.driver)]
+  return {
+    title: `${winner} took pole${pole != null && next != null ? ` by ${((next - pole) / 1000).toFixed(3)} s` : ''}`,
+    text: `${pole != null ? `The lap was ${lapTimeText(pole)}. ` : ''}${runnerUp} starts second.`,
+    questions: [
+      `Where did ${winner} find the time?`,
+      `How much did ${winner} improve from Q2 to Q3?`,
+      `Where was ${runnerUp} faster?`,
+    ],
+  }
+}
+
+/** The best long run, and what nobody can know about it. */
+export function practiceOpening(
+  session: PracticeSession,
+  nameOf: (driver: string) => string,
+): Opening {
+  const { outcome } = longRuns(session, null)
+  const [best] = outcome.found ? (outcome.tables.runs ?? []) : []
+  const fastest = session.result[0]
+  const { driver, tyre, laps, median } = best ?? {}
+  const hasRun = driver?.is === 'driver' && laps?.is === 'count' && median?.is === 'time'
+  return {
+    title: hasRun
+      ? `${nameOf(driver.driver)} had the best long run`
+      : `${fastest ? nameOf(fastest.driver) : 'Nobody'} was fastest`,
+    text: hasRun
+      ? `A typical lap of ${lapTimeText(median.ms)} over ${laps.count} laps${tyre?.is === 'name' ? ` on ${tyre.name}s` : ''}. Nobody outside the teams knows how much fuel each car carried, and that can be worth more than these gaps.`
+      : 'Nobody drove enough steady laps in a row to compare race pace.',
+    questions: [
+      'Who looked best on the long runs?',
+      'Who was closest on the same tyre?',
+      'Who set the best single lap?',
     ],
   }
 }

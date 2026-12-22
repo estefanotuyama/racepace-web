@@ -1,6 +1,6 @@
 import { Component, type ReactNode, Suspense, use } from 'react'
 import { loadReplay, loadSeason, loadSession, NotHere } from './files'
-import { RacePage, SeasonPage } from './pages'
+import { PracticePage, QualifyingPage, RacePage, SeasonPage } from './pages'
 import { placeIn } from './view'
 
 export function App() {
@@ -21,11 +21,19 @@ function Page() {
   const here = weekend?.sessions.find((one) => one.id === (sessionId ?? 'race'))
   if (!weekend || !here?.files) throw new NotHere(window.location.pathname)
   const session = use(loadSession(here.files.session))
-  const replay = here.files.replay ? loadReplay(here.files.replay) : null
-  if (session.kind !== 'race' && session.kind !== 'sprint') {
-    throw new NotHere(window.location.pathname)
+  // Practice has no map, so its biggest file is not fetched.
+  const replay =
+    here.files.replay && session.kind !== 'practice' ? loadReplay(here.files.replay) : null
+  switch (session.kind) {
+    case 'race':
+    case 'sprint':
+      return <RacePage {...{ season, weekend, session, replay }} />
+    case 'qualifying':
+    case 'sprint-qualifying':
+      return <QualifyingPage {...{ season, weekend, session, replay }} />
+    case 'practice':
+      return <PracticePage {...{ season, weekend, session }} />
   }
-  return <RacePage {...{ season, weekend, session, replay }} />
 }
 
 /** Says what went wrong and what to do about it, instead of an empty page. */

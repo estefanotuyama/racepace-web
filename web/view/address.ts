@@ -1,7 +1,14 @@
-import type { RaceSession, Season } from '@racepace/core/session'
+import type {
+  PracticeSession,
+  QualifyingSession,
+  RaceSession,
+  Season,
+} from '@racepace/core/session'
 import { type View, viewSchema } from '@racepace/core/view'
 
 export type RaceView = Extract<View, { page: 'race' }>
+export type QualifyingView = Extract<View, { page: 'qualifying' }>
+export type PracticeView = Extract<View, { page: 'practice' }>
 type SeasonView = Extract<View, { page: 'season' }>
 
 /** `/2026/abu-dhabi/race` in parts. Missing parts are null. */
@@ -88,6 +95,48 @@ export function seasonAddress({ year, round, standings }: SeasonView, start: Sea
   return withParts(`/${year}`, [
     [of, isStart ? null : names.join()],
     ['round', round === start.round ? null : `${round}`],
+  ])
+}
+
+/** `?laps=NOR-23,RUS-21` */
+export function qualifyingViewIn(
+  search: string,
+  start: QualifyingView,
+  session: QualifyingSession,
+): QualifyingView {
+  const asked = new URLSearchParams(search).get('laps')?.split(',') ?? []
+  const [first, second] = asked.map((one) => {
+    const [driver, lap] = one.split('-')
+    const row = session.laps.find((r) => r.driver === driver && `${r.lap}` === lap)
+    return row && row.timeMs !== null ? { driver: row.driver, lap: row.lap } : null
+  })
+  const isSame = first?.driver === second?.driver && first?.lap === second?.lap
+  return first && second && !isSame ? { ...start, first, second } : start
+}
+
+export function qualifyingAddress(view: QualifyingView, start: QualifyingView): string {
+  const said = ({ first, second }: QualifyingView) =>
+    [first, second].map(({ driver, lap }) => `${driver}-${lap}`).join()
+  return withParts(`/${view.year}/${view.weekend}/${view.session}`, [
+    ['laps', said(view) === said(start) ? null : said(view)],
+  ])
+}
+
+export function practiceViewIn(
+  search: string,
+  start: PracticeView,
+  session: PracticeSession,
+): PracticeView {
+  const drivers = new URLSearchParams(search).get('drivers')?.split(',').filter(Boolean)
+  if (!drivers) return start
+  const entered = new Set(session.entries.map((entry) => entry.driver))
+  return { ...start, drivers: [...new Set(drivers)].filter((driver) => entered.has(driver)) }
+}
+
+export function practiceAddress(view: PracticeView, start: PracticeView): string {
+  const isStart = view.drivers.join() === start.drivers.join()
+  return withParts(`/${view.year}/${view.weekend}/${view.session}`, [
+    ['drivers', isStart ? null : view.drivers.join()],
   ])
 }
 

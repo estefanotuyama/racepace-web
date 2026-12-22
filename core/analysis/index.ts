@@ -4,8 +4,8 @@ export { explainGap } from './gap'
 export { findMoments } from './moments'
 export { comparePace } from './pace'
 export { withoutPenalty } from './penalty'
-export { longRuns } from './practice'
-export { compareLaps } from './qualifying'
+export { longRuns, type SteadyRun, steadyRuns } from './practice'
+export { compareLaps, speedAround } from './qualifying'
 export {
   endOfLapMs,
   gapByLap,

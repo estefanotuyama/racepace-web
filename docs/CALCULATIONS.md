@@ -134,7 +134,9 @@ Each lap is a driver and a lap number, and they can be the same driver's.
 
 - Overall: the faster lap and by how much. **Can't tell**, `no-time`, if either has no time.
 - Each sector: the faster lap and by how much, if both have the sector.
-- Each corner: the lowest stored speed of each lap between 60 m before and 60 m after the corner, both included. Only corners where the two differ by 5 km/h or more are listed. A corner can only be compared if each car has one unbroken run over the whole stretch. The corners that cannot are listed too, so no data never looks like no difference.
+- Each corner: the lowest stored speed of each lap between 60 m before and 60 m after the corner, both included. Only corners where the two differ by 5 km/h or more are listed. Only values stored between 5 s before the start of the lap and 5 s after its end count, because a car also passes the finish line in the pit lane. A corner can only be compared if each car has one unbroken run of those over the whole stretch. The corners that cannot are listed too, so no data never looks like no difference.
+
+**On the chart:** `speedAround` is the speed at evenly spaced places around a lap, between the two nearest of those stored values. It only draws the line: the figures come from `compareLaps`.
 
 ## Long runs in practice: `longRuns(session, drivers)`
 

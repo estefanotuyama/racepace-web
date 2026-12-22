@@ -4,6 +4,8 @@ import { type Evidence, evidence, favours, name, type Row, time, type Value } fr
 import { expectAskable, lapsOf } from './laps'
 
 const CORNER_REACH_M = 60
+/** Enough to reach over the finish line at both ends of a lap. */
+const AROUND_MS = 5_000
 /** Below this the difference is within what four samples a second can show. */
 const WORTH_NAMING_KPH = 5
 
@@ -37,7 +39,7 @@ export function compareLaps(
     const { who, by } = favours(difference, secondLap, firstLap)
     return { faster: who, by: time(by) }
   }
-  const corners = cornerDifferences(replay, first, second)
+  const corners = cornerDifferences(replay, x, y)
   return evidence({
     ...common,
     outcome: {
@@ -71,8 +73,8 @@ function sectorDifferences(x: Lap, y: Lap): (number | null)[] {
 type Corner = { corner: string; kph: number | null }
 
 /** How much faster the first lap was at each corner. Null where a car has no positions. */
-function cornerDifferences(replay: Replay, first: DriverLap, second: DriverLap): Corner[] {
-  const [x, y] = [samples(replay, first.driver), samples(replay, second.driver)]
+function cornerDifferences(replay: Replay, first: Lap, second: Lap): Corner[] {
+  const [x, y] = [samplesOf(replay, first), samplesOf(replay, second)]
   return replay.track.corners.map(({ label, trackM }) => {
     const slowest = (runs: Sample[][], lap: number) =>
       slowestBetween(runs, (lap - 1) * replay.track.lengthM + trackM)
@@ -83,15 +85,21 @@ function cornerDifferences(replay: Replay, first: DriverLap, second: DriverLap):
 
 type Sample = { progressM: number; kph: number }
 
-/** A car's runs, with the stored changes added back up. */
-function samples(replay: Replay, driver: string): Sample[][] {
+/**
+ * What a car did around one lap, with the stored changes added back up. A car also passes the
+ * finish line in the pit lane, so what it did at other times does not belong to the lap.
+ */
+function samplesOf(replay: Replay, { driver, startMs, endMs }: Lap): Sample[][] {
+  if (startMs === null || endMs === null) return []
   const runs = replay.cars.find((car) => car.driver === driver)?.runs ?? []
   return runs.map((run) => {
     let [progressM, kph] = [0, 0]
-    return run.progressM.map((step, i) => {
+    return run.progressM.flatMap((step, i) => {
       progressM += step
       kph += run.speedKph[i] ?? 0
-      return { progressM, kph }
+      const atMs = replay.startMs + ((run.startFrame + i) / replay.framesPerSecond) * 1000
+      const isDuringLap = atMs >= startMs - AROUND_MS && atMs <= endMs + AROUND_MS
+      return isDuringLap ? [{ progressM, kph }] : []
     })
   })
 }
@@ -105,4 +113,24 @@ function slowestBetween(runs: Sample[][], cornerM: number): number | null {
   const speeds =
     run?.filter((s) => s.progressM >= from && s.progressM <= to).map((s) => s.kph) ?? []
   return speeds.length ? Math.min(...speeds) : null
+}
+
+/**
+ * The speed at evenly spaced places around a lap, from the finish line on, between the two nearest
+ * stored values. Null where the car has no unbroken run.
+ */
+export function speedAround(replay: Replay, lap: Lap, places: number): (number | null)[] {
+  const runs = samplesOf(replay, lap)
+  const { lengthM } = replay.track
+  return Array.from({ length: places }, (_, i) => {
+    const atM = (lap.lap - 1 + i / (places - 1)) * lengthM
+    for (const run of runs) {
+      const next = run.findIndex((sample) => sample.progressM >= atM)
+      const [before, after] = [run[next - 1], run[next]]
+      if (!before || !after) continue
+      const share = (atM - before.progressM) / (after.progressM - before.progressM || 1)
+      return before.kph + (after.kph - before.kph) * share
+    }
+    return null
+  })
 }

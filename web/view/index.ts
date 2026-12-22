@@ -1,6 +1,12 @@
 export {
   type Place,
+  type PracticeView,
   placeIn,
+  practiceAddress,
+  practiceViewIn,
+  type QualifyingView,
+  qualifyingAddress,
+  qualifyingViewIn,
   type RaceView,
   raceAddress,
   raceViewIn,

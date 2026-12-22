@@ -15,12 +15,20 @@ const FEWEST_LAPS = 6
 /** Slower than this against the best lap of the run is a lap taken easy. */
 const SLOWEST_SHARE = 1.035
 
-/** Race practice: runs of steady laps on one set of tyres, fastest first. */
-export function longRuns(
+export type SteadyRun = {
+  driver: string
+  tyre: Lap['tyre']
+  medianMs: number
+  /** The laps that count, in order. A lap taken easy in between is left out. */
+  laps: readonly { lap: number; ms: number }[]
+}
+
+/** Runs of steady laps on one set of tyres, fastest first. */
+export function steadyRuns(
   session: PracticeSession,
   /** Null for everyone. */
   drivers: readonly [string, ...string[]] | null,
-): Evidence {
+): SteadyRun[] {
   expectAskable(session, drivers ?? [])
   const stints = new Map<string, Lap[]>()
   for (const lap of session.laps) {
@@ -28,9 +36,18 @@ export function longRuns(
     const key = `${lap.driver} ${lap.stint}`
     stints.set(key, [...(stints.get(key) ?? []), lap])
   }
-  const runs = [...stints.values()]
-    .flatMap((laps) => steadyRun(laps))
+  return [...stints.values()]
+    .flatMap(steadyRun)
     .sort((x, y) => x.medianMs - y.medianMs || (x.driver < y.driver ? -1 : 1))
+}
+
+/** Race practice, as evidence. */
+export function longRuns(
+  session: PracticeSession,
+  /** Null for everyone. */
+  drivers: readonly [string, ...string[]] | null,
+): Evidence {
+  const runs = steadyRuns(session, drivers)
   const { year, weekend, session: id } = session
   return evidence({
     calculation: 'long-runs',
@@ -43,8 +60,8 @@ export function longRuns(
         runs: runs.map((run) => ({
           driver: driver(run.driver),
           tyre: orNull(run.tyre, name),
-          from: lapValue(run.from),
-          laps: count(run.laps),
+          from: orNull(run.laps[0]?.lap, lapValue),
+          laps: count(run.laps.length),
           median: time(run.medianMs),
         })),
       },
@@ -52,7 +69,7 @@ export function longRuns(
   })
 }
 
-function steadyRun(stint: Lap[]) {
+function steadyRun(stint: readonly Lap[]): SteadyRun[] {
   const timed = stint.flatMap((lap) => {
     const green = lap.track?.length === 1 && lap.track[0] === 'green'
     const free = lap.pitInMs === null && lap.pitOutMs === null
@@ -66,9 +83,8 @@ function steadyRun(stint: Lap[]) {
     {
       driver: first.lap.driver,
       tyre: first.lap.tyre,
-      from: first.lap.lap,
-      laps: steady.length,
       medianMs: median(steady.map(({ ms }) => ms)),
+      laps: steady.map(({ lap, ms }) => ({ lap: lap.lap, ms })),
     },
   ]
 }

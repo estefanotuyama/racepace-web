@@ -133,7 +133,7 @@ function clockFor(session: RaceSession, view: RaceView): Clock {
   const ends = session.laps.flatMap((lap) => lap.endMs ?? [])
   const endMs = Math.max(session.lightsOutMs, ...ends)
   const atMs = endOfLapMs(session, view.atLap ?? session.lapsPlanned) ?? endMs
-  return createClock(session.lightsOutMs, endMs, justBefore(atMs))
+  return createClock(session.lightsOutMs, endMs, justBefore(atMs), 10)
 }
 
 /** The end of a lap is already the start of the next one. */
