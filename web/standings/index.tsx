@@ -10,6 +10,7 @@ import type { Command } from '@racepace/core/view'
 import { type ReactNode, useMemo, useState } from 'react'
 import { gapText, lapTimeText, Tyre } from '../ui'
 import type { RaceView } from '../view'
+import './standings.css'
 
 export { QualifyingList } from './QualifyingList'
 export { SeasonList } from './SeasonList'

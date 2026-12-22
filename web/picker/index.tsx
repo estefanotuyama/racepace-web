@@ -1,6 +1,7 @@
 import type { Season, Weekend } from '@racepace/core/session'
 import { useEffect, useRef } from 'react'
 import { Chevron, sessionName, weekendName } from '../ui'
+import './picker.css'
 
 /** The weekend's name, which opens every weekend of the season. */
 export function WeekendPicker({ season, weekend }: { season: Season; weekend: Weekend }) {

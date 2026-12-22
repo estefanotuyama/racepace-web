@@ -13,6 +13,7 @@ import { PaceVerdict } from './PaceVerdict'
 import { Phases, phasesIn } from './Phases'
 import { Stints } from './Stints'
 import { lapScale } from './scale'
+import './timeline.css'
 
 export { GapPicture } from './GapPicture'
 export { PlayButtons } from './PlayButtons'

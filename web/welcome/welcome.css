@@ -1,0 +1,148 @@
+/* The welcome */
+.welcome {
+  width: min(720px, calc(100% - 32px));
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+}
+.welcome::backdrop {
+  background: rgb(21 24 26 / 50%);
+}
+.welcome-picture {
+  display: grid;
+  align-items: center;
+  height: 318px;
+  padding: 20px 28px;
+  background: var(--surface);
+}
+.welcome-words {
+  padding: 24px 28px 22px;
+}
+.welcome h2 {
+  font-size: 28px;
+  font-weight: 750;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.welcome h2:focus {
+  outline: none;
+}
+.welcome-words > p {
+  min-height: 48px;
+  max-width: 34em;
+  margin-top: 8px;
+  font-size: 17px;
+}
+.welcome-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.welcome-steps > .quiet {
+  margin-right: auto;
+}
+.welcome-steps .button {
+  min-height: 40px;
+  padding: 0 17px;
+}
+.dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.dots [data-on="true"] {
+  width: 22px;
+  background: var(--ink);
+}
+.welcome-talk {
+  flex: none;
+  width: 100%;
+  max-width: 520px;
+  min-height: 0;
+  margin: 0 auto;
+  font-size: 16px;
+}
+.shared-note {
+  position: absolute;
+  top: 64px;
+  /* Over the picture, because the headline beside it is what a newcomer reads first */
+  right: 360px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--corner);
+  padding: 4px 4px 4px 14px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+.shared-note button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+}
+
+/* On a phone, everything is big enough to press */
+@media (max-width: 759px) {
+  .welcome {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+  .welcome[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .welcome-picture {
+    height: 340px;
+    padding: 0 18px;
+  }
+  .welcome-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 28px 20px 24px;
+  }
+  .welcome-steps {
+    margin-top: auto;
+  }
+  .welcome-steps .button {
+    min-height: 48px;
+    padding: 0 14px;
+  }
+  .welcome-steps .button-ask {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .shared-note {
+    top: auto;
+    right: 14px;
+    bottom: 84px;
+    left: 14px;
+    justify-content: space-between;
+  }
+  .shared-note button {
+    width: 44px;
+    height: 44px;
+  }
+  .button-tour {
+    margin-left: auto;
+  }
+}

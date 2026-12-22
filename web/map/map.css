@@ -1,0 +1,134 @@
+/* The map */
+.map {
+  position: relative;
+  margin: 6px 10px 0;
+}
+.map svg {
+  display: block;
+  overflow: visible;
+}
+.track-edge,
+.track {
+  fill: none;
+  stroke: var(--track-edge);
+  stroke-linejoin: round;
+  stroke-width: 17px;
+}
+.track {
+  stroke: var(--track);
+  stroke-width: 13.5px;
+}
+.finish-line {
+  stroke: var(--ink);
+  stroke-width: 3px;
+}
+.corner {
+  fill: var(--quiet-ink);
+  font-size: 12px;
+  text-anchor: middle;
+}
+.car {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--track);
+  border-radius: 50%;
+  will-change: transform;
+}
+.car:not([data-is="other"]) {
+  top: -12px;
+  left: -12px;
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--surface);
+}
+.car span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 0 3px var(--ground),
+    0 0 3px var(--ground),
+    0 0 3px var(--ground),
+    0 0 3px var(--ground);
+}
+.car[data-name="above"] span {
+  bottom: calc(100% + 3px);
+}
+.car[data-name="below"] span {
+  top: calc(100% + 3px);
+}
+.readouts {
+  display: flex;
+  gap: 26px;
+  margin-top: auto;
+  padding: 0 24px 16px;
+}
+.readout {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0 12px;
+  width: 136px;
+  border-top: 4px solid;
+  padding-top: 6px;
+}
+.readout > :nth-child(even) {
+  text-align: right;
+}
+.readout-name {
+  font-weight: 650;
+}
+.readout-speed {
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.readout-bar {
+  grid-column: 1 / 3;
+  height: 5px;
+  margin-top: 5px;
+  background: var(--raised);
+}
+.readout-bar > span {
+  display: block;
+  height: 5px;
+  background: var(--ink);
+}
+.readout > .readout-pedal {
+  grid-column: 1 / 3;
+  margin-top: 3px;
+  font-size: 12px;
+  text-align: left;
+}
+/* Two laps */
+.stretch {
+  fill: none;
+  stroke-width: 8px;
+  stroke-linejoin: round;
+}
+.car[data-is="ring"] {
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border-width: 4px;
+  background: none;
+}
+
+/* On a phone, everything is big enough to press */
+@media (max-width: 759px) {
+  .map {
+    margin: 2px 8px;
+  }
+  .readouts {
+    display: none;
+  }
+  .stage-caption {
+    padding: 0 16px 8px;
+  }
+}

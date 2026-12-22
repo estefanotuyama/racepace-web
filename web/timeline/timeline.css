@@ -1,0 +1,324 @@
+/* The timeline */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.controls-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding-right: 8px;
+}
+.switch {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  border: 0;
+  border-radius: 5px;
+  padding: 2px;
+  background: var(--surface);
+}
+.switch button {
+  border: 0;
+  border-radius: 3px;
+  padding: 5px 12px;
+  background: none;
+  font-weight: 500;
+}
+.switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 650;
+}
+.chart {
+  position: relative;
+}
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+.scrubber {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.chart:has(.scrubber:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.grid {
+  stroke: var(--grid);
+}
+.axis {
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+.tick {
+  fill: var(--quiet-ink);
+  font-size: 12px;
+  text-anchor: end;
+}
+.tick-zero,
+.label {
+  fill: var(--ink);
+  font-size: 12px;
+}
+.label-over {
+  stroke: var(--ground);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.stoppage {
+  fill: var(--slowed);
+  opacity: 0.28;
+}
+.stoppage-red {
+  fill: var(--red-flag);
+}
+.chosen-laps {
+  fill: var(--ink);
+  opacity: 0.09;
+}
+.other-line {
+  fill: none;
+  stroke-width: 1.5px;
+}
+.lap-counted,
+.lap-left-out {
+  stroke-width: 1.5px;
+}
+.lap-left-out {
+  opacity: 0.45;
+}
+.playhead {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  background: linear-gradient(transparent 16px, var(--ink) 16px);
+  pointer-events: none;
+  will-change: transform;
+}
+.playhead span {
+  transform: translateX(-50%);
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  min-width: 54px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 19px;
+  text-align: center;
+  white-space: nowrap;
+}
+.phases {
+  position: relative;
+  height: 42px;
+}
+.phase {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  height: 42px;
+  overflow: hidden;
+  border: 0;
+  border-top: 4px solid var(--line);
+  padding: 2px 0 0 6px;
+  background: var(--surface);
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+.phase b {
+  font-weight: 700;
+}
+.phase-name {
+  color: var(--quiet-ink);
+  font-size: 12px;
+}
+.phase[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.phase[aria-pressed="true"] .phase-name {
+  color: var(--on-ink);
+}
+.stints {
+  position: relative;
+  height: 19px;
+}
+.stints-driver {
+  font-size: 12px;
+  font-weight: 650;
+}
+.stint {
+  position: absolute;
+  top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.stint-laps {
+  color: var(--quiet-ink);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pace-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-left: 46px;
+}
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.speed-line {
+  fill: none;
+  stroke-width: 2px;
+}
+.sectors {
+  display: flex;
+  gap: 2px;
+  padding: 0 16px 0 46px;
+}
+.sector {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  border-top: 4px solid var(--line);
+  padding: 3px 0 4px 8px;
+  background: var(--surface);
+  line-height: 1.25;
+}
+.sector .quiet {
+  font-size: 12px;
+}
+.runs-chart {
+  margin: 8px 14px 10px;
+}
+.runs-chart path {
+  fill: none;
+  stroke-width: 1.3px;
+  stroke-linejoin: round;
+}
+.run-chosen path {
+  stroke-width: 3px;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 10px;
+  font-weight: 550;
+}
+.points-line {
+  fill: none;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.label-end {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.round-mark line {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+.round-mark rect {
+  fill: var(--ink);
+}
+.round-mark text {
+  fill: var(--on-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-anchor: middle;
+}
+
+/* On a phone, everything is big enough to press */
+@media (max-width: 759px) {
+  .timeline {
+    flex: 1;
+    border: 0;
+    padding: 0 14px 6px;
+  }
+  .controls-status {
+    flex: 1;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+  }
+  .button-play {
+    width: 48px;
+  }
+  .controls .switch {
+    margin-left: auto;
+  }
+  .choice-add {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .choice-add::before {
+    content: "+";
+    font-size: 20px;
+  }
+  .one-phase {
+    display: flex;
+    gap: 6px;
+  }
+  .one-phase > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-top: 4px solid var(--line);
+    padding: 5px 11px;
+    background: var(--surface);
+    font-size: 15px;
+  }
+  .one-phase .button {
+    justify-content: center;
+    width: 44px;
+    height: auto;
+    padding: 0;
+  }
+  .one-phase .quiet {
+    font-size: 13px;
+  }
+  .pace-verdict,
+  .sectors {
+    padding: 0;
+  }
+  .runs-chart {
+    margin: 4px 8px;
+  }
+  .best-laps {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    font-size: 13px;
+  }
+}

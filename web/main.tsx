@@ -1,3 +1,5 @@
+// The names of colours and the common parts come first, so that every folder can build on them.
+import './ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app'

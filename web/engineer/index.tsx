@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { EvidenceCard } from './EvidenceCard'
 import type { Opening } from './opening'
 import { type Exchange, useEngineer } from './useEngineer'
+import './engineer.css'
 
 export {
   type Opening,

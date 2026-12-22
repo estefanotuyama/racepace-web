@@ -1,0 +1,116 @@
+/* Lists */
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 10px 12px 6px;
+}
+.tabs button {
+  border: 0;
+  border-radius: var(--corner);
+  padding: 5px 10px;
+  background: none;
+  color: var(--quiet-ink);
+  font-weight: 500;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 650;
+}
+.tabs-small {
+  padding-top: 0;
+}
+.list-note {
+  padding: 0 12px 6px;
+  color: var(--quiet-ink);
+  font-size: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 23px;
+  border: 0;
+  padding: 0 12px;
+  background: none;
+  text-align: left;
+}
+.row[aria-pressed="true"] {
+  background: var(--raised);
+}
+.row[aria-pressed="true"] .row-code {
+  font-weight: 700;
+}
+.row-out {
+  color: var(--quiet-ink);
+}
+.row-place {
+  width: 18px;
+  color: var(--quiet-ink);
+  text-align: right;
+}
+.row-team {
+  flex: none;
+  width: 5px;
+  height: 15px;
+}
+.row-code {
+  width: 34px;
+  font-weight: 550;
+}
+.row-name {
+  display: none;
+}
+.row-team-name {
+  font-weight: 550;
+}
+.row-note {
+  color: var(--quiet-ink);
+  font-size: 12px;
+}
+.row-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.list-cut {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.row:disabled {
+  cursor: default;
+}
+.row-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* On a phone, everything is big enough to press */
+@media (max-width: 759px) {
+  .standings {
+    border: 0;
+  }
+  .tabs button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .row {
+    gap: 11px;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  .row-code {
+    display: none;
+  }
+  .row-name {
+    display: inline;
+    font-weight: 550;
+  }
+}

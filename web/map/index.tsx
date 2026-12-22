@@ -4,6 +4,7 @@ import { type CarState, type Clock, carsOf } from '../playback'
 import { useWidth } from '../ui'
 import { layOut } from './layOut'
 import { Track } from './Track'
+import './map.css'
 
 export { LapMap } from './LapMap'
 

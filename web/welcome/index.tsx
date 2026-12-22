@@ -6,6 +6,7 @@ import { createClock } from '../playback'
 import { GapPicture } from '../timeline'
 import { Catch, coloursOf, namesOf, paceText } from '../ui'
 import { rememberWelcome } from './seen'
+import './welcome.css'
 
 export { SharedNote } from './SharedNote'
 export { wasWelcomed } from './seen'
