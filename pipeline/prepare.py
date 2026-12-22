@@ -116,6 +116,8 @@ def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, lis
         checks.append(check_teams(packed, {row.number: row.team for row in official}))
     if replay is not None:
         checks += [check_format("replay", replay), *check_replay(replay, packed)]
+    elif traces:
+        checks.append(Check("goes without a replay", (), "too few laps with sound car positions"))
     return packed, replay, checks
 
 

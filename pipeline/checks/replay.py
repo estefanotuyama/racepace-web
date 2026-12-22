@@ -5,13 +5,10 @@ from itertools import accumulate
 
 import numpy as np
 
+from ..pack import LAPS_COVERED, NEAR_LINE_M
 from .report import Check
 
-NEAR_LINE_M = 60
-"""A car covers about 80 m in a second at the finish line."""
 SHARE_NEAR = 0.99
-LAPS_COVERED = 0.85
-"""The source may lose two or three cars of a field. With fewer it is not a replay."""
 TOP_SPEED_KPH = 380
 LONGEST_STEP_M = 100
 """In a quarter of a second. Far more than a car covers, because the source places cars unevenly."""
