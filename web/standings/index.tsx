@@ -103,7 +103,7 @@ function Result(props: Props) {
           place={row.position}
           driver={row.driver}
           isOut={!row.classified}
-          note={row.penaltyMs ? `incl. ${row.penaltyMs / 1000} s penalty` : null}
+          note={row.penaltyMs ? <Penalty seconds={row.penaltyMs / 1000} /> : null}
         >
           {row.position === 1
             ? 'Winner'
@@ -113,6 +113,15 @@ function Result(props: Props) {
         </Row>
       ))}
     </ol>
+  )
+}
+
+function Penalty({ seconds }: { seconds: number }) {
+  const meaning = `Includes a ${seconds} s penalty`
+  return (
+    <span className="penalty" role="img" aria-label={meaning} title={meaning}>
+      {seconds}s
+    </span>
   )
 }
 
