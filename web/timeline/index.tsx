@@ -89,12 +89,12 @@ export function Timeline(props: Props) {
               value={lap}
               aria-label="Lap"
               aria-valuetext={`Lap ${lap} of ${session.lapsPlanned}`}
-              // Its ends are the middles of the first and the last step, like the marks on the chart.
+              // A gap stands where its lap ends, so lap 1 is not at the left edge.
               style={
                 isGap
                   ? {
                       left: scale.x(1),
-                      width: scale.x(session.lapsPlanned) - scale.x(1),
+                      width: scale.x(session.lapsPlanned) - scale.x(1) + 2,
                       height: height - 24,
                     }
                   : { left: scale.left, right: scale.right, height: height - 24 }
