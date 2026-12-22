@@ -147,17 +147,22 @@ export function orderInPart(session: QualifyingSession, part: 1 | 2 | 3): PartRo
     .sort((x, y) => x.timeMs - y.timeMs)
 }
 
+/** Cars that go on to Q3, and to Q2 with the 20 cars of a season until 2025 and the 22 since. */
 const PLACES_IN_Q3 = 10
+const placesInQ2 = (year: number) => (year >= 2026 ? 16 : 15)
 
 /**
- * The last part a driver took part in, by their place or by the laps they drove. A place alone is
- * not enough: whoever loses every time afterwards is placed last.
+ * The last part a driver took part in. The places in a part belong first to whoever drove in it,
+ * and then to the best of the result: some go on and do not drive, and whoever loses every time
+ * afterwards is placed last.
  */
 export function partReached(session: QualifyingSession, driver: string): 1 | 2 | 3 {
-  const place = session.result.find((row) => row.driver === driver)?.position ?? null
-  const outInQ1 = Math.floor((session.entries.length - PLACES_IN_Q3) / 2)
-  const byPlace =
-    place === null || place > session.entries.length - outInQ1 ? 1 : place > PLACES_IN_Q3 ? 2 : 3
-  const segments = session.laps.flatMap((lap) => (lap.driver === driver && lap.segment) || [])
-  return ([3, 2, 1] as const).find((part) => part === byPlace || segments.includes(part)) ?? 1
+  if (tookPart(session, 3, PLACES_IN_Q3).has(driver)) return 3
+  return tookPart(session, 2, placesInQ2(session.year)).has(driver) ? 2 : 1
+}
+
+function tookPart(session: QualifyingSession, part: 2 | 3, places: number): Set<string> {
+  const drove = session.laps.flatMap((lap) => ((lap.segment ?? 0) >= part ? [lap.driver] : []))
+  const byPlace = [...session.result].sort((x, y) => x.position - y.position)
+  return new Set([...new Set([...drove, ...byPlace.map((row) => row.driver)])].slice(0, places))
 }

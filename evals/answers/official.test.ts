@@ -27,3 +27,14 @@ test('a driver who went on without setting a time is not out in the part before'
   expect(partReached(session, 'COL')).toBe(1)
   expect(partReached(session, 'ALB')).toBe(3)
 })
+
+test('a driver who lost every time does not push others into the wrong part', () => {
+  const session = sessionFixture('2026-miami-qualifying')
+  if (session.kind !== 'qualifying') throw new Error('Wrong file')
+
+  // Hadjar drove in Q3 and was placed last, so everybody behind him moved up one place.
+  expect(partReached(session, 'HAD')).toBe(3)
+  // Hülkenberg is 10th now, but his last official time is from Q2. Lindblad is 16th, with one from Q1.
+  expect(partReached(session, 'HUL')).toBe(2)
+  expect(partReached(session, 'LIN')).toBe(1)
+})
