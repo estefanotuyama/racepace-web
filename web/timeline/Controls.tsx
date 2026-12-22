@@ -44,21 +44,28 @@ export function Controls({ session, view, clock, colourOf, nameOf, send, childre
         nameOf={nameOf}
         onChoose={(driver) => send({ do: 'compare-drivers', drivers: [first, driver] })}
       />
-      {view.others.map((driver) => (
-        <button
-          key={driver}
-          type="button"
-          className="button button-other"
-          aria-label={`Remove ${nameOf(driver)}`}
-          onClick={() =>
-            send({ do: 'show-others', drivers: view.others.filter((other) => other !== driver) })
-          }
-        >
-          <span className="swatch" style={{ background: colourOf(driver) }} />
-          {driver}
-          <Cross />
-        </button>
-      ))}
+      {view.others.length > 0 && (
+        <span className="controls-others">
+          {view.others.map((driver) => (
+            <button
+              key={driver}
+              type="button"
+              className="button button-other"
+              aria-label={`Remove ${nameOf(driver)}`}
+              onClick={() =>
+                send({
+                  do: 'show-others',
+                  drivers: view.others.filter((other) => other !== driver),
+                })
+              }
+            >
+              <span className="swatch" style={{ background: colourOf(driver) }} />
+              {driver}
+              <Cross />
+            </button>
+          ))}
+        </span>
+      )}
       {free.length > 0 && (
         <label className="button choice choice-add">
           <span>Add driver</span>

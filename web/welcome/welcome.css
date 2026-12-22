@@ -100,6 +100,14 @@
   background: none;
 }
 
+/* Where the engineer opens over the picture, there is no headline beside it */
+@media (max-width: 1099px) {
+  .shared-note {
+    top: 118px;
+    right: 20px;
+  }
+}
+
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
   .welcome {

@@ -111,7 +111,7 @@ ul {
     transform: translateX(-100%);
   }
   to {
-    transform: translateX(300px);
+    transform: translateX(250%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

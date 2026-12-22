@@ -87,7 +87,7 @@ export function Phases(props: {
             ) : (
               // What does not fit is left to the title, because half a word helps nobody.
               <>
-                {width > 26 && <b>{short(gainedMs)}</b>}
+                {width > short(gainedMs).length * 8 + 6 && <b>{short(gainedMs)}</b>}
                 {width > 38 && <span className="phase-name">{shortName}</span>}
               </>
             )}

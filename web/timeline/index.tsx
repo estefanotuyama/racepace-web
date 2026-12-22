@@ -64,7 +64,7 @@ export function Timeline(props: Props) {
       <Controls {...{ session, view, clock, colourOf, nameOf, send }}>
         {children || (isGap && <Lead {...{ session, pair, clock, nameOf }} />)}
       </Controls>
-      <div className="chart" ref={box} {...pointed.handlers}>
+      <div className={isGap ? 'chart' : 'chart chart-pace'} ref={box} {...pointed.handlers}>
         {width > 0 && (
           <>
             <svg

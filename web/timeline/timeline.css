@@ -9,13 +9,34 @@
 }
 .controls {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 34px;
 }
-.controls-status {
+.controls > * {
+  flex: none;
+}
+/* Many drivers scroll, because a second line would push everything else aside. */
+.controls > .controls-others {
   display: flex;
+  flex: 0 1 auto;
+  gap: 8px;
+  min-width: 90px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.controls-others :focus-visible {
+  outline-offset: -2px;
+}
+main:has(.stage-empty) .controls {
+  flex-wrap: wrap;
+}
+.controls > .controls-status {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   align-items: center;
   gap: 10px;
   margin-left: auto;
@@ -45,6 +66,10 @@
 .chart {
   position: relative;
   height: clamp(116px, 19dvh, 260px);
+}
+/* The words under the lap times are lower than the parts and tyres under the gap. */
+.chart-pace {
+  height: calc(clamp(116px, 19dvh, 260px) + 46px);
 }
 .chart-points {
   height: clamp(150px, 25dvh, 340px);
@@ -253,7 +278,8 @@ main:has(.stage-empty) .chart {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 20px;
+  gap: 0 20px;
+  min-height: 40px;
   padding-left: 46px;
 }
 .rules {
@@ -326,18 +352,22 @@ main:has(.stage-empty) .chart {
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
   .chart,
+  .chart-pace,
   .chart-points,
   .chart-speed {
     flex: 1 0 auto;
     height: 150px;
     max-height: 300px;
   }
+  .controls {
+    flex-wrap: wrap;
+  }
   .timeline {
     flex: 1 0 auto;
     border: 0;
     padding: 0 14px 6px;
   }
-  .controls-status {
+  .controls > .controls-status {
     flex: 1;
     flex-wrap: wrap;
     margin: 0;
