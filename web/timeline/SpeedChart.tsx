@@ -2,8 +2,8 @@ import type { Evidence } from '@racepace/core/analysis'
 import type { Lap, Replay } from '@racepace/core/session'
 import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { type Clock, type Progress, progressOf, useClock } from '../playback'
-import { lapTimeText, useSize } from '../ui'
-import { Reading } from './Reading'
+import { lapTimeText, useMedia, useSize } from '../ui'
+import { type Columns, Guide, Mark, Reading, type ReadingLine } from './Reading'
 import { type SectorLap, Sectors } from './Sectors'
 import { SMALL_PX } from './scale'
 import { usePointed } from './usePointed'
@@ -21,6 +21,8 @@ type Props = {
   second: Trace
   /** The comparison of the two laps, for the sectors and the corners. */
   comparison: Evidence
+  /** One of the two is still to be chosen. */
+  isWaiting: boolean
   /** Hears which part of the lap somebody points at, from 0 to 1. */
   onPoint: (share: number | null) => void
   children: ReactNode
@@ -29,10 +31,12 @@ type Props = {
 const TOP = 26
 const BOTTOM = 44
 const [SLOWEST, FASTEST] = [50, 350]
+/** Wide enough for `Between turns 10 and 11`. */
+const COLUMNS: Columns = { place: 184, named: 200, coded: 146 }
 
 /** Speed around the lap, filled with the colour of whoever is faster. */
 export function SpeedChart(props: Props) {
-  const { replay, clock, first, second, comparison, onPoint, children } = props
+  const { replay, clock, first, second, comparison, isWaiting, onPoint, children } = props
   const [box, { width, height }] = useSize<HTMLDivElement>()
   const isSmall = width > 0 && width < SMALL_PX
   const [left, right] = isSmall ? [36, 6] : [46, 16]
@@ -46,7 +50,12 @@ export function SpeedChart(props: Props) {
   const pointed = usePointed((at) => {
     const place = (at - left) / (width - left - right)
     return place >= 0 && place <= 1 ? Math.round(place * last) : null
-  }, step)
+  })
+  const isMoving = useClock(clock, (c) => c.isPlaying())
+  const read = pointed.step ?? step
+  // Both speeds at the playhead are already under the map, except on a phone.
+  const isPhone = useMedia('(max-width: 759px)')
+  const hasValues = pointed.step !== null || isPhone
   const at = pointed.step === null ? null : pointed.step / last
   useEffect(() => onPoint(at), [onPoint, at])
   const line = (speeds: Trace['speeds']) =>
@@ -58,8 +67,19 @@ export function SpeedChart(props: Props) {
   const cornerX = ({ trackM }: { trackM: number }) => x(trackM / lengthM)
   const named = spaced(corners, cornerX, 20)
   return (
-    <section className="timeline laps-timeline" aria-label="Speed around the lap">
+    <section
+      className="timeline laps-timeline"
+      aria-label="Speed around the lap"
+      data-waiting={isWaiting || undefined}
+    >
       <div className="controls">{children}</div>
+      <Reading
+        {...{ width, left, isSmall, isMoving }}
+        columns={COLUMNS}
+        place={placeText(corners, (read / last) * lengthM)}
+        note={hasValues ? undefined : 'Point at the chart to read both speeds'}
+        lines={hasValues ? speedsAt(read, first, second) : []}
+      />
       <div className="chart chart-speed" ref={box} {...pointed.handlers}>
         {width > 0 && (
           <>
@@ -93,6 +113,14 @@ export function SpeedChart(props: Props) {
               })}
               <path className="speed-line" d={line(second.speeds)} stroke={second.colour} />
               <path className="speed-line" d={line(first.speeds)} stroke={first.colour} />
+              {pointed.step !== null &&
+                [second, first].map(({ speeds, colour }, i) => {
+                  const kph = speeds[pointed.step ?? 0]
+                  if (kph == null || at === null) return null
+                  return (
+                    <Mark key={i === 0 ? 'second' : 'first'} x={x(at)} y={y(kph)} {...{ colour }} />
+                  )
+                })}
               <text className="corner corner-row" x={left - 8} y={bottom + 16}>
                 Turn
               </text>
@@ -140,26 +168,10 @@ export function SpeedChart(props: Props) {
                 clock.seek(msAt(Number(event.target.value) / last))
               }}
             />
-            {pointed.step !== null && at !== null && (
-              <Reading
-                {...{ width }}
-                x={x(at)}
-                height={bottom}
-                title={placeText(corners, at * lengthM)}
-                lines={[first, second].map((trace, i) => {
-                  const [kph, other] = [trace, i === 0 ? second : first].map(({ speeds }) => {
-                    const speed = speeds[pointed.step ?? 0]
-                    return speed == null ? null : Math.round(speed)
-                  })
-                  return {
-                    key: `${i}`,
-                    colour: trace.colour,
-                    name: trace.name,
-                    value: kph == null ? 'Not known' : `${kph} km/h`,
-                    isBest: kph != null && other != null && kph > other,
-                  }
-                })}
-              />
+            {at !== null && (
+              <Guide x={x(at)} {...{ width }} height={bottom}>
+                {placeText(corners, at * lengthM)}
+              </Guide>
             )}
           </>
         )}
@@ -172,6 +184,25 @@ export function SpeedChart(props: Props) {
       )}
     </section>
   )
+}
+
+/** How fast both cars were at one place, with the faster one marked. */
+function speedsAt(place: number, first: Trace, second: Trace): ReadingLine[] {
+  const [a, b] = [first, second].map(({ speeds }) => {
+    const kph = speeds[place]
+    return kph == null ? null : Math.round(kph)
+  })
+  const line = ({ driver, name, colour }: Trace, kph?: number | null, other?: number | null) => ({
+    colour,
+    name,
+    code: driver,
+    value: kph == null ? 'Not known' : `${kph} km/h`,
+    isBest: kph != null && other != null && kph > other,
+  })
+  return [
+    { key: 'first', ...line(first, a, b) },
+    { key: 'second', ...line(second, b, a) },
+  ]
 }
 
 const REACH_M = 70

@@ -1,6 +1,5 @@
 import type { Evidence, Row } from '@racepace/core/analysis'
 import type { LapRange } from '@racepace/core/view'
-import { useState } from 'react'
 import { gapText } from '../ui'
 import type { LapScale } from './scale'
 
@@ -58,15 +57,11 @@ export function Phases(props: {
   scale: LapScale
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
+  /** Hears the first lap of the part somebody points at. */
+  onRead: (from: number | null) => void
   onChoose: (laps: LapRange | null) => void
 }) {
-  const { phases, laps, scale, colourOf, nameOf, onChoose } = props
-  // Only its first lap is kept, because another pair of drivers changes what happened in it.
-  const [readFrom, setReadFrom] = useState<number | null>(null)
-  const read = phases.find(({ from }) => from === readFrom)
-  const sentence = ({ gainedBy, gainedMs }: Phase) =>
-    `${gainedBy ? nameOf(gainedBy) : 'Nobody'} gained ${gapText(gainedMs)}`
-  const middle = read ? scale.x((read.from - 1 + read.to) / 2) : 0
+  const { phases, laps, scale, colourOf, nameOf, onRead, onChoose } = props
   return (
     <div className="phases">
       {phases.map((phase) => {
@@ -79,12 +74,12 @@ export function Phases(props: {
             type="button"
             className="phase"
             aria-pressed={isChosen}
-            aria-label={`${lapsText(phase)}, ${name}: ${sentence(phase)}`}
+            aria-label={`${lapsText(phase)}, ${name}: ${gainedText(phase, nameOf)}`}
             style={{ left: x, width, borderTopColor: gainedBy ? colourOf(gainedBy) : undefined }}
-            onPointerEnter={() => setReadFrom(from)}
-            onPointerLeave={() => setReadFrom(null)}
-            onFocus={() => setReadFrom(from)}
-            onBlur={() => setReadFrom(null)}
+            onPointerEnter={() => onRead(from)}
+            onPointerLeave={() => onRead(null)}
+            onFocus={() => onRead(from)}
+            onBlur={() => onRead(null)}
             onClick={() => onChoose(isChosen ? null : [from, to])}
           >
             {width > 90 ? (
@@ -93,7 +88,7 @@ export function Phases(props: {
                 <span className="phase-name">{name}</span>
               </>
             ) : (
-              // What does not fit is left to the title, because half a word helps nobody.
+              // What does not fit is in the line above the chart, because half a word helps nobody.
               <>
                 {width > short(gainedMs).length * 8 + 6 && <b>{short(gainedMs)}</b>}
                 {width > 38 && <span className="phase-name">{shortName}</span>}
@@ -102,22 +97,14 @@ export function Phases(props: {
           </button>
         )
       })}
-      {read && (
-        <div
-          className="reading phase-reading"
-          style={middle > scale.width / 2 ? { right: scale.width - middle } : { left: middle }}
-          aria-hidden="true"
-        >
-          <b>{sentence(read)}</b>
-          <span className="quiet">
-            {read.name}, {lapsText(read).toLowerCase()}
-          </span>
-        </div>
-      )}
     </div>
   )
 }
 
-const lapsText = ({ from, to }: Phase) => (from === to ? `Lap ${from}` : `Laps ${from} to ${to}`)
+export const lapsText = ({ from, to }: Phase) =>
+  from === to ? `Lap ${from}` : `Laps ${from} to ${to}`
+
+export const gainedText = ({ gainedBy, gainedMs }: Phase, nameOf: (driver: string) => string) =>
+  `${gainedBy ? nameOf(gainedBy) : 'Nobody'} gained ${gapText(gainedMs)}`
 
 const short = (ms: number) => gapText(ms).replace(' s', '')

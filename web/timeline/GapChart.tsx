@@ -2,6 +2,7 @@ import { gapByLap } from '@racepace/core/analysis'
 import type { RaceSession } from '@racepace/core/session'
 import type { LapRange } from '@racepace/core/view'
 import { useId, useMemo } from 'react'
+import { Mark } from './Reading'
 import { type LapScale, roundStep, spread } from './scale'
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
   scale: LapScale
   height: number
   isSmall: boolean
+  /** The lap somebody points at. */
+  pointed?: number | null
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
 }
@@ -24,7 +27,7 @@ const STEPS_S = [1, 2, 5, 10, 20, 30, 60, 120]
 
 /** The gap between two drivers, filled with the colour of whoever is ahead. */
 export function GapChart(props: Props) {
-  const { session, pair, others, laps, scale, height, isSmall, colourOf, nameOf } = props
+  const { session, pair, others, laps, scale, height, isSmall, pointed, colourOf, nameOf } = props
   const [first, second] = pair
   const stripes = useId()
   const areTeammates = colourOf(first) === colourOf(second)
@@ -69,6 +72,8 @@ export function GapChart(props: Props) {
   const edge = scale.width - scale.right
   const fillOf = (isSecondAhead: boolean) =>
     isSecondAhead ? (areTeammates ? `url(#${stripes})` : colourOf(second)) : colourOf(first)
+
+  const pointedGap = pointed == null ? null : gaps[pointed]
 
   return (
     <g>
@@ -123,6 +128,18 @@ export function GapChart(props: Props) {
       <text className="tick tick-zero" x={scale.left - 8} y={zero + 4}>
         0
       </text>
+      {pointed != null &&
+        drawn.map(({ driver, points }) => {
+          const at = points[pointed]
+          return at && <Mark key={driver} x={at[0]} y={at[1]} colour={colourOf(driver)} />
+        })}
+      {pointed != null && pointedGap != null && (
+        <Mark
+          x={scale.x(pointed)}
+          y={y(pointedGap)}
+          colour={colourOf(pointedGap > 0 ? second : first)}
+        />
+      )}
       {!isSmall && (
         <>
           <Ahead x={edge + 10} y={nameY - 9} name={nameOf(second)} fill={fillOf(true)} />

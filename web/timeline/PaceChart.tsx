@@ -14,6 +14,8 @@ type Props = {
   scale: LapScale
   height: number
   isSmall: boolean
+  /** The lap somebody points at. */
+  pointed: number | null
   colourOf: (driver: string) => string
 }
 
@@ -23,7 +25,7 @@ const STEPS_S = [0.2, 0.5, 1, 2, 5, 10]
 
 /** Every lap time of the compared drivers. The laps that do not count are only outlined. */
 export function PaceChart(props: Props) {
-  const { session, pair, others, laps, counted, scale, height, isSmall, colourOf } = props
+  const { session, pair, others, laps, counted, scale, height, isSmall, pointed, colourOf } = props
   const [, second] = pair
   const size = isSmall ? 2.6 : 4
   const timesOf = (driver: string) =>
@@ -84,6 +86,7 @@ export function PaceChart(props: Props) {
           rx={driver === second ? 0 : size}
           transform={`translate(${scale.x(lap - 0.5)} ${y(ms)}) rotate(45)`}
           className={isCounted.has(lap) ? 'lap-counted' : 'lap-left-out'}
+          data-pointed={lap === pointed}
           stroke={colourOf(driver)}
           fill={isCounted.has(lap) ? colourOf(driver) : 'var(--ground)'}
         />

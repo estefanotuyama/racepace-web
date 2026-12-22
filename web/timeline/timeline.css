@@ -169,27 +169,35 @@ main:has(.stage-empty) .chart {
   text-align: center;
   white-space: nowrap;
 }
-/* The exact values under the pointer */
-.guide {
-  position: absolute;
-  width: 0;
-  border-left: 1px dashed var(--ink);
-  pointer-events: none;
-}
+/* The exact values, always in the same place */
 .reading {
-  position: absolute;
-  top: 18px;
-  z-index: 2;
-  display: grid;
-  gap: 2px;
-  border: 1px solid var(--ink);
-  border-radius: var(--corner);
-  padding: 7px 10px 8px;
-  background: var(--surface);
-  font-size: 13px;
-  line-height: 1.35;
-  pointer-events: none;
+  display: flex;
+  height: 20px;
+  overflow: hidden;
   white-space: nowrap;
+}
+.stage > .reading {
+  flex: none;
+  margin: 8px 0 0 20px;
+}
+.reading > * {
+  flex: none;
+}
+.reading[data-stacked] {
+  flex-wrap: wrap;
+  height: auto;
+}
+.reading[data-stacked] ul {
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+}
+/* Room for six runs, so choosing one does not resize the chart under it. */
+.stage > .reading[data-stacked] ul {
+  align-content: start;
+  min-height: 40px;
+}
+.reading ul {
+  display: flex;
 }
 .reading li {
   display: flex;
@@ -200,15 +208,44 @@ main:has(.stage-empty) .chart {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
-  padding-left: 14px;
 }
 .reading [data-best="true"] {
   font-weight: 700;
 }
-.phase-reading {
-  top: auto;
-  bottom: calc(100% + 4px);
+.guide {
+  position: absolute;
+  width: 0;
+  border-left: 1px dashed var(--ink);
+  pointer-events: none;
+}
+.guide-label {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  transform: translateX(-50%);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  padding: 0 7px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 19px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.mark {
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+[data-pointed="true"] {
+  stroke: var(--ink);
+  opacity: 1;
+}
+/* One of the two drivers is still to be chosen, so the old comparison steps back. */
+.stage[data-waiting],
+.timeline[data-waiting] > :not(.controls) {
+  opacity: 0.25;
+  pointer-events: none;
 }
 .corner-row {
   text-anchor: end;

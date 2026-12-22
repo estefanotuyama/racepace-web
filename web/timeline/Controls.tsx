@@ -4,28 +4,54 @@ import type { ReactNode } from 'react'
 import type { Clock } from '../playback'
 import { Chevron, Cross } from '../ui'
 import type { RaceView } from '../view'
+import { ChooseNote } from './ChooseNote'
 import { PlayButtons } from './PlayButtons'
 
 type Props = {
   session: RaceSession
   view: RaceView
+  chosen: readonly string[]
   clock: Clock
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
   send: (command: Command) => void
-  /** What the chart says right now, on the right. */
+  /** What stands on the right. */
   children: ReactNode
 }
 
 const SPEEDS = [1, 10, 30]
 
-export function Controls({ session, view, clock, colourOf, nameOf, send, children }: Props) {
+export function Controls(props: Props) {
+  const { view, chosen, clock, nameOf, send, children } = props
+  return (
+    <div className="controls">
+      <PlayButtons clock={clock} speeds={SPEEDS} />
+      {chosen.length < 2 ? <ChooseNote {...{ chosen, nameOf }} /> : <Drivers {...props} />}
+      <span className="controls-status">{children}</span>
+      <fieldset className="switch">
+        <legend className="hidden">Chart</legend>
+        {(['gap', 'pace'] as const).map((chart) => (
+          <button
+            key={chart}
+            type="button"
+            aria-pressed={view.chart === chart}
+            onClick={() => send({ do: 'show-chart', chart })}
+          >
+            {chart === 'gap' ? 'Gap' : 'Lap times'}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  )
+}
+
+/** Who is on the chart. */
+function Drivers({ session, view, colourOf, nameOf, send }: Props) {
   const [first, second] = view.pair
   const drivers = session.result.map((row) => row.driver)
   const free = drivers.filter((d) => !view.pair.includes(d) && !view.others.includes(d))
   return (
-    <div className="controls">
-      <PlayButtons clock={clock} speeds={SPEEDS} />
+    <>
       <DriverChoice
         label="First driver"
         driver={first}
@@ -87,21 +113,7 @@ export function Controls({ session, view, clock, colourOf, nameOf, send, childre
           </select>
         </label>
       )}
-      <span className="controls-status">{children}</span>
-      <fieldset className="switch">
-        <legend className="hidden">Chart</legend>
-        {(['gap', 'pace'] as const).map((chart) => (
-          <button
-            key={chart}
-            type="button"
-            aria-pressed={view.chart === chart}
-            onClick={() => send({ do: 'show-chart', chart })}
-          >
-            {chart === 'gap' ? 'Gap' : 'Lap times'}
-          </button>
-        ))}
-      </fieldset>
-    </div>
+    </>
   )
 }
 

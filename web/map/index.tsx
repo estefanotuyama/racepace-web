@@ -13,12 +13,13 @@ type Props = {
   session: RaceSession
   replay: Replay
   clock: Clock
-  pair: readonly [string, string]
+  /** The drivers who stand out, two at most. */
+  chosen: readonly string[]
   colourOf: (driver: string) => string
 }
 
 /** The track with every car on it. Cars are moved directly on every frame, not through React. */
-export function TrackMap({ session, replay, clock, pair, colourOf }: Props) {
+export function TrackMap({ session, replay, clock, chosen, colourOf }: Props) {
   const [box, { width, height }] = useSize<HTMLDivElement>()
   const isSmall = width < 500 || height < 240
   const drawing = useMemo(
@@ -39,16 +40,16 @@ export function TrackMap({ session, replay, clock, pair, colourOf }: Props) {
         element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
         element.dataset.y = `${y}`
       }
-      placeNames(cars.current, pair)
+      placeNames(cars.current, chosen)
     }
     draw()
     return clock.onTick(draw)
-  }, [drawing, readCar, clock, pair])
+  }, [drawing, readCar, clock, chosen])
 
-  // The pair is drawn last, so nobody covers them.
-  const [first, second] = pair
-  const others = session.entries.map((e) => e.driver).filter((driver) => !pair.includes(driver))
-  const areTeammates = colourOf(first) === colourOf(second)
+  // The chosen ones are drawn last, so nobody covers them.
+  const [first, second] = chosen
+  const others = session.entries.map((e) => e.driver).filter((driver) => !chosen.includes(driver))
+  const areTeammates = first && second && colourOf(first) === colourOf(second)
   return (
     <div className="map" ref={box}>
       {drawing && (
@@ -57,7 +58,7 @@ export function TrackMap({ session, replay, clock, pair, colourOf }: Props) {
         </svg>
       )}
       {/* Each car is its own layer. The browser moves it without drawing the track again. */}
-      {[...others, second, first].map((driver) => (
+      {[...others, ...chosen.toReversed()].map((driver) => (
         <div
           key={driver}
           className="car"
@@ -72,7 +73,7 @@ export function TrackMap({ session, replay, clock, pair, colourOf }: Props) {
             return () => void cars.current.delete(driver)
           }}
         >
-          {pair.includes(driver) && <span>{driver}</span>}
+          {chosen.includes(driver) && <span>{driver}</span>}
         </div>
       ))}
     </div>
@@ -80,9 +81,9 @@ export function TrackMap({ session, replay, clock, pair, colourOf }: Props) {
 }
 
 /** The name goes above the upper car and below the lower one, so they never cover each other. */
-function placeNames(cars: ReadonlyMap<string, HTMLElement>, pair: readonly [string, string]) {
-  const [first, second] = pair.map((driver) => cars.get(driver))
-  const isFirstUpper = Number(first?.dataset.y) <= Number(second?.dataset.y)
+function placeNames(cars: ReadonlyMap<string, HTMLElement>, chosen: readonly string[]) {
+  const [first, second] = chosen.map((driver) => cars.get(driver))
+  const isFirstUpper = !second || Number(first?.dataset.y) <= Number(second.dataset.y)
   first?.setAttribute('data-name', isFirstUpper ? 'above' : 'below')
   second?.setAttribute('data-name', isFirstUpper ? 'below' : 'above')
 }

@@ -114,6 +114,19 @@ button.row[aria-pressed="true"]:hover {
   gap: 6px;
 }
 
+/* Pressing again takes the driver out, so the number turns into a cross. */
+@media (hover: hover) {
+  button.row[aria-pressed="true"]:hover .row-place {
+    font-size: 0;
+  }
+  button.row[aria-pressed="true"]:hover .row-place::before {
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1;
+    content: "×" / "";
+  }
+}
+
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
   .standings {

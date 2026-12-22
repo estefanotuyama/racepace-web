@@ -11,6 +11,8 @@ type Props = {
     name: string
     colour: string
     atMs: (nowMs: number) => number
+    /** Keeps its place, so nothing moves while another driver is chosen. */
+    isHidden?: boolean
   }[]
 }
 
@@ -30,12 +32,12 @@ export function Readouts({ replay, clock, cars }: Props) {
   }, [clock, readCar, cars])
   return (
     <div className="readouts" ref={box}>
-      {cars.map(({ driver, name, colour }, i) => (
+      {cars.map(({ driver, name, colour, isHidden }, i) => (
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: both can be the same driver
           key={`${driver}${i}`}
           className="readout"
-          style={{ borderColor: colour }}
+          style={{ borderColor: colour, visibility: isHidden ? 'hidden' : undefined }}
         >
           <span className="readout-name">{name}</span>
           <span className="quiet" data-value="gear" />

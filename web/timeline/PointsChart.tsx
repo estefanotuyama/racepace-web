@@ -1,7 +1,7 @@
 import type { Season } from '@racepace/core/session'
 import type { ReactNode } from 'react'
 import { useSize, weekendName } from '../ui'
-import { Reading } from './Reading'
+import { type Columns, Guide, Mark, Reading } from './Reading'
 import { roundStep, SMALL_PX, spread } from './scale'
 import { usePointed } from './usePointed'
 
@@ -19,8 +19,8 @@ type Props = {
 
 const TOP = 26
 const BOTTOM = 24
-/** More would cover the chart they are about. */
-const MOST_VALUES = 8
+/** Wide enough for `Round 16, Kuala Lumpur` and for `Red Bull Racing 442`. */
+const COLUMNS: Columns = { place: 184, named: 162, coded: 90 }
 
 /** Points after every round. Press it, drag it or use the arrow keys to go to a round. */
 export function PointsChart({ season, round, lines, nameOf, onRound, children }: Props) {
@@ -37,10 +37,24 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
   const pointed = usePointed((at) => {
     const nearest = Math.round(((at - left) / (width - left - right)) * rounds)
     return Math.min(rounds, Math.max(1, nearest))
-  }, round)
+  })
+  const read = pointed.step ?? round
+  const weekend = season.weekends[read - 1]
   return (
     <section className="timeline" aria-label="Points after every round">
       <div className="controls">{children}</div>
+      <Reading
+        {...{ width, left, isSmall }}
+        columns={COLUMNS}
+        place={`Round ${read}${weekend ? `, ${weekendName(weekend)}` : ''}`}
+        lines={lines.map((line) => ({
+          key: line.name,
+          colour: line.colour,
+          name: nameOf(line.name),
+          code: codeOf(line.name),
+          value: <b>{line.points[read - 1] ?? 0}</b>,
+        }))}
+      />
       <div className="chart chart-points" ref={box} {...pointed.handlers}>
         {width > 0 && (
           <>
@@ -89,9 +103,13 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
                 bottom,
               ).map((label) => (
                 <text key={label.name} className="label-end" x={x(rounds) + 10} y={label.y + 4}>
-                  {isSmall ? label.name.slice(0, 3).toUpperCase() : nameOf(label.name)}
+                  {isSmall ? codeOf(label.name) : nameOf(label.name)}
                 </text>
               ))}
+              {pointed.step !== null &&
+                lines.map(({ name, colour, points }) => (
+                  <Mark key={name} x={x(read)} y={y(points[read - 1] ?? 0)} {...{ colour }} />
+                ))}
               <g className="round-mark" transform={`translate(${x(round)}, 0)`}>
                 <line x1="0" x2="0" y1="18" y2={bottom + 4} />
                 <rect x="-36" y="0" width="72" height="19" rx="3" />
@@ -112,12 +130,9 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
               onChange={(event) => onRound(Number(event.target.value))}
             />
             {pointed.step !== null && (
-              <RoundReading
-                {...{ season, lines, nameOf, width }}
-                round={pointed.step}
-                x={x(pointed.step)}
-                height={bottom}
-              />
+              <Guide x={x(pointed.step)} {...{ width }} height={bottom}>
+                {`Round ${pointed.step}`}
+              </Guide>
             )}
           </>
         )}
@@ -126,35 +141,5 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
   )
 }
 
-function RoundReading(
-  props: Pick<Props, 'season' | 'lines' | 'nameOf' | 'round'> & {
-    x: number
-    width: number
-    height: number
-  },
-) {
-  const { season, lines, nameOf, round, ...place } = props
-  const weekend = season.weekends[round - 1]
-  if (!weekend) return null
-  const pointsOf = (line: Line) => line.points[round - 1] ?? 0
-  const sorted = [...lines].sort((a, b) => pointsOf(b) - pointsOf(a))
-  return (
-    <Reading
-      {...place}
-      title={`Round ${round}, ${weekendName(weekend)}`}
-      lines={sorted.slice(0, MOST_VALUES).map((line) => ({
-        key: line.name,
-        colour: line.colour,
-        name: nameOf(line.name),
-        value: <b>{pointsOf(line)}</b>,
-      }))}
-    >
-      {sorted.length > MOST_VALUES && (
-        <span className="quiet">
-          The first {MOST_VALUES} of {sorted.length}
-        </span>
-      )}
-      {sorted.length === 0 && <span className="quiet">Press a name in the list to draw it</span>}
-    </Reading>
-  )
-}
+/** A driver already is a code, and a team is known by its first letters. */
+const codeOf = (name: string) => name.slice(0, 3).toUpperCase()

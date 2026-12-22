@@ -10,6 +10,7 @@ import { Timeline } from '../timeline'
 import { Catch, coloursOf, FLAGS, Loading, namesOf } from '../ui'
 import { type RaceView, raceAddress, raceViewIn } from '../view'
 import { BackToMine, Shell } from './Shell'
+import { useChosen } from './useChosen'
 import { useScreen } from './useScreen'
 
 type Props = {
@@ -46,6 +47,9 @@ export function RacePage({ season, session, replay }: Props) {
     ),
     onShown: (next) => goTo(next.atLap),
   })
+  const { chosen, press } = useChosen(view.pair, (first, second) =>
+    send({ do: 'compare-drivers', drivers: [first, second] }),
+  )
 
   return (
     <Shell
@@ -59,7 +63,10 @@ export function RacePage({ season, session, replay }: Props) {
         </>
       }
     >
-      <Standings {...{ season, session, view, lap, colourOf, nameOf, send }} />
+      <Standings
+        {...{ season, session, view, lap, chosen, colourOf, nameOf, send }}
+        onPress={press}
+      />
       <section className={replay ? 'stage' : 'stage stage-empty'} aria-label="Track">
         {replay ? (
           <Catch
@@ -70,7 +77,7 @@ export function RacePage({ season, session, replay }: Props) {
             )}
           >
             <Suspense fallback={<Loading what={`Loading ${session.entries.length} cars`} />}>
-              <Cars {...{ session, replay, clock, colourOf, nameOf }} pair={view.pair} />
+              <Cars {...{ session, replay, clock, chosen, colourOf, nameOf }} pair={view.pair} />
             </Suspense>
           </Catch>
         ) : (
@@ -80,7 +87,7 @@ export function RacePage({ season, session, replay }: Props) {
         )}
       </section>
       <EngineerPanel {...{ opening, nameOf }} {...engineer} hint="Ask about this race" />
-      <Timeline {...{ session, view, clock, colourOf, nameOf, send }}>
+      <Timeline {...{ session, view, chosen, clock, colourOf, nameOf, send }}>
         {goBack && <BackToMine goBack={goBack} />}
       </Timeline>
     </Shell>
@@ -89,11 +96,13 @@ export function RacePage({ season, session, replay }: Props) {
 
 type CarsProps = Omit<Parameters<typeof TrackMap>[0], 'replay'> & {
   replay: Promise<Replay>
+  pair: readonly string[]
   nameOf: (driver: string) => string
 }
 
 /** Waits for the big file, so the rest of the page does not have to. */
-function Cars({ replay: loading, session, clock, pair, colourOf, nameOf }: CarsProps) {
+function Cars(props: CarsProps) {
+  const { replay: loading, session, clock, pair, chosen, colourOf, nameOf } = props
   const replay = use(loading)
   const cars = useMemo(
     () =>
@@ -102,12 +111,13 @@ function Cars({ replay: loading, session, clock, pair, colourOf, nameOf }: CarsP
         name: nameOf(driver),
         colour: colourOf(driver),
         atMs: (nowMs: number) => nowMs,
+        isHidden: !chosen.includes(driver),
       })),
-    [pair, nameOf, colourOf],
+    [pair, chosen, nameOf, colourOf],
   )
   return (
     <>
-      <TrackMap {...{ session, replay, clock, pair, colourOf }} />
+      <TrackMap {...{ session, replay, clock, chosen, colourOf }} />
       <Readouts {...{ replay, clock, cars }} />
     </>
   )

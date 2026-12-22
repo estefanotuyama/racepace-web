@@ -122,7 +122,7 @@ function Cars({ season, session, replay }: RaceProps & { replay: Promise<Replay>
     const atMs = session.lightsOutMs + 4 * 60_000
     return createClock(atMs, atMs, atMs, 1)
   })
-  return <TrackMap {...{ session, clock }} {...look} replay={use(replay)} />
+  return <TrackMap {...{ session, clock }} {...look} chosen={look.pair} replay={use(replay)} />
 }
 
 function Gap({ season, session }: RaceProps) {

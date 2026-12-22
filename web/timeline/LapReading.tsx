@@ -2,7 +2,7 @@ import { type Evidence, gapByLap } from '@racepace/core/analysis'
 import type { RaceSession } from '@racepace/core/session'
 import { useMemo } from 'react'
 import { gapText, lapTimeText, Tyre } from '../ui'
-import { Reading } from './Reading'
+import { type Columns, Reading } from './Reading'
 
 type Props = {
   session: RaceSession
@@ -11,12 +11,18 @@ type Props = {
   lap: number
   /** Says which laps count, when the chart is about pace. */
   pace: Evidence | null
-  x: number
   width: number
-  height: number
+  left: number
+  isSmall: boolean
+  isMoving: boolean
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
 }
+
+/** Wide enough for `Verstappen ahead by 1:14.4` and for `NOR 3.9 s ahead of VER`. */
+export const LAP_COLUMNS: Columns = { place: 100, says: 192, named: 212, coded: 182 }
+/** Here everybody only has a lap time. */
+const PACE_COLUMNS: Columns = { ...LAP_COLUMNS, named: 188, coded: 146 }
 
 const LEFT_OUT: Record<string, string> = {
   start: 'the start',
@@ -31,7 +37,7 @@ const LEFT_OUT: Record<string, string> = {
 
 /** One lap of everybody on the chart: the gap, the lap times and the tyres. */
 export function LapReading(props: Props) {
-  const { session, pair, others, lap, pace, x, width, height, colourOf, nameOf } = props
+  const { session, pair, others, lap, pace, colourOf, nameOf, ...line } = props
   const [first, second] = pair
   const gaps = useMemo(() => gapByLap(session, first, second), [session, first, second])
   const gapMs = gaps[lap]
@@ -40,10 +46,27 @@ export function LapReading(props: Props) {
     [session, first, others],
   )
   const reason = pace?.lapsLeftOut.find((left) => left.lap === lap)?.reason
+  const says = pace ? (
+    <span className="quiet">
+      {pace.lapsUsed.includes(lap)
+        ? 'Counts'
+        : reason
+          ? `Left out: ${LEFT_OUT[reason] ?? reason}`
+          : 'Not among the chosen laps'}
+    </span>
+  ) : gapMs == null ? (
+    <span className="quiet">No gap here</span>
+  ) : (
+    <b>
+      {gapMs === 0 ? 'Level' : `${nameOf(gapMs > 0 ? first : second)} ahead by ${gapText(gapMs)}`}
+    </b>
+  )
   return (
     <Reading
-      {...{ x, width, height }}
-      title={lap === 0 ? 'The start' : `Lap ${lap}`}
+      {...{ ...line, says }}
+      columns={pace ? PACE_COLUMNS : LAP_COLUMNS}
+      // A gap is known where a lap ends.
+      place={lap === 0 ? 'The start' : pace ? `Lap ${lap}` : `After lap ${lap}`}
       lines={[...pair, ...others].map((driver) => {
         const row = session.laps.find((one) => one.driver === driver && one.lap === lap)
         // The line of another driver is a gap to the first one, so that is what it says.
@@ -52,38 +75,23 @@ export function LapReading(props: Props) {
           key: driver,
           colour: colourOf(driver),
           name: nameOf(driver),
-          value: row ? (
-            <>
-              {toFirstMs != null
-                ? `${gapText(toFirstMs)} ${toFirstMs > 0 ? 'behind' : 'ahead of'} ${first}`
-                : row.timeMs === null
-                  ? 'No time'
-                  : lapTimeText(row.timeMs)}{' '}
-              <Tyre tyre={row.tyre} />
-            </>
-          ) : (
-            '–'
-          ),
+          code: driver,
+          value:
+            toFirstMs != null ? (
+              toFirstMs === 0 ? (
+                `Level with ${first}`
+              ) : (
+                `${gapText(toFirstMs)} ${toFirstMs > 0 ? 'behind' : 'ahead of'} ${first}`
+              )
+            ) : row ? (
+              <>
+                {row.timeMs === null ? 'No time' : lapTimeText(row.timeMs)} <Tyre tyre={row.tyre} />
+              </>
+            ) : (
+              '–'
+            ),
         }
       })}
-    >
-      {pace ? (
-        <span className="quiet">
-          {pace.lapsUsed.includes(lap)
-            ? 'Counts'
-            : reason
-              ? `Left out: ${LEFT_OUT[reason] ?? reason}`
-              : 'Not among the chosen laps'}
-        </span>
-      ) : gapMs == null ? (
-        <span className="quiet">No gap here</span>
-      ) : (
-        <span>
-          {gapMs === 0
-            ? 'Level'
-            : `${nameOf(gapMs > 0 ? first : second)} ahead by ${gapText(gapMs)}`}
-        </span>
-      )}
-    </Reading>
+    />
   )
 }

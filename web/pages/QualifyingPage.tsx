@@ -12,10 +12,11 @@ import { EngineerPanel, qualifyingOpening } from '../engineer'
 import { LapMap, Readouts } from '../map'
 import { createClock, progressOf } from '../playback'
 import { QualifyingList } from '../standings'
-import { FasterBy, PlayButtons, Sectors, SpeedChart, type Trace } from '../timeline'
+import { ChooseNote, FasterBy, PlayButtons, Sectors, SpeedChart, type Trace } from '../timeline'
 import { Catch, Chevron, coloursOf, Loading, lapTimeText, namesOf } from '../ui'
 import { type QualifyingView, qualifyingAddress, qualifyingViewIn } from '../view'
 import { BackToMine, Shell } from './Shell'
+import { useChosen } from './useChosen'
 import { useScreen } from './useScreen'
 
 type Props = {
@@ -43,11 +44,22 @@ export function QualifyingPage({ season, session, replay }: Props) {
   }
   const pole = session.result[0]?.segmentsMs.findLast((ms) => ms !== null)
   const [first, second] = [timed(view.first), timed(view.second)]
+  // Somebody without a lap cannot be compared, so their place is free.
+  const { chosen, press } = useChosen(
+    [first, second].flatMap((lap) => lap?.driver ?? []),
+    (a, b) => {
+      const next = comparisonOf(session, a, b)
+      compare(next.first, next.second)
+    },
+  )
+  const isWaiting = chosen.length < 2
   const back = goBack && <BackToMine goBack={goBack} />
   const colours = [colourOf(view.first.driver), colourOf(view.second.driver)] as const
   // Teammates share a colour, so the second lap gets a neutral one.
   const secondColour = colours[0] === colours[1] ? 'var(--same-team)' : colours[1]
-  const choices = (
+  const choices = isWaiting ? (
+    <ChooseNote {...{ chosen, nameOf }} />
+  ) : (
     <>
       <LapChoice
         {...{ session, nameOf }}
@@ -86,11 +98,15 @@ export function QualifyingPage({ season, session, replay }: Props) {
       <div className="stage">
         <p className="stage-note">{why}</p>
       </div>
-      <section className="timeline laps-timeline" aria-label="Laps">
+      <section
+        className="timeline laps-timeline"
+        aria-label="Laps"
+        data-waiting={isWaiting || undefined}
+      >
         <div className="controls">
           {choices}
           <span className="controls-status">
-            {back || (official && <FasterBy {...official} />)}
+            {back || (official && !isWaiting && <FasterBy {...official} />)}
           </span>
         </div>
         {official && <Sectors {...official} isSmall={false} left={0} widths={null} />}
@@ -102,18 +118,7 @@ export function QualifyingPage({ season, session, replay }: Props) {
       names={{ picture: 'Laps', list: 'Result', engineer: 'Engineer' }}
       status={pole && <span className="lap-of">Pole lap {lapTimeText(pole)}</span>}
     >
-      <QualifyingList
-        {...{ session, colourOf, nameOf }}
-        compared={[view.first.driver, view.second.driver]}
-        onChoose={(driver) => {
-          if (first && driver === first.driver) return
-          const other = second && second.driver !== driver ? second.driver : undefined
-          const next = first
-            ? comparisonOf(session, first.driver, driver)
-            : comparisonOf(session, driver, other)
-          compare(next.first, next.second)
-        }}
-      />
+      <QualifyingList {...{ session, chosen, colourOf, nameOf }} onPress={press} />
       {replay && first && second ? (
         <Catch instead={() => withoutLaps('The laps didn’t load. The result still works.')}>
           <Suspense
@@ -127,7 +132,7 @@ export function QualifyingPage({ season, session, replay }: Props) {
             }
           >
             <Laps
-              {...{ session, replay, first, second, nameOf, back }}
+              {...{ session, replay, first, second, nameOf, isWaiting, back }}
               colours={[colours[0], secondColour]}
             >
               {choices}
@@ -150,11 +155,13 @@ function Laps(props: {
   second: DriverLap
   nameOf: (driver: string) => string
   colours: readonly [string, string]
+  /** One of the two is still to be chosen. */
+  isWaiting: boolean
   /** The way back, while the engineer's laps are on screen. */
   back: ReactNode
   children: ReactNode
 }) {
-  const { session, first, second, nameOf, colours, back, children } = props
+  const { session, first, second, nameOf, colours, isWaiting, back, children } = props
   const [firstColour, secondColour] = colours
   const replay = use(props.replay)
   const comparison = useMemo(
@@ -205,7 +212,7 @@ function Laps(props: {
   })
   return (
     <>
-      <section className="stage" aria-label="Track">
+      <section className="stage" aria-label="Track" data-waiting={isWaiting || undefined}>
         <LapMap
           {...{ replay, clock, pointed }}
           first={ghost(one, first)}
@@ -220,11 +227,16 @@ function Laps(props: {
           </p>
         </div>
       </section>
-      <SpeedChart {...{ replay, clock, comparison }} first={one} second={two} onPoint={setPointed}>
+      <SpeedChart
+        {...{ replay, clock, comparison, isWaiting }}
+        first={one}
+        second={two}
+        onPoint={setPointed}
+      >
         <PlayButtons clock={clock} speeds={SPEEDS} />
         {children}
         <span className="controls-status">
-          {back || <FasterBy {...{ comparison }} first={one} second={two} />}
+          {back || (!isWaiting && <FasterBy {...{ comparison }} first={one} second={two} />)}
         </span>
       </SpeedChart>
     </>
