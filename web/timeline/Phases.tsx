@@ -61,7 +61,9 @@ export function Phases(props: {
   onChoose: (laps: LapRange | null) => void
 }) {
   const { phases, laps, scale, colourOf, nameOf, onChoose } = props
-  const [read, setRead] = useState<Phase | null>(null)
+  // Only its first lap is kept, because another pair of drivers changes what happened in it.
+  const [readFrom, setReadFrom] = useState<number | null>(null)
+  const read = phases.find(({ from }) => from === readFrom)
   const sentence = ({ gainedBy, gainedMs }: Phase) =>
     `${gainedBy ? nameOf(gainedBy) : 'Nobody'} gained ${gapText(gainedMs)}`
   const middle = read ? scale.x((read.from - 1 + read.to) / 2) : 0
@@ -79,10 +81,10 @@ export function Phases(props: {
             aria-pressed={isChosen}
             aria-label={`${lapsText(phase)}, ${name}: ${sentence(phase)}`}
             style={{ left: x, width, borderTopColor: gainedBy ? colourOf(gainedBy) : undefined }}
-            onPointerEnter={() => setRead(phase)}
-            onPointerLeave={() => setRead(null)}
-            onFocus={() => setRead(phase)}
-            onBlur={() => setRead(null)}
+            onPointerEnter={() => setReadFrom(from)}
+            onPointerLeave={() => setReadFrom(null)}
+            onFocus={() => setReadFrom(from)}
+            onBlur={() => setReadFrom(null)}
             onClick={() => onChoose(isChosen ? null : [from, to])}
           >
             {width > 90 ? (

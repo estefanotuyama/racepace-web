@@ -59,7 +59,12 @@ export function useScreen<V extends View>({
     [store, onCommand],
   )
   const show = (next: View) => {
-    if (next.page !== view.page || isOnScreen(next, onScreen.current)) return
+    if (next.page !== view.page) return
+    if (isOnScreen(next, onScreen.current)) {
+      // The replay can still be anywhere inside the lap that is wanted.
+      if (next.page === 'race' && next.atLap !== null) onShown?.(next as V)
+      return
+    }
     // Your own view is kept the way it was on screen.
     if (!store.yours()) store.send({ do: 'restore', view: onScreen.current })
     store.showEngineers(next as V)

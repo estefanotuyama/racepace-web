@@ -18,8 +18,8 @@ export type Ending =
   | 'crowded'
   | 'offline'
 
-/** The server notices within this time that somebody stopped, and until then it is still busy. */
-const NOTICES_AFTER_MS = 700
+/** The server takes up to this long to notice that somebody stopped, and until then it is busy. */
+const NOTICES_AFTER_MS = 1_600
 
 export type Exchange = {
   id: number
@@ -77,8 +77,7 @@ export function useEngineer(onView: (view: View) => void) {
     try {
       const waitMs = stoppedAt.current + NOTICES_AFTER_MS - performance.now()
       if (waitMs > 0 && hasConversation.current) {
-        await new Promise((done) => setTimeout(done, waitMs))
-        stop.signal.throwIfAborted()
+        await waitFor(waitMs, stop.signal)
       }
       const response = await fetch('/api/questions', {
         method: 'POST',
@@ -120,6 +119,16 @@ export function useEngineer(onView: (view: View) => void) {
     },
   }
 }
+
+/** Waits, or fails at once when it is stopped. */
+const waitFor = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((done, fail) => {
+    const timer = setTimeout(done, ms)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      fail(signal.reason)
+    })
+  })
 
 async function* linesOf(body: ReadableStream<Uint8Array<ArrayBuffer>>): AsyncGenerator<string> {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()
