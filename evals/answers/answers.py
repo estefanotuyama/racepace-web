@@ -238,12 +238,14 @@ def order_after_lap(session, lap):
         if finished(session, r["driver"], lap)
     ]
     done.sort(key=lambda row: row["position"])
-    stopped = any("red" in (row["track"] or []) for row in done)
+    red = {row["driver"] for row in done if "red" in (row["track"] or [])}
     rows = [
         {
             "driver": row["driver"],
             "place": row["position"],
-            "gapMs": None if stopped else row["endMs"] - done[0]["endMs"],
+            "gapMs": None
+            if red & {row["driver"], done[0]["driver"]}
+            else row["endMs"] - done[0]["endMs"],
             "lapsDown": 0,
             "tyre": row["tyre"],
         }

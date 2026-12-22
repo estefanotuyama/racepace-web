@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 export type Env = {
   CONVERSATIONS: DurableObjectNamespace
+  /** The files the pipeline prepared. */
+  FILES: R2Bucket
   LOGFIRE_TOKEN: string
   LOGFIRE_ENVIRONMENT: string
 }

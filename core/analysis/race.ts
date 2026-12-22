@@ -38,16 +38,16 @@ export function orderAfterLap(session: RaceSession, lap: number): OrderRow[] {
     )
     .sort((x, y) => x.place - y.place)
   const [leader] = running
-  const wasStopped = running.some((row) => row.track?.includes('red'))
+  const wasStopped = (row: Lap) => row.track?.includes('red') ?? false
   const drove = new Set(running.map((row) => row.driver))
   const rest = session.result.filter((row) => !drove.has(row.driver))
   return [
-    ...running.map(({ driver, place, endMs, tyre }) => ({
-      driver,
-      place,
-      gapMs: wasStopped || !leader ? null : endMs - leader.endMs,
+    ...running.map((row) => ({
+      driver: row.driver,
+      place: row.place,
+      gapMs: !leader || wasStopped(row) || wasStopped(leader) ? null : row.endMs - leader.endMs,
       lapsDown: 0,
-      tyre,
+      tyre: row.tyre,
     })),
     ...rest
       .filter((row) => row.outcome === 'finished')

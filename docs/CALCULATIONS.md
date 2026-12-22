@@ -69,7 +69,7 @@ A way with fewer than 5 laps has no answer. The verdict is the first of these th
 
 In this order:
 
-1. The cars that finished the lap, by their place at its end, with the gap between their end of this lap and the leader's. There are no gaps when any of them had a red flag on this lap.
+1. The cars that finished the lap, by their place at its end, with the gap between their end of this lap and the leader's. A car that had a red flag on this lap has no gap, and nobody has one when the leader did.
 2. The cars that took the flag without driving this lap, by their official place, with how many laps short they were and the tyre of their last lap.
 3. The cars that were out, in the order of the result.
 

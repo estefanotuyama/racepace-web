@@ -22,7 +22,8 @@
     "deploy": "npm run check && npm run build && wrangler deploy --cwd engineer",
     "ask": "tsx --env-file=evals/.env evals/try.ts",
     "evals": "tsx --env-file=evals/.env evals/run.ts",
-    "evals:judge": "tsx --env-file=evals/.env evals/judge.ts"
+    "evals:judge": "tsx --env-file=evals/.env evals/judge.ts",
+    "files": "node engineer/data/fill-local.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
