@@ -115,6 +115,12 @@ The review of the race screen found that an impossible view, such as laps 30 to 
 
 A car also passes the finish line in the pit lane, and `compareLaps` counted that as part of the lap. No answer to the 43 questions changes, and neither do 465 other pairs of laps. The three questions about qualifying laps and long runs, run again: 9 of 9 (`063005`, `063016`, `063025`).
 
+### 9. Follow-up questions see what was found before
+
+Only the last step of an answer used to be kept, so on a follow-up the engineer saw its own sentence without the evidence behind it. A unit test caught that. The prompt, the tools and the model are the same, so only the three follow-up questions ran again: 15 of 15 (`192653`, `192719`, `192722`). They reach the model about 6% longer, for the same price.
+
+They passed most of the time before too, and these questions make it calculate again. So this shows that nothing broke, not that the answers got better.
+
 ## Still open
 
 - **No verdict for "too close to call".** With 0.017 s between two equal drivers, the calculation still names a winner, and so does the engineer. This needs a change in CALCULATIONS.md.
