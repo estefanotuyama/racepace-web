@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RacePace concept sketch</title>
+<style>
+:root{--bg:#0c0e11;--pane:#14171c;--up:#1d2128;--line:#262b33;--ink:#eceef1;--dim:#9aa2ae;--hot:#ffd23f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 "Helvetica Neue",Arial,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+#app{height:100vh;display:grid;grid-template:auto minmax(0,1fr) auto/250px minmax(0,1fr) 330px;grid-template-areas:"h h h" "l m r" "b b b"}
+header{grid-area:h;display:flex;gap:18px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line)}h1{font-size:16px;margin:0;font-weight:600}
+#lap{font-size:15px;font-variant-numeric:tabular-nums}#flag{padding:2px 8px;border-radius:3px;font-weight:600;font-size:12px}header .note{margin-left:auto;color:var(--dim);font-size:12px}
+#left{grid-area:l;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}.tabs button{padding:8px 13px;color:var(--dim)}.tabs button.on{color:var(--ink);box-shadow:inset 0 -2px var(--hot)}
+#list{position:relative;overflow:auto;flex:1}
+.row{position:absolute;left:0;width:100%;height:25px;display:grid;grid-template-columns:20px 4px 1fr auto 18px;gap:8px;align-items:center;padding:0 10px 0 6px;transition:transform .35s;font-variant-numeric:tabular-nums}
+.row:hover{background:var(--pane)}.row.on{background:var(--up)}.row.out{opacity:.4}.row i{height:15px}.row b{font-weight:600}.row span:first-child{text-align:right}.row .g{color:var(--dim);text-align:right}.row.mark{box-shadow:inset 0 0 0 1px var(--hot)}
+.ty{width:16px;height:16px;border-radius:50%;border:2px solid;font-size:9px;font-weight:700;display:grid;place-items:center}
+.sw{display:flex;gap:6px;padding:8px 10px}
+#map{grid-area:m;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}
+#right{grid-area:r;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#thread{flex:1;overflow:auto;padding:14px}
+#thread p{margin:0 0 10px}.me{background:var(--up);border-radius:8px;padding:8px 11px;margin:12px 0 10px 36px}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--pane);padding:10px 11px;margin:0 0 12px}.card h3{margin:0 0 3px;font-size:13px;font-weight:600}.card .big{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}.card small{color:var(--dim);font-size:12px;display:block}
+.act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{border:1px solid #3a414c;border-radius:14px;padding:3px 10px;font-size:12px}.chip:hover{border-color:var(--dim)}.chip.on{border-color:var(--hot);color:var(--hot)}
+.k{font-size:12px;font-weight:600;border-radius:3px;padding:1px 6px;margin-right:6px}.k.m{background:#1f4d33;color:#a9e9c2}.k.i{background:#54430f;color:#ffe28a}.k.c{background:#3a3f49;color:#dfe3ea}
+#ask{border-top:1px solid var(--line);padding:11px 14px}#ask small{color:var(--dim);display:block;margin-bottom:6px;font-size:12px}#ask .q{display:block;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin-top:5px;background:var(--pane)}#ask .q:hover{border-color:var(--dim)}
+#bot{grid-area:b;border-top:1px solid var(--line);padding:9px 16px 11px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.bar .sp{flex:1}.b{border:1px solid var(--line);border-radius:4px;padding:4px 10px;background:var(--pane)}.b.on{border-color:var(--hot);color:var(--hot)}.b i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.dim{color:var(--dim)}
+#ch{position:relative;height:172px;touch-action:none;cursor:crosshair}
+#led{min-height:44px;display:flex;gap:2px;margin:4px 0 0 44px;margin-right:46px}#led button{background:var(--pane);border-top:3px solid #4a5260;padding:3px 5px;min-width:0;overflow:hidden;white-space:nowrap;font-size:11px;color:var(--dim)}#led button b{display:block;color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}#led button.on{background:var(--up);outline:1px solid var(--hot)}
+@media(max-width:900px){#app{height:auto;grid-template:auto 300px auto auto auto/minmax(0,1fr);grid-template-areas:"h" "m" "b" "r" "l"}header{flex-wrap:wrap;gap:6px 14px}header .note{margin:0;flex-basis:100%}#left,#right{border:0;border-top:1px solid var(--line)}#list{min-height:560px}#thread{max-height:none}#led{margin-left:0;margin-right:0;overflow-x:auto}#led button{flex:0 0 auto!important;overflow:visible}}
+@media(prefers-reduced-motion:reduce){.row{transition:none}}
+</style></head><body><div id="app">
+<header><h1>Abu Dhabi 2026, race</h1><div id="lap"></div><div id="flag"></div><div class="note">Concept sketch. Data and calculations are real; the engineer's replies are scripted.</div></header>
+<div id="left"><div class="tabs" id="tabs"></div><div id="list"></div></div>
+<div id="map"><canvas id="mc"></canvas></div>
+<div id="right"><div id="thread" aria-live="polite"></div><div id="ask"></div></div>
+<div id="bot"><div class="bar" id="ctl"></div><div id="ch"><canvas id="cc"></canvas></div><div id="led"></div></div>
+</div><script>
+const M=__META__,D="__DATA__",X=__EXTRA__,$=i=>document.getElementById(i),TY={S:'#ff5a5a',M:'#ffd23f',H:'#e8eaed',I:'#4cc36a',W:'#4a90ff'};
+const ST={1:['Green','#1f7a3d','#fff'],2:['Yellow flag','#ffd23f','#111'],4:['Safety car','#ff9f1c','#111'],5:['Red flag','#d7263d','#fff'],6:['Virtual safety car','#ff9f1c','#111'],7:['VSC ending','#ff9f1c','#111']};
+let cars=[],C={},playing=false,speed=10,last=0,order=[],tO=0,before=null,evid=null;
+// Everything on screen is this one object. The user's controls and the engineer both edit it, nothing else.
+let S={now:5341,sel:['VER','PIA'],view:'gap',range:null,rules:{tyre:false,traffic:false},tab:'Result',pts:'Teams',mark:[]};
+const FULL={VER:'Verstappen',PIA:'Piastri',NOR:'Norris',ANT:'Antonelli',RUS:'Russell',HAM:'Hamilton',LEC:'Leclerc'};
+(async()=>{const bin=Uint8Array.from(atob(D),c=>c.charCodeAt(0)),buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();let o=0;
+ const take=(T,n)=>{const a=new T(buf.slice(o,o+n*T.BYTES_PER_ELEMENT));o+=n*T.BYTES_PER_ELEMENT;return a},undo=a=>{for(let i=1;i<a.length;i++)a[i]+=a[i-1];return a};
+ cars=M.cars.map(c=>({...c,x:undo(take(Int16Array,c.f)),y:undo(take(Int16Array,c.f)),p:undo(take(Int32Array,c.f)),v:undo(take(Uint16Array,c.f)),th:take(Uint8Array,c.f),g:take(Uint8Array,c.f)}));
+ const seen={};for(const c of cars){C[c.c]=c;c.dash=!!seen[c.t];seen[c.t]=1;c.L={};for(const[n,time,st,pin,pout,comp,life]of X.laps[c.c])c.L[n]={n,time,st,pin,pout,comp,life,end:c.lapEnd[n-1]}}
+ // Seconds to the nearest car ahead on track when each lap starts
+ const cross=[];for(const c of cars)for(const l of Object.values(c.L))if(l.end!=null)cross.push([l.end,c.c]);cross.sort((a,b)=>a[0]-b[0]);
+ cross.forEach(([t,d],i)=>{const c=C[d],l=Object.values(c.L).find(l=>l.end===t),nx=c.L[l.n+1];if(nx)nx.ahead=i&&cross[i-1][1]!==d?t-cross[i-1][0]:99});
+ S.now=toLap(56.76);build();intro();requestAnimationFrame(tick)})();
+/* ---------- the engine: one deterministic place for every number ---------- */
+const med=a=>{a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const why=(l)=>!l?'no lap':l.n===1?'start':l.pin||l.pout?'pit stop':l.st!=='1'?'yellow or VSC':l.time==null?'no time':null;
+function compare(a,b,r,rules){const[lo,hi]=r||[1,M.laps],used=[],out=[];for(let n=lo;n<=hi;n++){const x=C[a].L[n],y=C[b].L[n];let w=why(x)||why(y);
+  if(!w&&rules.tyre&&(x.comp!==y.comp||Math.abs(x.life-y.life)>3))w='different tyre';if(!w&&rules.traffic&&(x.ahead<1||y.ahead<1))w='within 1 s of a car';w?out.push([n,w]):used.push(n)}
+ return{used,out,d:used.length>=5?med(used.map(n=>C[a].L[n].time-C[b].L[n].time)):null}}
+const gapAt=(a,b,n)=>n<1?0:C[a].L[n]?.end!=null&&C[b].L[n]?.end!=null?C[a].L[n].end-C[b].L[n].end:null;
+function ledger(a,b){const seg=[],N=Math.min(C[a].laps,C[b].laps);for(let n=1;n<=N;n++){const x=C[a].L[n],y=C[b].L[n],pa=x.pin||x.pout,pb=y.pin||y.pout;const k=n===1||(n===2&&x.st!=='1')?'Start':pa&&pb?'Both stop':pa?a+' stops':pb?b+' stops':/[4-7]/.test(x.st)?'VSC':'Racing';const s=seg.at(-1);
+  if(s&&(s.k===k||(/stop/.test(k)&&/stop/.test(s.k)))){s.b=n;if(s.k!==k)s.k='Both stop'}else seg.push({k,a:n,b:n})}
+ for(const s of seg)s.d=gapAt(a,b,s.b)-gapAt(a,b,s.a-1);return seg}
+/* ---------- replay helpers ---------- */
+const at=(c,a,t)=>{const f=Math.min(Math.max(t*M.hz,0),c.f-1),i=f|0,j=Math.min(i+1,c.f-1);return a[i]+(f-i)*(a[j]-a[i])},gone=(c,t)=>t*M.hz>=c.f-1,isOut=(c,t)=>gone(c,t)&&c.laps<M.laps-3;
+const prog=(c,t)=>isOut(c,t)?c.p[c.f-1]-1e9:gone(c,t)?c.laps*1e5:at(c,c.p,t),when=(c,p)=>{let lo=0,hi=c.f-1;while(lo<hi){const m=(lo+hi)>>1;c.p[m]<p?lo=m+1:hi=m}return lo/M.hz};
+const lapOf=(c,t)=>{let l=1;for(const e of c.lapEnd)if(e!=null&&e<=t)l++;return Math.min(l,c.laps)},toLap=n=>when(C[S.sel[0]],n*1e5);
+const fmt=(d,k=2)=>(d<0?'−':'+')+Math.abs(d).toFixed(k);
+/* ---------- controls ---------- */
+const el=(t,c,h,f)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;if(f)e.onclick=f;return e};
+const mine=f=>()=>{f();sync()};
+function build(){for(const c of cars){c.el=el('button','row',`<span></span><i style="background:${c.col}"></i><b>${c.c}</b><span class="g"></span><div class="ty"></div>`,mine(()=>pick(c.c)));c.el.title='Compare '+c.n}
+ for(const c of cars)$('list').append(c.el);
+ const ch=$('ch'),lapX=e=>{const r=ch.getBoundingClientRect();return Math.min(Math.max((e.clientX-r.left-44)/(r.width-90),0),1)*M.laps};let from=null;
+ ch.onpointerdown=e=>{ch.setPointerCapture(e.pointerId);const y=e.clientY-ch.getBoundingClientRect().top;if(y>150)from=lapX(e);else{from=null;S.now=toLap(lapX(e))}ch.onpointermove=e=>{if(from!=null){const a=lapX(e);if(Math.abs(a-from)>.6){S.range=[Math.max(1,Math.round(Math.min(a,from))+1),Math.max(1,Math.round(Math.max(a,from)))];if(S.range[0]>S.range[1])S.range=null;sync()}}else S.now=toLap(lapX(e))}};
+ ch.onpointerup=()=>ch.onpointermove=null;onkeydown=e=>{if(e.code==='Space'&&!/BUTTON/.test(e.target.tagName)){e.preventDefault();playing=!playing;sync()}};sync()}
+function pick(d){const i=S.sel.indexOf(d);if(i>=0){if(S.sel.length>1)S.sel.splice(i,1)}else{S.sel.push(d);if(S.sel.length>4)S.sel.splice(1,1)}evid=null}
+function sync(){const T=$('tabs');T.innerHTML='';for(const t of ['Result','Order','Points'])T.append(el('button',S.tab===t?'on':'',t,mine(()=>{S.tab=t;S.mark=[]})));
+ $('list').querySelectorAll('.x').forEach(e=>e.remove());for(const c of cars)c.el.style.display=S.tab==='Points'?'none':'';
+ if(S.tab==='Points'){const sw=el('div','sw x');for(const p of ['Teams','Drivers'])sw.append(el('button','b'+(S.pts===p?' on':''),p,mine(()=>S.pts=p)));sw.append(el('span','dim','after round 23'));$('list').append(sw);const[b,a]=S.pts==='Teams'?X.team:X.drv;
+  Object.entries(a).sort((x,y)=>x[1][0]-y[1][0]).forEach(([n,[pos,pt]],i)=>{const was=b[n]||[pos,0],r=el('div','row x'+(S.mark.includes(n)?' mark':''),`<span>${pos}</span><i style="background:${S.pts==='Teams'?(cars.find(c=>c.t.startsWith(n.split(' ')[0])||(n==='RB F1 Team'&&c.t==='Racing Bulls'))||{}).col||'#666':(C[n]||{}).col||'#666'}"></i><b>${n.replace(' F1 Team','')}</b><span class="g">+${pt-was[1]}</span><span>${pt}</span>`);r.style.gridTemplateColumns='20px 4px 1fr auto 30px';r.style.top=52+i*25+'px';$('list').append(r)})}
+ const k=$('ctl');k.innerHTML='';k.append(el('button','b'+(playing?' on':''),playing?'Pause':'Play',mine(()=>{playing=!playing;if(playing&&S.now>=M.frames/M.hz-3)S.now=S.range?toLap(S.range[0]-1):0})));for(const s of [1,10,30])k.append(el('button','b'+(speed===s?' on':''),s+'×',mine(()=>speed=s)));
+ k.append(el('span','sp'));for(const d of S.sel)k.append(el('button','b',`<i style="background:${C[d].col}"></i>${d}${S.sel.length>1?' ×':''}`,mine(()=>pick(d))));k.append(el('span','sp'));
+ for(const[v,n]of[['gap','Gap'],['pace','Lap times']])k.append(el('button','b'+(S.view===v?' on':''),n,mine(()=>S.view=v)));
+ if(S.view==='gap'&&S.sel.length>1)k.append(el('span','dim',`Above the ${S.sel[0]} line means ahead`));
+ if(S.view==='pace')for(const[r,n]of[['tyre','Same tyre only'],['traffic','Clear air only']])k.append(el('button','b'+(S.rules[r]?' on':''),n,mine(()=>{S.rules[r]=!S.rules[r]})));
+ if(S.range)k.append(el('button','b on',`Laps ${S.range[0]} to ${S.range[1]} ×`,mine(()=>S.range=null)));if(before)k.append(el('button','b','Back to my view',()=>{S=before;before=null;sync()}));
+ const g=$('led');g.innerHTML='';if(S.sel.length>1){const[a,b]=S.sel;if(S.view==='gap'){for(const s of ledger(a,b)){const e=el('button',S.range&&S.range[0]===s.a&&S.range[1]===s.b?'on':'',`<b>${s.d<0?a:b} +${Math.abs(s.d).toFixed(1)}</b>${s.k}`,mine(()=>{const same=S.range&&S.range[0]===s.a&&S.range[1]===s.b;S.range=same?null:[s.a,s.b];if(!same)S.now=toLap(s.a-1)}));e.style.flex=s.b-s.a+1+' 1 0';e.style.minWidth='66px';e.title=`Laps ${s.a} to ${s.b}: ${s.k}. ${s.d<0?a:b} gained ${Math.abs(s.d).toFixed(2)} s`;e.style.borderTopColor=s.d<0?C[a].col:C[b].col;g.append(e)}}
+  else{const r=compare(a,b,S.range,S.rules);g.append(el('div','',r.d==null?`<b>Not enough laps to say.</b> <span class="dim">Only ${r.used.length} comparable; this needs 5.</span>`:`<b>${a} ${Math.abs(r.d).toFixed(2)} s a lap ${r.d<0?'faster':'slower'} than ${b}</b> <span class="dim">median of ${r.used.length} comparable laps, ${r.out.length} left out (hollow dots)</span>`))}}
+ order=[]}
+/* ---------- the engineer (scripted here) ---------- */
+function show(p){if(!before)before=structuredClone(S);Object.assign(S,structuredClone(p));playing=false;sync()}
+const say=h=>{$('thread').append(el('div','',h));$('thread').scrollTop=1e6},me=t=>$('thread').append(el('div','me',t));
+function card(t,big,small,acts=[]){const c=el('div','card',`<h3>${t}</h3><div class="big">${big}</div><small>${small}</small>`);if(acts.length){const a=el('div','act');for(const[n,f]of acts)a.append(el('button','chip',n,f));c.append(a)}$('thread').append(c);$('thread').scrollTop=1e6}
+function qs(list){const a=$('ask');a.innerHTML='<small>In the real thing you type here. In this sketch, pick one:</small>';for(const[t,f]of list)a.append(el('button','q',t,()=>{me(t);f()}))}
+const K={m:'<span class="k m">Measured</span>',i:'<span class="k i">Inferred</span>',c:'<span class="k c">Can\'t tell</span>'};
+const watch=(n,lead=.35)=>()=>{show({now:toLap(n-1-lead+.0),tab:'Order',range:null,sel:['VER','PIA'],view:'gap'});speed=1;speed=10;playing=true;sync()};
+const Q={
+ won:['Where did Verstappen win it?',()=>{const s=ledger('VER','PIA'),big=s.filter(x=>x.k==='Racing').sort((a,b)=>a.d-b.d)[0],stop=s.find(x=>x.k==='VER stops');show({tab:'Result',sel:['VER','PIA'],view:'gap',range:[big.a,big.b],now:toLap(big.a-1)});
+  say(`<p>${K.m}He stopped once more than Piastri, which cost ${stop.d.toFixed(1)} s, then earned it back on track. The biggest gain was laps ${big.a} to ${big.b}.</p>`);card(`Laps ${big.a} to ${big.b}`,`${Math.abs(big.d).toFixed(1)} s gained`,'Verstappen on new mediums, Piastri on ageing softs',[['Watch the pass, lap 57',watch(57)]]);next()}],
+ fast:['Was Max just faster than Piastri?',()=>{const r=[40,58];show({tab:'Order',sel:['VER','PIA'],view:'pace',range:r,rules:{tyre:false,traffic:false},now:toLap(39)});const c=compare('VER','PIA',r,S.rules);
+  say(`<p>${K.m}At the end, yes. But he was on softs and Piastri was on mediums, so this isn't a fair test of the drivers.</p>`);card('Laps 40 to 58, all clean laps',`${Math.abs(c.d).toFixed(2)} s a lap ${c.d<0?'faster':'slower'}`,`Verstappen against Piastri, median of ${c.used.length} laps`);qs([Q.tyre,Q.won,Q.pen])}],
+ tyre:['Then only count laps on the same tyre',()=>{show({view:'pace',sel:['VER','PIA'],range:null,rules:{tyre:true,traffic:false},now:toLap(2)});const c=compare('VER','PIA',null,S.rules);
+  say(`<p>${K.m}Only laps ${c.used[0]} to ${c.used.at(-1)} qualify. On equal tyres they were almost level.</p>`);card('Same tyre, similar age',`${Math.abs(c.d).toFixed(2)} s a lap ${c.d<0?'faster':'slower'}`,`${c.used.length} laps count, ${c.out.length} don't`);qs([Q.traf,Q.won,Q.pen])}],
+ traf:['Piastri was stuck behind Russell then',()=>{show({view:'pace',sel:['VER','PIA'],range:null,rules:{tyre:true,traffic:true}});const c=compare('VER','PIA',null,S.rules);
+  say(`<p>${K.c}Fair point, so I left out laps started within a second of another car. That leaves ${c.used.length}, too few to judge. This race can't tell you who was faster on equal terms.</p>`);card('Same tyre, clear air',`${c.used.length} laps`,'Below the 5 needed for an answer. You can switch either rule off above the chart.');next()}],
+ pen:["Did Norris's penalty matter?",()=>{const n=X.res.find(r=>r[0]==='NOR'),g=gapAt('NOR','VER',58),mc=X.team[1].McLaren[1],rb=X.team[1]['Red Bull'][1];show({tab:'Points',pts:'Teams',mark:['McLaren','Red Bull'],sel:['NOR','RUS'],view:'gap',range:[50,58],now:toLap(57)});
+say(`<p>${K.m}He crossed the line 4th, ${Math.abs(gapAt('NOR','RUS',58)).toFixed(1)} s ahead of Russell, but was classified ${n[1]}th with 5 seconds more than his finish time. The teams started this race level on ${X.team[0].McLaren[1]} points; McLaren ended one behind Red Bull.</p><p>${K.i}Those 5 seconds are a penalty decided after the flag. If so, it cost two points and third place. The race control log stops at "will be investigated after the race".</p>`);card('Third in the championship',`${rb} to ${mc}`,`Red Bull against McLaren. Without the 5 seconds: ${rb} to ${mc+2}`);next()}]};
+const next=()=>qs([Q.won,Q.fast,Q.pen]);
+function intro(){const g=gapAt('VER','PIA',58);say(`<p><b>Verstappen beat Piastri by ${Math.abs(g).toFixed(1)} s, with one more stop.</b></p><p class="dim">The strip under the chart shows where the gap came from. Each block is a phase of the race, and they add up to the finish. Click one to see it.</p>`);next()}
+/* ---------- drawing ---------- */
+function fit(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(cv.width!==(r.width*d|0)||cv.height!==(r.height*d|0)){cv.width=r.width*d;cv.height=r.height*d}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]}
+const A=M.rot*Math.PI/180,rot=(x,y)=>[x*Math.cos(A)-y*Math.sin(A),x*Math.sin(A)+y*Math.cos(A)],RR=M.ref.map(p=>rot(...p)),xs=RR.map(p=>p[0]),ys=RR.map(p=>p[1]),bx=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+function tick(ts){const dt=Math.min((ts-last)/1000,.1);last=ts;const end=M.frames/M.hz;if(playing){S.now=Math.min(S.now+dt*speed,end);if(S.range&&S.now>toLap(S.range[1]))S.now=toLap(S.range[0]-1);if(S.now>=end){playing=false;sync()}}
+ const now=S.now,[g,w,h]=fit($('mc')),pad=30,k=Math.min((w-2*pad)/(bx[1]-bx[0]),(h-2*pad)/(bx[3]-bx[2])),P=(x,y)=>{const[a,b]=rot(x,y);return[w/2+(a-(bx[0]+bx[1])/2)*k,h/2-(b-(bx[2]+bx[3])/2)*k]};
+ g.lineJoin='round';for(const[c,l]of[['#333a45',13],['#1b1f26',9]]){g.beginPath();M.ref.forEach((p,i)=>g[i?'lineTo':'moveTo'](...P(...p)));g.closePath();g.strokeStyle=c;g.lineWidth=l;g.stroke()}
+ if(ts-tO>250||!order.length){tO=ts;order=[...cars].sort((a,b)=>prog(b,now)-prog(a,now)||a.f-b.f);list(now)}
+ const seen=[];g.textAlign='center';g.textBaseline='middle';for(const c of [...order].reverse().sort((a,b)=>S.sel.includes(a.c)-S.sel.includes(b.c))){if(isOut(c,now))continue;const q=P(at(c,c.x,now),at(c,c.y,now)),on=S.sel.includes(c.c);g.globalAlpha=on?1:.55;g.beginPath();g.arc(q[0],q[1],on?9:5.5,0,7);g.fillStyle=c.col;g.fill();g.lineWidth=on?2.5:1.5;g.strokeStyle=on?'#fff':'#0c0e11';g.stroke();g.globalAlpha=1;if(on){const o=seen.some(s=>Math.hypot(s[0]-q[0],s[1]-q[1])<30)?18:-17;seen.push(q);g.font='600 12px Helvetica Neue,Arial';g.fillStyle='#fff';g.fillText(c.c,q[0],q[1]+o)}}
+ chart(now);requestAnimationFrame(tick)}
+function list(now){const Ld=order[0],st=M.status.filter(s=>s[0]<=now).pop(),F=ST[st?st[1]:1]||ST[1];$('lap').textContent=`Lap ${lapOf(Ld,now)} of ${M.laps}`;const f=$('flag');f.textContent=F[0];f.style.background=F[1];f.style.color=F[2];if(S.tab==='Points')return;
+ const R=S.tab==='Result',ord=R?X.res.map(r=>C[r[0]]).filter(Boolean):order,lp=prog(Ld,now);ord.forEach((c,i)=>{const s=c.el.children,out=R?X.res[i][2]==='Retired':isOut(c,now);c.el.style.transform=`translateY(${i*25+5}px)`;c.el.className='row'+(S.sel.includes(c.c)?' on':'')+(out?' out':'');s[0].textContent=i+1;const d=lp-prog(c,now);
+  const onRoad=c.lapEnd[57]!=null?c.lapEnd[57]-C.VER.lapEnd[57]:null,off=R&&/^\+/.test(X.res[i][2])&&X.res[i][5]===58?X.res[i][2].slice(1).split(':').reduce((a,b)=>a*60+ +b,0):null,pen=off!=null&&onRoad!=null&&off-onRoad>1?off-onRoad:0;
+  s[3].innerHTML=R?(i?(out?'Out':X.res[i][5]<58?`+${58-X.res[i][5]} lap${58-X.res[i][5]>1?'s':''}`:'+'+off.toFixed(1)+(pen?` <span style="color:var(--hot)">incl. ${Math.round(pen)} s penalty</span>`:'')):'Winner'):out?'Out':i?(d>=1e5?`+${d/1e5|0} lap${d>=2e5?'s':''}`:'+'+(gone(c,now)?c.lapEnd.at(-1)-Ld.lapEnd.at(-1):Math.max(0,now-when(Ld,prog(c,now)))).toFixed(1)):'Leader';
+  const y=(c.stints[lapOf(c,now)-1]||[0,'?'])[1];s[4].style.visibility=R?'hidden':'';s[4].textContent=y;s[4].style.borderColor=s[4].style.color=TY[y]||'#888'})}
+function chart(now){const[g,w,h]=fit($('cc')),x0=44,x1=w-46,y0=8,y1=146,Xp=n=>x0+n/M.laps*(x1-x0),ref=S.sel[0];g.textBaseline='middle';g.font='11px Helvetica Neue,Arial';
+ M.status.forEach((s,i)=>{if(s[1]==1)return;const a=prog(C[ref],Math.max(s[0],0))/1e5,b=prog(C[ref],(M.status[i+1]||[M.frames/M.hz])[0])/1e5;if(b>a){g.fillStyle='rgba(255,159,28,.16)';g.fillRect(Xp(a),y0,Math.max(Xp(b)-Xp(a),1),y1-y0)}});
+ if(S.range){g.fillStyle='rgba(255,210,63,.10)';g.fillRect(Xp(S.range[0]-1),y0,Xp(S.range[1])-Xp(S.range[0]-1),y1-y0);g.fillStyle='#ffd23f';g.fillRect(Xp(S.range[0]-1),y1,Xp(S.range[1])-Xp(S.range[0]-1),3)}
+ g.fillStyle='#8b939f';g.textAlign='center';for(let n=0;n<=M.laps;n+=10)g.fillText(n?n:'Lap',Xp(n),161);
+ const ends=[];const label=(d,y)=>{while(ends.some(e=>Math.abs(e-y)<13))y+=13;ends.push(y);g.textAlign='left';g.fillStyle='#fff';g.font='600 11px Helvetica Neue,Arial';g.fillText(d,x1+8,y);g.font='11px Helvetica Neue,Arial'};
+ if(S.view==='gap'){const ser=S.sel.map(d=>[d,Array.from({length:Math.min(C[d].laps,C[ref].laps)+1},(_,n)=>gapAt(d,ref,n))]);let lo=-3,hi=3;for(const[,v]of ser)for(const q of v)if(q!=null){lo=Math.min(lo,q);hi=Math.max(hi,q)}const Yp=v=>y0+6+(v-lo)/(hi-lo)*(y1-y0-12);
+  const step=hi-lo>60?20:hi-lo>25?10:5;g.textAlign='right';for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){g.strokeStyle='#20252d';g.lineWidth=1;g.beginPath();g.moveTo(x0,Yp(v));g.lineTo(x1,Yp(v));g.stroke();g.fillStyle='#8b939f';g.fillText(v?Math.abs(v)+' s':'0',x0-7,Yp(v))}
+  for(const[d,v]of ser){g.strokeStyle=C[d].col;g.lineWidth=2.5;g.setLineDash(C[d].dash&&S.sel.some(o=>o!==d&&C[o].t===C[d].t)?[5,4]:[]);g.beginPath();let on=0;v.forEach((q,n)=>{if(q==null)return;g[on?'lineTo':'moveTo'](Xp(n),Yp(q));on=1});g.stroke();g.setLineDash([]);const n=Math.min(prog(C[d],now)/1e5,v.length-1);if(n>=0){const i=n|0,q=v[i]+(n-i)*((v[i+1]??v[i])-v[i]);g.beginPath();g.arc(Xp(n),Yp(q),5,0,7);g.fillStyle=C[d].col;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}label(d,Yp(v.at(-1)??0))}
+}
+ else{const all=[];for(const d of S.sel)for(const l of Object.values(C[d].L))if(!why(l))all.push(l.time);const lo=Math.min(...all)-.3,hi=Math.min(Math.max(...all),lo+6)+.3,Yp=v=>y1-6-(Math.min(v,hi)-lo)/(hi-lo)*(y1-y0-12);g.textAlign='right';for(let v=Math.ceil(lo);v<=hi;v++){g.strokeStyle='#20252d';g.beginPath();g.moveTo(x0,Yp(v));g.lineTo(x1,Yp(v));g.stroke();g.fillStyle='#8b939f';g.fillText(`${v/60|0}:${String(v%60).padStart(2,'0')}`,x0-7,Yp(v))}
+  const cmp=S.sel.length>1?new Set(compare(S.sel[0],S.sel[1],S.range,S.rules).used):null;for(const d of S.sel){let ly=null;for(const l of Object.values(C[d].L)){if(l.time==null||l.time>hi+.01)continue;const use=cmp?cmp.has(l.n):!why(l);g.beginPath();g.arc(Xp(l.n-.5),Yp(l.time),use?4:3,0,7);g.globalAlpha=use?1:.45;if(use){g.fillStyle=C[d].col;g.fill()}else{g.strokeStyle=C[d].col;g.lineWidth=1.3;g.stroke()}g.globalAlpha=1;ly=Yp(l.time)}if(ly!=null)label(d,ly)}}
+ const px=Xp(Math.min(Math.max(prog(C[ref],now)/1e5,0),M.laps));g.strokeStyle='#ffd23f';g.lineWidth=1.5;g.beginPath();g.moveTo(px,y0);g.lineTo(px,y1+4);g.stroke()}
+</script></body></html>
