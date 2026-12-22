@@ -15,9 +15,12 @@ const pair = z
   .tuple([driverCode, driverCode])
   .refine(([a, b]) => a !== b, 'A driver cannot be compared with themselves')
 const once = (list: readonly string[]) => new Set(list).size === list.length
-const drivers = z.array(driverCode).refine(once, 'A driver is listed twice')
+/** More than any session has. A view travels into the engineer's prompt, so its size has an end. */
+const MOST_NAMES = 40
+const LONGEST_ID = 40
+const drivers = z.array(driverCode).max(MOST_NAMES).refine(once, 'A driver is listed twice')
 const rules = z.array(z.enum(RULES)).refine(once, 'A rule is listed twice')
-const place = { year, weekend: weekendId }
+const place = { year, weekend: weekendId.max(LONGEST_ID) }
 
 const raceView = z
   .strictObject({
@@ -59,7 +62,7 @@ const standings = z.discriminatedUnion('of', [
   z.strictObject({ of: z.literal('drivers'), names: drivers }),
   z.strictObject({
     of: z.literal('teams'),
-    names: z.array(teamId).refine(once, 'A team is listed twice'),
+    names: z.array(teamId.max(LONGEST_ID)).max(MOST_NAMES).refine(once, 'A team is listed twice'),
   }),
 ])
 const seasonView = z.strictObject({ page: z.literal('season'), year, round: position, standings })

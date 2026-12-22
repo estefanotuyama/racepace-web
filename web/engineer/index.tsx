@@ -32,7 +32,7 @@ export function EngineerPanel(props: Props) {
   const { exchanges, isBusy, ask, stop } = useEngineer(onView)
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
-  const isFull = exchanges.length >= MAX_QUESTIONS
+  const isFull = exchanges.filter((one) => !isRefused(one)).length >= MAX_QUESTIONS
 
   useEffect(() => {
     if (exchanges.length) end.current?.scrollIntoView({ block: 'nearest' })
@@ -104,12 +104,20 @@ export function EngineerPanel(props: Props) {
   )
 }
 
+/** The server did not take the question, so it does not count. */
+const isRefused = ({ ended }: Exchange) =>
+  ended === 'busy' || ended === 'crowded' || ended === 'visitor-limit' || ended === 'budget-used'
+
 const ENDINGS: Record<NonNullable<Exchange['ended']>, string> = {
   stopped: 'Stopped.',
   busy: 'I was still busy with the question before. Ask again.',
   'too-long': 'That took too long, so I stopped. Try a smaller question.',
   'too-many-questions': 'That was the last question of this conversation.',
   fault: 'Something went wrong on my side. Try again.',
+  'visitor-limit': 'That was your last question for today. Everything else keeps working.',
+  crowded: 'Too many questions at the same moment. Try again in a minute.',
+  'budget-used':
+    'Today’s budget for questions is used up. Everything else keeps working. Come back tomorrow.',
   offline: 'I could not be reached. Check your connection and try again.',
 }
 

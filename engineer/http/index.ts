@@ -1,5 +1,6 @@
 import { questionSchema } from '@racepace/core/protocol'
 import { serveFile } from '../data'
+import { limitsOf } from '../limits'
 import { checkSettings, type Env } from '../settings'
 
 const COOKIE = 'conversation'
@@ -21,12 +22,17 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const question = questionSchema.safeParse(await readJson(request))
   if (!question.success) return Response.json({ error: 'invalid_question' }, { status: 400 })
 
+  // Only the limits see the address, and they keep a code of it that changes every day.
+  const limits = limitsOf(env)
   const known = question.data.startsOver ? null : conversationId(request, env)
   const id = known ?? env.CONVERSATIONS.newUniqueId()
   const conversation = env.CONVERSATIONS.get(id)
+  const admission = await limits.admit(request.headers.get('cf-connecting-ip') ?? 'local')
+  if (!admission.isAdmitted) return Response.json({ error: admission.because }, { status: 429 })
+  const { reservation } = admission
   const answer = await conversation.fetch('https://conversation/questions', {
     method: 'POST',
-    body: JSON.stringify(question.data),
+    body: JSON.stringify({ question: question.data, reservation }),
   })
 
   const response = new Response(answer.body, answer)

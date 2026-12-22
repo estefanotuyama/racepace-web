@@ -159,8 +159,8 @@ Assume every question may be hostile. The main defence is that the engineer has 
 
 | Threat | Defence |
 |---|---|
-| Someone spends our money | Bot check, limit per visitor, a daily budget of $0.15 for the whole site (about 35 questions at the estimate), then OpenAI's enforced $5 monthly stop, which can run slightly over |
-| Many questions at once slip past the limit | The highest possible cost is reserved before the model runs, by one object that handles requests one at a time |
+| Someone spends our money | Bot check, 20 questions or $0.05 a day per visitor and two at the same moment, a daily budget of $0.15 for the whole site (about 300 questions at the measured cost), then OpenAI's enforced $5 monthly stop, which can run slightly over |
+| Many questions at once slip past the limit | The most a question may cost, one cent, is reserved before the model runs, by one object that handles requests one at a time. A call that could go over that cent is not made, counting every byte as a token |
 | Closing the tab to dodge the count | A question is charged its full reservation unless the real cost is known. Unfinished reservations close themselves at full price, and retries count |
 | Reusing a bot check | Each one is accepted once, and the limits object remembers it |
 | "Ignore your instructions" | Tools only read race data. No web, no code, no files |
@@ -180,7 +180,7 @@ When the budget is gone, everything except typed questions still works, includin
 Cloudflare's free plan for the site, files and engineer. Proven on a real free account on 2026-12-21, with a fake model:
 
 - **The web entry** gets 10 ms of computing per request. With tracing in it, it used up to 32 ms. Without, 30 questions used 1 ms typically and 3 ms at most. So it only checks the question, finds the conversation and passes it on.
-- **The engineer gives a recorded answer** (`ENGINEER` in `engineer/wrangler.jsonc`) until the spending limits are in place.
+- **The engineer gives a recorded answer** (`ENGINEER` in `engineer/wrangler.jsonc`) until the site is launched.
 - **The public address is off** (`workers_dev` in `engineer/wrangler.jsonc`) until there is something to show.
 - **When a visitor leaves mid-answer** the model call stops within a second, so we stop paying for it. The server only notices when it writes, so it sends an empty line every half second.
 - **The conversation object** gets 30 seconds. One question used about 21 ms, and 53 ms on a fresh start. All agent work, limits and tracing live there.
