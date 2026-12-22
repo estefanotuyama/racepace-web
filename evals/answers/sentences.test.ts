@@ -40,8 +40,8 @@ test('a reference to nothing is reported, never filled with something else', () 
   expect(fill(missing.join(' ')).unknown).toEqual(missing)
 })
 
-test('half a reference is reported too', () => {
-  expect(fill('Won by {e1.wonBy').unknown).toEqual(['{'])
+test('half a reference is reported too, all of it', () => {
+  expect(fill('He won by {e1.wonBy. Fine.').unknown).toEqual(['{e1.wonBy.'])
 })
 
 test('evidence keeps its name in the next question, so old answers still read right', () => {

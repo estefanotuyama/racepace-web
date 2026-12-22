@@ -143,7 +143,7 @@
 @media (max-width: 759px) {
   .map {
     flex: none;
-    height: 222px;
+    height: clamp(222px, 29dvh, 320px);
     margin: 2px 8px;
   }
   .readouts {

@@ -99,7 +99,8 @@ main:has(.stage-empty) .chart {
   opacity: 0;
   cursor: ew-resize;
 }
-.chart:has(.scrubber:focus-visible) {
+.chart:has(.scrubber:focus-visible),
+.runs-chart:has(.scrubber:focus-visible) {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -368,7 +369,8 @@ main:has(.stage-empty) .chart {
     padding: 0 14px 6px;
   }
   .controls > .controls-status {
-    flex: 1;
+    flex: 1 0 auto;
+    max-width: 100%;
     flex-wrap: wrap;
     margin: 0;
     padding: 0;
@@ -424,5 +426,16 @@ main:has(.stage-empty) .chart {
     grid-template-columns: repeat(5, 1fr);
     gap: 8px;
     font-size: 13px;
+  }
+}
+@media (max-width: 379px) {
+  .controls {
+    gap: 6px;
+  }
+  .controls .choice {
+    padding: 4px 8px;
+  }
+  .button-speed {
+    width: 42px;
   }
 }

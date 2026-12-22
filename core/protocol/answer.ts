@@ -53,7 +53,8 @@ export function fillIn(
     unknown.push(reference)
     return reference
   })
-  const leftOver = /[{}]/.exec(text.replace(REFERENCE, ''))
+  // One that was never closed goes on to the next space.
+  const leftOver = /\{\S*|\}/.exec(text.replace(REFERENCE, ''))
   return { text: filled, unknown: leftOver ? [...unknown, leftOver[0]] : unknown }
 }
 

@@ -1,4 +1,5 @@
 import type { SteadyRun } from '@racepace/core/analysis'
+import { useState } from 'react'
 import { lapTimeText, Tyre, useSize } from '../ui'
 import { Reading } from './Reading'
 import { roundStep, SMALL_PX } from './scale'
@@ -26,10 +27,11 @@ export function RunsChart({ runs, nameOf }: Props) {
   for (let ms = Math.ceil(low / step) * step; ms <= high; ms += step) ticks.push(ms)
   // The chosen runs are drawn last, over the others.
   const inOrder = [...runs].sort((a, b) => Number(a.isChosen) - Number(b.isChosen))
+  const [current, setCurrent] = useState(1)
   const pointed = usePointed((at) => {
     const lap = Math.ceil(((at - left) / (width - left - right)) * longest)
     return lap >= 1 && lap <= longest ? lap : null
-  }, 1)
+  }, current)
   return (
     <div className="runs-chart" ref={box} {...pointed.handlers}>
       {width > 0 && runs.length > 0 && (
@@ -95,6 +97,18 @@ export function RunsChart({ runs, nameOf }: Props) {
             Lap
           </text>
         </svg>
+      )}
+      {width > 0 && runs.length > 0 && (
+        <input
+          className="scrubber"
+          type="range"
+          min={1}
+          max={longest}
+          value={Math.min(current, longest)}
+          aria-label="Lap of the run"
+          style={{ left, right, height: bottom }}
+          onChange={(event) => setCurrent(Number(event.target.value))}
+        />
       )}
       {pointed.step !== null && (
         <Reading

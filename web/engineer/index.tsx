@@ -56,7 +56,7 @@ export function EngineerPanel(props: Props) {
     <section className="engineer" aria-label="Engineer" data-talking={isTalking}>
       <div className="engineer-head">
         <h2>{opening.title}</h2>
-        {isTalking && isOpen && (
+        {isTalking && (
           <button
             type="button"
             className="start-over"

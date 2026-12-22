@@ -83,16 +83,16 @@ export async function askEngineer(input: Input): Promise<Reply> {
   const result = await agent.stream({ messages, abortSignal: signal })
   await tellWriting(result.stream, input.tell)
   signal.throwIfAborted()
-  const [answer, response, steps, usage] = await Promise.all([
+  const [answer, messagesOfAllSteps, steps, usage] = await Promise.all([
     result.output,
-    result.response,
+    result.responseMessages,
     result.steps,
     result.totalUsage,
   ])
   return {
     answer,
     desk,
-    history: [...messages, ...response.messages],
+    history: [...messages, ...messagesOfAllSteps],
     calls: steps.flatMap((step) =>
       step.toolCalls.map(({ toolName, input }) => ({ tool: toolName, input })),
     ),

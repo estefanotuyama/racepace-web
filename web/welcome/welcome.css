@@ -142,6 +142,10 @@
     flex: 1 0 auto;
     justify-content: center;
   }
+  /* Over the engineer it would lie on the question box */
+  .page:not([data-part="picture"]) .shared-note {
+    display: none;
+  }
   .shared-note {
     top: auto;
     right: 14px;

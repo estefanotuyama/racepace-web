@@ -1,4 +1,4 @@
-import { type FocusEvent, type PointerEvent, useState } from 'react'
+import { type FocusEvent, type KeyboardEvent, type PointerEvent, useState } from 'react'
 
 /**
  * Which step of a chart somebody points at: a lap, a round, a place on the track. With the keyboard
@@ -18,6 +18,12 @@ export function usePointed(stepAt: (x: number) => number | null, current: number
         point(event)
       },
       onPointerLeave: () => setPointed(null),
+      // Whoever turns from the mouse to the keyboard reads what the keyboard moves.
+      onKeyDown: (event: KeyboardEvent) => {
+        if (event.key === 'Tab') return
+        setPointed(null)
+        setHasKeyboard(true)
+      },
       onFocus: (event: FocusEvent) => setHasKeyboard(event.target.matches(':focus-visible')),
       onBlur: () => setHasKeyboard(false),
     },

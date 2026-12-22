@@ -28,7 +28,7 @@ type Props = {
 /** Two laps on one track, coloured where either was clearly faster. */
 export function LapMap({ replay, clock, first, second, pointed }: Props) {
   const [box, { width, height }] = useSize<HTMLDivElement>()
-  const isSmall = width < 500
+  const isSmall = width < 500 || height < 240
   const drawing = useMemo(
     () => (width && height ? layOut(replay.track, width, height, isSmall ? 26 : 40) : null),
     [replay, width, height, isSmall],

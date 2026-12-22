@@ -18,6 +18,9 @@ export type Ending =
   | 'crowded'
   | 'offline'
 
+/** The server notices within this time that somebody stopped, and until then it is still busy. */
+const NOTICES_AFTER_MS = 700
+
 export type Exchange = {
   id: number
   question: string
@@ -37,6 +40,7 @@ export function useEngineer(onView: (view: View) => void) {
   // Only an accepted question starts a conversation on the server.
   const hasConversation = useRef(false)
   const lastId = useRef(0)
+  const stoppedAt = useRef(Number.NEGATIVE_INFINITY)
   useEffect(() => () => work.current?.abort(), [])
   const last = exchanges.at(-1)
 
@@ -71,6 +75,11 @@ export function useEngineer(onView: (view: View) => void) {
     const stop = new AbortController()
     work.current = stop
     try {
+      const waitMs = stoppedAt.current + NOTICES_AFTER_MS - performance.now()
+      if (waitMs > 0 && hasConversation.current) {
+        await new Promise((done) => setTimeout(done, waitMs))
+        stop.signal.throwIfAborted()
+      }
       const response = await fetch('/api/questions', {
         method: 'POST',
         body: JSON.stringify({ text: question, view, startsOver: !hasConversation.current }),
@@ -99,7 +108,10 @@ export function useEngineer(onView: (view: View) => void) {
     askAgain: (view: View) => {
       if (last) void ask(last.question, view, exchanges.slice(0, -1))
     },
-    stop: () => work.current?.abort(),
+    stop: () => {
+      stoppedAt.current = performance.now()
+      work.current?.abort()
+    },
     /** Forgets the conversation here. The next question starts a new one on the server. */
     startOver: () => {
       work.current?.abort()

@@ -35,7 +35,9 @@ export function PaceChart(props: Props) {
   const bottom = height - BOTTOM
   // Faster is higher, and slow laps such as stops wait at the bottom edge.
   const y = (ms: number) => TOP + Math.min(1, (ms - low) / (high - low)) * (bottom - TOP)
-  const step = roundStep((bottom - TOP) / ((high - low) / 1000), STEPS_S) * 1000
+  // A small chart has room for whole seconds only.
+  const steps = isSmall ? STEPS_S.filter((seconds) => seconds >= 1) : STEPS_S
+  const step = roundStep((bottom - TOP) / ((high - low) / 1000), steps) * 1000
   const ticks: number[] = []
   for (let ms = Math.ceil(low / step) * step; ms <= high; ms += step) ticks.push(ms)
   const isCounted = new Set(counted)

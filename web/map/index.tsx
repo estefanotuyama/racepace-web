@@ -20,7 +20,7 @@ type Props = {
 /** The track with every car on it. Cars are moved directly on every frame, not through React. */
 export function TrackMap({ session, replay, clock, pair, colourOf }: Props) {
   const [box, { width, height }] = useSize<HTMLDivElement>()
-  const isSmall = width < 500
+  const isSmall = width < 500 || height < 240
   const drawing = useMemo(
     () => (width && height ? layOut(replay.track, width, height, isSmall ? 26 : 40) : null),
     [replay, width, height, isSmall],
