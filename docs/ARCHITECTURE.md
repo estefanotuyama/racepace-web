@@ -1,6 +1,6 @@
 # RacePace architecture
 
-Status: approved 2026-12-21. Steps 1 to 6 of the order of work are built, and nothing is public yet. The engineer does not meet its whole release bar yet, see [LOG.md](../evals/LOG.md).
+Status: approved 2026-12-21. Steps 1 to 7 of the order of work are built, and nothing is public yet. The engineer does not meet its whole release bar yet, see [LOG.md](../evals/LOG.md).
 Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.md) (what every figure means), [ENGINEERING.md](ENGINEERING.md) (rules for the code), [EVALS.md](EVALS.md) (how we know the engineer is good).
 
 ## Five ideas that shape everything
@@ -39,7 +39,7 @@ Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.
 ```
 pipeline/   sources/  checks/  pack/  publish/
 core/       session/  analysis/  rules/  view/  protocol/
-web/        pages/  timeline/  map/  standings/  engineer/  picker/  playback/  view/  ui/
+web/        pages/  timeline/  map/  standings/  engineer/  picker/  playback/  view/  welcome/  ui/
 engineer/   http/  conversation/  agent/  tools/  limits/  data/
 evals/      answers/  cases/  graders/  fixtures/  runs/  LOG.md
 ```
