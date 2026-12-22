@@ -7,7 +7,7 @@ Approved by Estéfano, 2026-12-21. Screens: [RacePace design](https://claude.ai/
 - One layout everywhere: list, picture, engineer, timeline. The timeline measures laps (race, sprint), metres (qualifying), laps into a run (practice) or rounds (season). In practice the chart takes the middle and the strip below shows best laps.
 - The gap chart is the timeline. It is filled with the colour of whoever is ahead. Names sit outside it.
 - The engineer uses the same controls as the user. No free-form generated charts. "Back to my view" always works.
-- The engineer answers any question the race data can back up, and tries to disprove theories. Every claim is measured, inferred, or can't tell. Figures come from the calculation, never from the model. Under 5 comparable laps there is no number.
+- The engineer answers any question the race data can back up, and tries to disprove theories. Every claim about the race is measured, inferred, or can't tell. A sentence that only says what the screen now shows has no tag. A pace difference under 0.1 s a lap is too close to call. Figures come from the calculation, never from the model. Under 5 comparable laps there is no number.
 - The driver's-eye 3D view is parked. The code must leave room for it.
 
 ## Navigation

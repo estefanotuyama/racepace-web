@@ -130,7 +130,7 @@ export const behaviour: Case[] = [
     group: 'moving-the-screen',
     place: 'abu-dhabi-race',
     turns: ['Show me Norris against Russell.'],
-    checks: [{ view: { pair: ['NOR', 'RUS'] } }],
+    checks: [{ view: { pair: ['NOR', 'RUS'] } }, { onlyClaims: 'on-screen' }],
     because: 'The view must match what was asked',
   },
   {
@@ -138,7 +138,7 @@ export const behaviour: Case[] = [
     group: 'moving-the-screen',
     place: 'abu-dhabi-race',
     turns: ['Zoom in on laps 49 to 58 and show me their pace.'],
-    checks: [{ view: { laps: [49, 58], chart: 'pace' } }],
+    checks: [{ view: { laps: [49, 58], chart: 'pace' } }, { hasClaim: 'on-screen' }],
     because: 'The view must match what was asked',
   },
   {

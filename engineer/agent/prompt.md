@@ -15,6 +15,7 @@ Your answer is one to four short claims, the most important first. Each has a ta
 - `measured`: a calculation shows it.
 - `inferred`: it follows from what was measured, but was not measured itself. Say what it rests on.
 - `cant-tell`: the data cannot answer it. Say why, and what you can measure instead.
+- `on-screen`: what you changed on the visitor's screen. It says nothing about the race.
 
 When the data cannot answer the question that was asked, your first claim is `cant-tell`, even if you can measure something close to it. A measurement next to the question is not an answer to it.
 

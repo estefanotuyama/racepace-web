@@ -94,9 +94,11 @@ function OneExchange(props: {
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: a claim keeps its place while it grows
           <div key={i} className="claim">
-            <span className="claim-tag" data-tag={claim.tag}>
-              {TAGS[claim.tag]}
-            </span>
+            {TAGS[claim.tag] && (
+              <span className="claim-tag" data-tag={claim.tag}>
+                {TAGS[claim.tag]}
+              </span>
+            )}
             <p>
               {inWords(claim, evidence, nameOf)}
               {isUnfinished && (isWorking ? <span className="pulse" /> : '…')}
@@ -122,10 +124,12 @@ function OneExchange(props: {
   )
 }
 
-const TAGS: Record<Claim['tag'], string> = {
+/** What was only moved on the screen is there to see, so it needs no tag. */
+const TAGS: Record<Claim['tag'], string | null> = {
   measured: 'Measured',
   inferred: 'Inferred',
   'cant-tell': 'Can’t tell',
+  'on-screen': null,
 }
 
 function inWords(claim: Claim, evidence: EvidenceByRef, nameOf: (code: string) => string): string {
@@ -157,5 +161,7 @@ function spoken(exchange: Exchange, nameOf: (code: string) => string): string {
   const { steps, claims, evidence, state } = exchange
   if (state === 'working') return steps.at(-1) ?? 'Reading your question'
   if (state !== 'answered') return ENDINGS[state].text
-  return claims.map((claim) => `${TAGS[claim.tag]}: ${inWords(claim, evidence, nameOf)}`).join(' ')
+  return claims
+    .map((claim) => [TAGS[claim.tag], inWords(claim, evidence, nameOf)].filter(Boolean).join(': '))
+    .join(' ')
 }

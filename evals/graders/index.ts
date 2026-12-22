@@ -1,4 +1,4 @@
-import { fillIn } from '@racepace/core/protocol'
+import { type Claim, fillIn } from '@racepace/core/protocol'
 import type { Reply } from '@racepace/engineer/agent'
 import type { Case, Check } from '../cases'
 import { hasLooseReferences, saysNumber, timesIn, typedFigures } from './figures'
@@ -51,16 +51,21 @@ async function agrees(
 /** Names from our code. A visitor does not know them. */
 const OUR_WORDS = /size-changes|same-laps|all-clean-laps|too-few-laps|not-green|no-shared-laps/i
 
-function always({ answer, desk }: Reply, text: string): Grade[] {
+function always({ answer, desk, calls }: Reply, text: string): Grade[] {
   const typed = answer.claims.flatMap(({ text }) => typedFigures(text))
   const broken = answer.claims.flatMap(
     ({ text }) => fillIn(text, desk.evidence, (code) => code).unknown,
   )
   const loose = answer.claims.filter(({ text }) => hasLooseReferences(text))
+  const hasShown = calls.some((call) => call.tool === 'show_view')
+  const rests: Record<Claim['tag'], (evidence: readonly string[]) => boolean> = {
+    measured: (evidence) => evidence.length > 0,
+    inferred: (evidence) => evidence.length > 0,
+    'cant-tell': () => true,
+    'on-screen': () => hasShown,
+  }
   const unsupported = answer.claims.filter(
-    ({ tag, evidence }) =>
-      evidence.some((ref) => !desk.evidence.has(ref)) ||
-      (tag !== 'cant-tell' && evidence.length === 0),
+    ({ tag, evidence }) => evidence.some((ref) => !desk.evidence.has(ref)) || !rests[tag](evidence),
   )
   return [
     { name: 'figures come from evidence', pass: typed.length === 0, why: typed.join(', ') },
