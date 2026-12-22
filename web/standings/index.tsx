@@ -1,4 +1,10 @@
-import { type OrderRow, orderAfterLap, typicalPace } from '@racepace/core/analysis'
+import {
+  lapsBehindWinner,
+  type OrderRow,
+  orderAfterLap,
+  standingsAfter,
+  typicalPace,
+} from '@racepace/core/analysis'
 import type { RaceSession, Season } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
 import { type ReactNode, useMemo, useState } from 'react'
@@ -6,7 +12,7 @@ import { gapText, lapTimeText, Tyre } from '../ui'
 import type { RaceView } from '../view'
 
 export { QualifyingList } from './QualifyingList'
-export { SeasonList, standingsOf } from './SeasonList'
+export { SeasonList } from './SeasonList'
 
 type Props = {
   season: Season
@@ -102,8 +108,7 @@ function Result(props: Props) {
             ? 'Winner'
             : row.gapMs !== null
               ? `+${gapText(row.gapMs)}`
-              : (OUTCOMES[row.outcome] ??
-                lapsDown((result[0]?.lapsCompleted ?? 0) - row.lapsCompleted))}
+              : (OUTCOMES[row.outcome] ?? lapsDown(lapsBehindWinner(props.session, row.driver)))}
         </Row>
       ))}
     </ol>
@@ -123,9 +128,9 @@ function Order(props: Props) {
             {...props}
             place={row.place ?? ''}
             driver={row.driver}
-            isOut={row.place === null}
+            isOut={row.isOut}
           >
-            {orderText(row)} {row.place !== null && <Tyre tyre={row.tyre} />}
+            {orderText(row)} {!row.isOut && <Tyre tyre={row.tyre} />}
           </Row>
         ))}
       </ol>
@@ -133,8 +138,8 @@ function Order(props: Props) {
   )
 }
 
-function orderText({ place, gapMs, lapsDown: down }: OrderRow): string {
-  if (place === null) return 'Out'
+function orderText({ isOut, place, gapMs, lapsDown: down }: OrderRow): string {
+  if (isOut) return 'Out'
   if (place === 1) return 'Leader'
   if (down > 0) return lapsDown(down)
   return gapMs === null ? '' : `+${gapText(gapMs)}`
@@ -146,7 +151,6 @@ function Pace(props: Props) {
   const { session, view } = props
   const { laps, rules } = view
   const rows = useMemo(() => typicalPace(session, laps, rules), [session, laps, rules])
-  const [fastest] = rows
   const missing = session.entries.length - rows.length
   return (
     <>
@@ -163,9 +167,7 @@ function Pace(props: Props) {
             driver={row.driver}
             note={`${row.laps} laps`}
           >
-            {i === 0 || !fastest
-              ? lapTimeText(row.medianMs)
-              : `+${((row.medianMs - fastest.medianMs) / 1000).toFixed(2)}`}
+            {i === 0 ? lapTimeText(row.medianMs) : `+${(row.behindMs / 1000).toFixed(2)}`}
           </Row>
         ))}
       </ol>
@@ -181,10 +183,10 @@ function Pace(props: Props) {
 function Points(props: Props) {
   const { season, session, nameOf, colourOf } = props
   const [of, setOf] = useState<'drivers' | 'teams'>('drivers')
-  const at = season.weekends.findIndex((weekend) => weekend.id === session.weekend)
-  const [weekend, before] = [season.weekends[at], season.weekends[at - 1]]
+  const weekend = season.weekends.find((one) => one.id === session.weekend)
   if (!weekend) return <p className="list-note">No points for this weekend.</p>
-  const names = new Map(season.drivers.map((driver) => [driver.code, driver.lastName]))
+  const rows = standingsAfter(season, of, weekend.round)
+  const raced = new Set(session.entries.map((entry) => entry.driver))
   return (
     <>
       <div className="tabs tabs-small">
@@ -195,53 +197,41 @@ function Points(props: Props) {
         ))}
       </div>
       <p className="list-note">
-        After round {weekend.round} of {season.weekends.length}
+        Round {weekend.round} of {season.weekends.length}, + from this weekend
       </p>
-      {of === 'drivers' ? (
-        <ol>
-          {weekend.drivers.map(({ driver, points }, i) => {
-            const old = before?.drivers.find((row) => row.driver === driver)?.points ?? 0
-            const raced = session.entries.some((entry) => entry.driver === driver)
-            const row = {
-              place: i + 1,
-              driver,
-              note: `+${points - old}`,
-              children: <b>{points}</b>,
-            }
-            return raced ? (
-              <Row key={driver} {...props} {...row} />
-            ) : (
-              <li key={driver} className="row row-out">
-                <span className="row-place">{i + 1}</span>
-                <span className="row-team" />
-                <span className="row-code">{driver}</span>
-                <span className="row-name">{names.get(driver) ?? nameOf(driver)}</span>
-                <span className="row-value">{points}</span>
-              </li>
-            )
-          })}
-        </ol>
-      ) : (
-        <ol>
-          {weekend.teams.map(({ team, points }, i) => {
-            const old = before?.teams.find((row) => row.team === team)?.points ?? 0
-            const driver = session.entries.find((entry) => entry.team === team)?.driver ?? ''
+      <ol>
+        {rows.map(({ name, points, gained }, i) => {
+          if (of === 'drivers' && raced.has(name)) {
             return (
-              <li key={team} className="row">
-                <span className="row-place">{i + 1}</span>
-                <span className="row-team" style={{ background: colourOf(driver) }} />
-                <span className="row-team-name">
-                  {season.teams.find((one) => one.id === team)?.name ?? team}
-                </span>
-                <span className="row-note">+{points - old}</span>
-                <span className="row-value">
-                  <b>{points}</b>
-                </span>
-              </li>
+              <Row key={name} {...props} place={i + 1} driver={name} note={`+${gained}`}>
+                <b>{points}</b>
+              </Row>
             )
-          })}
-        </ol>
-      )}
+          }
+          const member = session.entries.find((entry) => entry.team === name)?.driver
+          return (
+            <li key={name} className={member ? 'row' : 'row row-out'}>
+              <span className="row-place">{i + 1}</span>
+              <span
+                className="row-team"
+                style={{ background: member ? colourOf(member) : undefined }}
+              />
+              {of === 'drivers' ? (
+                <>
+                  <span className="row-code">{name}</span>
+                  <span className="row-name">{nameOf(name)}</span>
+                </>
+              ) : (
+                <span className="row-team-name">{nameOf(name)}</span>
+              )}
+              <span className="row-note">+{gained}</span>
+              <span className="row-value">
+                <b>{points}</b>
+              </span>
+            </li>
+          )
+        })}
+      </ol>
     </>
   )
 }

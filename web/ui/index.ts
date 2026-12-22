@@ -1,13 +1,13 @@
 import '@fontsource-variable/archivo/standard.css'
 import './theme.css'
 
+export { Catch } from './Catch'
 export {
   FLAGS,
   gapText,
   lapTimeText,
   namesOf,
   paceText,
-  seasonNames,
   sessionName,
   weekendName,
 } from './format'

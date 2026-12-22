@@ -1,5 +1,5 @@
 export type { CantTellReason, Evidence, Outcome, Row, Value } from './evidence'
-export { getFacts, lapThatSet } from './facts'
+export { behindFirst, getFacts, lapThatSet, type TyreSet, tyreSets } from './facts'
 export { explainGap } from './gap'
 export { findMoments } from './moments'
 export { comparePace } from './pace'
@@ -10,10 +10,11 @@ export {
   endOfLapMs,
   gapByLap,
   lapAt,
+  lapsBehindWinner,
   ledToTheEndFrom,
   type OrderRow,
   orderAfterLap,
   type PaceRow,
   typicalPace,
 } from './race'
-export { seasonStory } from './season'
+export { type StandingsRow, seasonStory, standingsAfter } from './season'

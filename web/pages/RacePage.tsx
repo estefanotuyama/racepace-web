@@ -8,7 +8,7 @@ import { SessionTabs, WeekendPicker } from '../picker'
 import { type Clock, createClock, useClock } from '../playback'
 import { Standings } from '../standings'
 import { Timeline } from '../timeline'
-import { coloursOf, FLAGS, namesOf } from '../ui'
+import { Catch, coloursOf, FLAGS, namesOf } from '../ui'
 import { type RaceView, raceAddress, raceViewIn } from '../view'
 import { BackToMine, Brand, CopyLink, Shell } from './Shell'
 import { useScreen } from './useScreen'
@@ -21,7 +21,7 @@ type Props = {
 }
 
 export function RacePage({ season, weekend, session, replay }: Props) {
-  const nameOf = useMemo(() => namesOf(session), [session])
+  const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => openingOf(session, nameOf), [session, nameOf])
   const start = useMemo(() => startOf(session, opening), [session, opening])
@@ -35,7 +35,9 @@ export function RacePage({ season, weekend, session, replay }: Props) {
     },
     [session, clock],
   )
+  const lap = useClock(clock, (c) => lapAt(session, c.now()))
   const { view, part, setPart, send, goBack, engineer } = useScreen<RaceView>({
+    moving: { atLap: lap },
     first: () => raceViewIn(window.location.search, start, session),
     addressOf: useCallback((next: RaceView) => raceAddress(next, start), [start]),
     onCommand: useCallback(
@@ -46,7 +48,6 @@ export function RacePage({ season, weekend, session, replay }: Props) {
     ),
     onShown: (next) => goTo(next.atLap),
   })
-  const lap = useClock(clock, (c) => lapAt(session, c.now()))
 
   return (
     <Shell
@@ -75,9 +76,19 @@ export function RacePage({ season, weekend, session, replay }: Props) {
       <Standings {...{ season, session, view, lap, colourOf, nameOf, send }} />
       <section className="stage" aria-label="Track">
         {replay ? (
-          <Suspense fallback={<p className="stage-note">Loading {session.entries.length} cars</p>}>
-            <Cars {...{ session, replay, clock, colourOf, nameOf }} pair={view.pair} />
-          </Suspense>
+          <Catch
+            instead={() => (
+              <p className="stage-note" role="alert">
+                The cars didn’t load. Everything else works.
+              </p>
+            )}
+          >
+            <Suspense
+              fallback={<p className="stage-note">Loading {session.entries.length} cars</p>}
+            >
+              <Cars {...{ session, replay, clock, colourOf, nameOf }} pair={view.pair} />
+            </Suspense>
+          </Catch>
         ) : (
           <p className="stage-note">
             Nobody recorded where the cars were in this race. Everything else works.

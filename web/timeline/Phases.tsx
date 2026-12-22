@@ -16,7 +16,7 @@ export type Phase = {
 const NAMES: Record<string, string> = {
   start: 'Start',
   racing: 'Racing',
-  'pit-lane': 'Stops',
+  'pit-lane': 'Pits',
   'safety-car': 'Safety car',
   'virtual-safety-car': 'VSC',
   'red-flag': 'Red flag',
@@ -44,8 +44,9 @@ function phaseName(
   { phase, inPits }: Row,
   nameOf: (driver: string) => string,
 ): Pick<Phase, 'name' | 'shortName'> {
-  if (inPits?.is === 'driver') return { name: `${nameOf(inPits.driver)} stops`, shortName: 'Stop' }
-  if (inPits) return { name: 'Both stop', shortName: 'Stops' }
+  if (inPits?.is === 'driver')
+    return { name: `${nameOf(inPits.driver)} in the pits`, shortName: 'Pits' }
+  if (inPits) return { name: 'Both in the pits', shortName: 'Pits' }
   const name = phase?.is === 'name' ? (NAMES[phase.name] ?? phase.name) : ''
   return { name, shortName: SHORT_NAMES[name] ?? name }
 }

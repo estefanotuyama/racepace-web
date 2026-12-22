@@ -16,7 +16,6 @@ const PULSE_MS = 500
 /** What was said and found so far, about one session. */
 type Memory = {
   about: string
-  turns: number
   history: ModelMessage[]
   evidence: [string, Evidence][]
 }
@@ -70,13 +69,15 @@ export class Conversation extends DurableObject<Env> {
     signal: AbortSignal,
     send: (event: EngineerEvent) => Promise<void>,
   ): Promise<void> {
+    const asked = (await this.storage.get<number>('asked')) ?? 0
+    if (asked >= MAX_QUESTIONS) return send({ type: 'ended', because: 'too-many-questions' })
+    // Counted before the answer, so leaving early does not make a question free.
+    await this.storage.put('asked', asked + 1)
+    await this.storage.setAlarm(Date.now() + DAY_MS)
     const memory = await this.recall(view)
-    if (memory.turns >= MAX_QUESTIONS) {
-      return send({ type: 'ended', because: 'too-many-questions' })
-    }
     const data = await loadData(view, this.settings)
     if (!data) throw new Error(`There are no files for ${memory.about}`)
-    nameTrace('question', { turn: memory.turns + 1, about: memory.about })
+    nameTrace('question', { turn: asked + 1, about: memory.about })
     const reply = await traceAnswer(() =>
       askEngineer({
         model: this.model(),
@@ -93,18 +94,16 @@ export class Conversation extends DurableObject<Env> {
     await send({ type: 'answer', answer: reply.answer })
     await this.storage.put<Memory>('memory', {
       about: memory.about,
-      turns: memory.turns + 1,
       history: reply.history,
       evidence: [...reply.desk.evidence],
     })
-    await this.storage.setAlarm(Date.now() + DAY_MS)
   }
 
   /** A question about another session starts afresh, because e1 there is something else here. */
   private async recall(view: View): Promise<Memory> {
     const about = view.page === 'season' ? `${view.year}` : placeOf(view)
     const memory = await this.storage.get<Memory>('memory')
-    return memory?.about === about ? memory : { about, turns: 0, history: [], evidence: [] }
+    return memory?.about === about ? memory : { about, history: [], evidence: [] }
   }
 
   private model() {

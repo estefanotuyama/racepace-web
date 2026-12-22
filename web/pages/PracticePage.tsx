@@ -1,4 +1,4 @@
-import { type SteadyRun, steadyRuns } from '@racepace/core/analysis'
+import { behindFirst, type SteadyRun, steadyRuns } from '@racepace/core/analysis'
 import type { PracticeSession, Season, Weekend } from '@racepace/core/session'
 import { useCallback, useMemo, useState } from 'react'
 import { EngineerPanel, practiceOpening } from '../engineer'
@@ -12,7 +12,7 @@ import { useScreen } from './useScreen'
 type Props = { season: Season; weekend: Weekend; session: PracticeSession }
 
 export function PracticePage({ season, weekend, session }: Props) {
-  const nameOf = useMemo(() => namesOf(session), [session])
+  const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => practiceOpening(session, nameOf), [session, nameOf])
   const found = useMemo(() => steadyRuns(session, null), [session])
@@ -140,7 +140,6 @@ export function PracticePage({ season, weekend, session }: Props) {
 function BestLaps(props: { session: PracticeSession; colourOf: (driver: string) => string }) {
   const { session, colourOf } = props
   const best = session.result.filter((row) => row.bestMs !== null).slice(0, 10)
-  const fastestMs = best[0]?.bestMs ?? 0
   return (
     <section className="timeline" aria-label="Best single laps">
       <b>Best single laps</b>
@@ -150,8 +149,8 @@ function BestLaps(props: { session: PracticeSession; colourOf: (driver: string) 
             <span className="quiet">{i + 1}</span> <b>{driver}</b>
             <span>
               {i === 0
-                ? lapTimeText(fastestMs)
-                : `+${(((bestMs ?? 0) - fastestMs) / 1000).toFixed(3)}`}
+                ? lapTimeText(bestMs ?? 0)
+                : `+${((behindFirst(session, driver) ?? 0) / 1000).toFixed(3)}`}
             </span>
           </li>
         ))}

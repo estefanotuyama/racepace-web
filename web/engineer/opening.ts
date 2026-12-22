@@ -1,4 +1,10 @@
-import { getFacts, ledToTheEndFrom, longRuns, seasonStory } from '@racepace/core/analysis'
+import {
+  behindFirst,
+  getFacts,
+  ledToTheEndFrom,
+  longRuns,
+  seasonStory,
+} from '@racepace/core/analysis'
 import type {
   PracticeSession,
   QualifyingSession,
@@ -26,7 +32,7 @@ export function openingOf(
   const lap = ledToTheEndFrom(session)
   const punished = session.result.find((row) => row.position <= 10 && row.penaltyMs)
   return {
-    lap: lap === 1 ? session.lapsPlanned : lap,
+    lap: lap === null || lap === 1 ? session.lapsPlanned : lap,
     title:
       more === less + 1
         ? `${winner} stopped once more than ${runnerUp} and still won${by}`
@@ -34,9 +40,11 @@ export function openingOf(
           ? `${winner} stopped once less than ${runnerUp} and won${by}`
           : `${winner} beat ${runnerUp}${by}`,
     text:
-      lap === 1
-        ? `${winner} led every lap.`
-        : `${winner} took the lead for good on lap ${lap}, the moment on screen now.`,
+      lap === null
+        ? 'Press play, or drag along the chart to any moment.'
+        : lap === 1
+          ? `${winner} led every lap.`
+          : `${winner} took the lead for good on lap ${lap}.`,
     questions: [
       `Where did ${winner} win it?`,
       `Was ${winner} just faster than ${runnerUp}?`,
@@ -81,10 +89,11 @@ export function qualifyingOpening(
 ): Opening {
   const [first, second] = session.result
   if (!first || !second) throw new Error('Qualifying needs two drivers')
-  const [pole, next] = [first, second].map((row) => row.segmentsMs[2])
+  const pole = first.segmentsMs[2]
+  const margin = behindFirst(session, second.driver)
   const [winner, runnerUp] = [nameOf(first.driver), nameOf(second.driver)]
   return {
-    title: `${winner} took pole${pole != null && next != null ? ` by ${((next - pole) / 1000).toFixed(3)} s` : ''}`,
+    title: `${winner} took pole${margin === null ? '' : ` by ${(margin / 1000).toFixed(3)} s`}`,
     text: `${pole != null ? `The lap was ${lapTimeText(pole)}. ` : ''}${runnerUp} starts second.`,
     questions: [
       `Where did ${winner} find the time?`,

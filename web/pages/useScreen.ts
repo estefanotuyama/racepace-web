@@ -8,6 +8,8 @@ type Options<V extends View> = {
   /** The view the address asked for, or the one the page opens with. */
   first: () => V
   addressOf: (view: V) => string
+  /** What changes without a command, such as the lap the replay has reached. */
+  moving?: Partial<V>
   /** What else a command does, such as moving the replay. */
   onCommand?: (command: Command) => void
   /** The same for a whole view that is shown at once. */
@@ -15,7 +17,13 @@ type Options<V extends View> = {
 }
 
 /** What every page has: a view that buttons and the engineer change, mirrored in the address. */
-export function useScreen<V extends View>({ first, addressOf, onCommand, onShown }: Options<V>) {
+export function useScreen<V extends View>({
+  first,
+  addressOf,
+  moving,
+  onCommand,
+  onShown,
+}: Options<V>) {
   const [store] = useState(() => createViewStore(first()))
   const [part, setPart] = useState<Part>('picture')
   const view = useView(store)
@@ -23,10 +31,14 @@ export function useScreen<V extends View>({ first, addressOf, onCommand, onShown
   // The engineer moves the screen only until the visitor touches it.
   const mayMove = useRef(false)
 
-  // The address always describes what is on screen, so reload, back and share just work.
+  // The address always describes what is on screen, so reload, back and share just work. It waits
+  // for the screen to rest, because browsers limit how often it may change.
+  const shown: V = { ...view, ...moving }
+  const address = addressOf(shown)
   useEffect(() => {
-    window.history.replaceState(null, '', addressOf(view))
-  }, [view, addressOf])
+    const timer = setTimeout(() => window.history.replaceState(null, '', address), 300)
+    return () => clearTimeout(timer)
+  }, [address])
 
   const send = useCallback(
     (command: Command) => {
@@ -38,6 +50,8 @@ export function useScreen<V extends View>({ first, addressOf, onCommand, onShown
   )
   const show = (next: View) => {
     if (next.page !== view.page) return
+    // Your own view is kept the way it was on screen.
+    if (!store.yours()) store.send({ do: 'restore', view: shown })
     store.showEngineers(next as V)
     onShown?.(next as V)
   }
@@ -53,7 +67,7 @@ export function useScreen<V extends View>({ first, addressOf, onCommand, onShown
         }
       : null,
     engineer: {
-      readView: store.get,
+      readView: () => shown,
       onAsk: () => {
         mayMove.current = true
       },

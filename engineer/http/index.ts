@@ -21,7 +21,8 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const question = questionSchema.safeParse(await readJson(request))
   if (!question.success) return Response.json({ error: 'invalid_question' }, { status: 400 })
 
-  const id = conversationId(request, env) ?? env.CONVERSATIONS.newUniqueId()
+  const known = question.data.startsOver ? null : conversationId(request, env)
+  const id = known ?? env.CONVERSATIONS.newUniqueId()
   const conversation = env.CONVERSATIONS.get(id)
   const answer = await conversation.fetch('https://conversation/questions', {
     method: 'POST',

@@ -25,7 +25,7 @@ const PLACES = 300
 const SPEEDS = [1, 0.5]
 
 export function QualifyingPage({ season, weekend, session, replay }: Props) {
-  const nameOf = useMemo(() => namesOf(session), [session])
+  const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => qualifyingOpening(session, nameOf), [session, nameOf])
   const start = useMemo(() => comparisonOf(session), [session])

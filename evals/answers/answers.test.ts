@@ -6,11 +6,15 @@ import {
   findMoments,
   gapByLap,
   getFacts,
+  lapsBehindWinner,
+  ledToTheEndFrom,
   longRuns,
   orderAfterLap,
   type Row,
   seasonStory,
+  standingsAfter,
   typicalPace,
+  tyreSets,
   withoutPenalty,
 } from '@racepace/core/analysis'
 import type { Rule } from '@racepace/core/rules'
@@ -22,7 +26,14 @@ import { replayFixture, seasonFixture, sessionFixture, unzip } from '../fixtures
  * Every answer was worked out twice: by `core`, and by `answers.py`, written by someone who saw
  * only docs/CALCULATIONS.md. Here the two must agree.
  */
-type Case = { fixture: string; call: string; args: Args; answer: unknown }
+type Case = {
+  fixture: string
+  call: string
+  args: Args
+  answer: unknown
+  /** Laps that are altered first, for gaps in the data that none of our sessions has. */
+  changed?: { driver: string; lap: number; field: string; value: unknown }[]
+}
 /** Each call has only some of these. */
 type Args = {
   a: string
@@ -35,6 +46,7 @@ type Args = {
   first: DriverLap
   second: DriverLap
   kind: 'drivers' | 'teams'
+  round: number
   names: [string, string]
 }
 const cases = unzip(new URL('./answers.json.gz', import.meta.url)) as Case[]
@@ -87,14 +99,45 @@ function ask({ fixture, call, args }: Omit<Case, 'answer'>): Evidence {
 }
 
 /** What the chart and the lists draw. It is plain rows, not evidence. */
-const DRAWN = ['gapByLap', 'orderAfterLap', 'typicalPace']
+const DRAWN = [
+  'gapByLap',
+  'orderAfterLap',
+  'typicalPace',
+  'ledToTheEndFrom',
+  'tyreSets',
+  'lapsBehindWinner',
+  'standingsAfter',
+]
 
-function drawn({ fixture, call, args }: Case): unknown {
-  const session = sessionFixture(fixture)
-  if (session.kind !== 'race' && session.kind !== 'sprint') throw new Error('Only for races')
-  if (call === 'gapByLap') return gapByLap(session, args.a, args.b)
-  if (call === 'orderAfterLap') return orderAfterLap(session, args.lap)
-  return typicalPace(session, args.laps, args.rules)
+function drawn({ fixture, call, args, changed = [] }: Case): unknown {
+  if (call === 'standingsAfter') return standingsAfter(seasonFixture('2026'), args.kind, args.round)
+  const original = sessionFixture(fixture)
+  if (original.kind !== 'race' && original.kind !== 'sprint') throw new Error('Only for races')
+  const session = {
+    ...original,
+    laps: original.laps.map((lap) => ({
+      ...lap,
+      ...Object.fromEntries(
+        changed
+          .filter((change) => change.driver === lap.driver && change.lap === lap.lap)
+          .map(({ field, value }) => [field, value]),
+      ),
+    })),
+  }
+  switch (call) {
+    case 'gapByLap':
+      return gapByLap(session, args.a, args.b)
+    case 'orderAfterLap':
+      return orderAfterLap(session, args.lap)
+    case 'ledToTheEndFrom':
+      return ledToTheEndFrom(session)
+    case 'tyreSets':
+      return tyreSets(session, args.driver)
+    case 'lapsBehindWinner':
+      return lapsBehindWinner(session, args.driver)
+    default:
+      return typicalPace(session, args.laps, args.rules)
+  }
 }
 
 /** Our evidence in the shape the Python script writes. */

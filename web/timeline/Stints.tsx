@@ -1,8 +1,7 @@
-import type { Lap, RaceSession } from '@racepace/core/session'
+import { tyreSets } from '@racepace/core/analysis'
+import type { RaceSession } from '@racepace/core/session'
 import { Tyre } from '../ui'
 import type { LapScale } from './scale'
-
-type Stint = { from: number; to: number; tyre: Lap['tyre'] }
 
 /** The tyres a driver was on, lap by lap, under the chart. */
 export function Stints(props: { session: RaceSession; driver: string; scale: LapScale }) {
@@ -10,7 +9,7 @@ export function Stints(props: { session: RaceSession; driver: string; scale: Lap
   return (
     <div className="stints">
       <span className="stints-driver">{driver}</span>
-      {stintsOf(session, driver).map(({ from, to, tyre }) => (
+      {tyreSets(session, driver).map(({ from, to, tyre }) => (
         <span
           key={from}
           className="stint"
@@ -22,17 +21,4 @@ export function Stints(props: { session: RaceSession; driver: string; scale: Lap
       ))}
     </div>
   )
-}
-
-function stintsOf(session: RaceSession, driver: string): Stint[] {
-  const stints = new Map<number, Stint>()
-  for (const lap of session.laps) {
-    if (lap.driver !== driver || lap.stint === null) continue
-    const open = stints.get(lap.stint)
-    if (open) {
-      open.to = Math.max(open.to, lap.lap)
-      open.tyre ??= lap.tyre
-    } else stints.set(lap.stint, { from: lap.lap, to: lap.lap, tyre: lap.tyre })
-  }
-  return [...stints.values()]
 }

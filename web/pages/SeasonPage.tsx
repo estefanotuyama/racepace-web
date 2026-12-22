@@ -1,12 +1,13 @@
+import { standingsAfter } from '@racepace/core/analysis'
 import type { Season, Session, Weekend } from '@racepace/core/session'
 import type { View } from '@racepace/core/view'
 import { Suspense, use, useCallback, useMemo, useState } from 'react'
 import { EngineerPanel, openingOf, seasonOpening } from '../engineer'
 import { loadReplay, loadSession } from '../files'
 import { WeekendLink } from '../picker'
-import { SeasonList, standingsOf } from '../standings'
+import { SeasonList } from '../standings'
 import { PointsChart } from '../timeline'
-import { namesOf, seasonColours, seasonNames, weekendName } from '../ui'
+import { namesOf, seasonColours, weekendName } from '../ui'
 import { seasonAddress, seasonViewIn } from '../view'
 import { Welcome, wasWelcomed } from '../welcome'
 import { BackToMine, Brand, CopyLink, Shell } from './Shell'
@@ -15,7 +16,7 @@ import { useScreen } from './useScreen'
 type SeasonView = Extract<View, { page: 'season' }>
 
 export function SeasonPage({ season }: { season: Season }) {
-  const nameOf = useMemo(() => seasonNames(season), [season])
+  const nameOf = useMemo(() => namesOf(season), [season])
   const colourOf = useMemo(() => seasonColours(season), [season])
   const opening = useMemo(() => seasonOpening(season, nameOf), [season, nameOf])
   const start = useMemo(() => startOf(season), [season])
@@ -30,7 +31,8 @@ export function SeasonPage({ season }: { season: Season }) {
     // The second of two teammates is dashed, because they share a colour.
     isDashed: names.slice(0, i).some((other) => colourOf(other) === colourOf(name)),
     points: season.weekends.map(
-      (_, at) => standingsOf(season, of, at).find((row) => row.name === name)?.points ?? 0,
+      ({ round }) =>
+        standingsAfter(season, of, round).find((row) => row.name === name)?.points ?? 0,
     ),
   }))
   const [isTouring, setIsTouring] = useState(() => !wasWelcomed())
@@ -120,7 +122,7 @@ function Featured(props: {
       )}
       <a className="featured" href={href}>
         <span className="quiet">Latest race, {weekendName(weekend.name)}</span>
-        <b>{openingOf(session, namesOf(session)).title}</b>
+        <b>{openingOf(session, namesOf(season, session)).title}</b>
         <span className="button button-ask">Open the race</span>
       </a>
     </>
@@ -131,14 +133,14 @@ const raceOf = (weekend: Weekend) => weekend.sessions.find((session) => session.
 
 /** The end of the season, with the best four on the chart. */
 function startOf(season: Season): SeasonView {
-  const last = season.weekends.length - 1
+  const last = season.weekends.at(-1)?.round ?? 1
   return {
     page: 'season',
     year: season.year,
-    round: season.weekends[last]?.round ?? 1,
+    round: last,
     standings: {
       of: 'drivers',
-      names: standingsOf(season, 'drivers', last)
+      names: standingsAfter(season, 'drivers', last)
         .slice(0, 4)
         .map((row) => row.name),
     },

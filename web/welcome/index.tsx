@@ -54,7 +54,7 @@ export function Welcome({ season, session, replay, href, onClose }: Props) {
           </Suspense>
         )}
         {at === 1 && <Gap {...race} />}
-        {at === 2 && <Theory session={session} />}
+        {at === 2 && <Theory {...race} />}
       </div>
       <div className="welcome-words">
         <h2 id="welcome-title">{step?.title}</h2>
@@ -100,7 +100,7 @@ function useFirstTwo({ season, session }: RaceProps) {
     if (!first || !second) throw new Error('A race needs two drivers')
     return {
       pair: [first.driver, second.driver] as const,
-      nameOf: namesOf(session),
+      nameOf: namesOf(season, session),
       colourOf: coloursOf(season, session),
     }
   }, [season, session])
@@ -118,15 +118,21 @@ function Cars({ season, session, replay }: RaceProps & { replay: Promise<Replay>
 
 function Gap({ season, session }: RaceProps) {
   const look = useFirstTwo({ season, session })
-  return <GapPicture session={session} {...look} atLap={ledToTheEndFrom(session)} />
+  return (
+    <GapPicture
+      session={session}
+      {...look}
+      atLap={ledToTheEndFrom(session) ?? session.lapsPlanned}
+    />
+  )
 }
 
 /** A theory about this race, with the figures that answer it. */
-function Theory({ session }: { session: RaceSession }) {
+function Theory({ season, session }: RaceProps) {
+  const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const [first, second] = session.result
   const said = useMemo((): ReactNode => {
     if (!first || !second) return null
-    const nameOf = namesOf(session)
     const pace = (rules: 'same-tyre'[]) =>
       comparePace(session, first.driver, second.driver, { laps: null, rules }).outcome.values
     const inWords = ({ by, faster }: ReturnType<typeof pace>) =>
@@ -134,12 +140,10 @@ function Theory({ session }: { session: RaceSession }) {
         ? `${nameOf(faster.driver)} was ${paceText(by.ms)} a lap faster`
         : 'there were too few laps to say'
     return `Over the whole race, ${inWords(pace([]))}. On the same tyre, ${inWords(pace(['same-tyre']))}.`
-  }, [session, first, second])
+  }, [session, nameOf, first, second])
   return (
     <div className="talk welcome-talk">
-      <p className="asked">
-        {first ? namesOf(session)(first.driver) : ''} only won because of the tyres
-      </p>
+      <p className="asked">{first ? nameOf(first.driver) : ''} only won because of the tyres</p>
       <div className="claim">
         <span className="claim-tag" data-tag="measured">
           Measured

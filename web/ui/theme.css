@@ -135,6 +135,12 @@ ul {
   width: 11px;
   height: 11px;
 }
+.swatch[data-shape="circle"] {
+  border-radius: 50%;
+}
+.swatch[data-shape="diamond"] {
+  transform: rotate(45deg) scale(0.88);
+}
 .choice {
   position: relative;
   cursor: pointer;

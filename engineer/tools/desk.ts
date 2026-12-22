@@ -1,6 +1,6 @@
 import type { Evidence, Row } from '@racepace/core/analysis'
 import { type EngineerEvent, rowNames, write } from '@racepace/core/protocol'
-import { applyCommand, type Command, type View } from '@racepace/core/view'
+import { applyCommand, type Command, commandSchema, type View } from '@racepace/core/view'
 
 /** After this many calculations an answer has to do with what it has. */
 export const MAX_CALCULATIONS = 8
@@ -47,6 +47,10 @@ export function openDesk(
     show(commands) {
       let next: View = view
       for (const command of commands) {
+        const checked = commandSchema.safeParse(command)
+        if (!checked.success) {
+          return `${checked.error.issues.map((issue) => issue.message).join('. ')}. Nothing changed.`
+        }
         const changed = applyCommand(next, command)
         if (!changed) return `${command.do} does not work on this page. Nothing changed.`
         next = changed
