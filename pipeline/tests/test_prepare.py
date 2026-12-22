@@ -17,6 +17,13 @@ SESSIONS = {
     "a qualifying with a driver disqualified": (2026, "miami/qualifying"),
     "a qualifying whose last laps ended in the pits": (2026, "bahrain/qualifying"),
     "a race with a time penalty replaced by a drive-through": (2026, "monaco/race"),
+    "a race whose disqualified have no official laps": (2025, "chinese/race"),
+    "a race with a penalty for a penalty": (2025, "sao-paulo/race"),
+    "a qualifying with two cars in one place": (2025, "emilia-romagna/qualifying"),
+    "a qualifying somebody took part in by mistake": (2025, "bahrain/qualifying"),
+    "a practice with the leader's time for who had none": (2025, "canadian/practice-2"),
+    "a practice whose clock misses the start": (2025, "spanish/practice-3"),
+    "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
 }
 
 

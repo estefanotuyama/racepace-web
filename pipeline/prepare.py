@@ -17,6 +17,7 @@ from .publish import file_name, published_files, write
 from .sources import (
     DOWNLOADS_AT_ONCE,
     Downloads,
+    OfficialQualifyingRow,
     OfficialRaceRow,
     OfficialRound,
     OfficialSource,
@@ -108,16 +109,26 @@ def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, lis
     traces = season.timing.traces(weekend.event, session, source.laps)
 
     where = {"year": season.year, "weekend": weekend.id, "session": session}
+
+    def pack(replay: dict | None) -> dict:
+        seen = {car["driver"] for car in replay["cars"]} if replay else set()
+        ids = team_ids(season.weekends)
+        return pack_session(source, official, ids, with_positions=seen, **where)
+
     replay = pack_replay(source, traces, **where) if traces else None
-    seen = {car["driver"] for car in replay["cars"]} if replay else set()
-    packed = pack_session(source, official, team_ids(season.weekends), with_positions=seen, **where)
+    without = "too few laps with sound car positions" if traces else None
+    packed = pack(replay)
+    unsound = [] if replay is None else [c for c in check_replay(replay, packed) if not c.passed]
+    if unsound:
+        replay, without = None, f"{unsound[0].name}: {unsound[0].problems[0]}"
+        packed = pack(None)
     checks = [check_format("session", packed), *check_session(packed)]
     if session in {"race", "sprint"}:
         checks.append(check_teams(packed, {row.number: row.team for row in official}))
     if replay is not None:
         checks += [check_format("replay", replay), *check_replay(replay, packed)]
-    elif traces:
-        checks.append(Check("goes without a replay", (), "too few laps with sound car positions"))
+    elif without:
+        checks.append(Check("goes without a replay", (), without))
     return packed, replay, checks
 
 
@@ -144,7 +155,24 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
     if session == "sprint":
         return weekend.sprint
     if session == "qualifying":
-        return season.official.qualifying(weekend.round) or season.openf1.qualifying(key)
+        rows = season.official.qualifying(weekend.round)
+        return _with_excluded(rows, season, key) if rows else season.openf1.qualifying(key)
     if session == "sprint-qualifying":
         return season.openf1.qualifying(key)
     return season.openf1.practice(key)
+
+
+def _with_excluded(
+    rows: tuple[OfficialQualifyingRow, ...], season: Season, key: int
+) -> tuple[OfficialQualifyingRow, ...]:
+    """A row without any time is a disqualification or a hole in the record. After a
+    disqualification the other source gives no place, and a hole it does not share."""
+    if all(any(row.segments_ms) for row in rows):
+        return rows
+    placed = {row.number for row in season.openf1.qualifying(key)}
+    return tuple(
+        replace(
+            row, excluded=bool(placed) and row.number not in placed and not any(row.segments_ms)
+        )
+        for row in rows
+    )

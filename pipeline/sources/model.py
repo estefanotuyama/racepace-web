@@ -86,7 +86,8 @@ class OfficialRaceRow:
     position: int
     outcome: Outcome
     classified: bool
-    laps: int
+    laps: int | None
+    """None when the record has no count, as for the three disqualified in China 2025."""
     grid: int | None
     points: float
     time_ms: int | None
@@ -97,6 +98,8 @@ class OfficialQualifyingRow:
     number: int
     position: int
     segments_ms: tuple[int | None, int | None, int | None]
+    excluded: bool = False
+    """Whether they lost all their times, as after a disqualification."""
 
 
 @dataclass(frozen=True)

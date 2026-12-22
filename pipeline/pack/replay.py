@@ -16,6 +16,8 @@ SEARCH_SHARE = 0.12
 CLOSED_M = 20
 """How far the lap that draws the track may end from where it began. In 108 of 113 sessions of 2026
 the fastest lap is within 15 m, and in the others 24 m or more."""
+SHORTEST_LAP_M = 3000
+"""Monaco, the shortest, is 3,337 m. The source leaves some cars standing for a whole lap."""
 NEAR_LINE_M = 60
 """How far a car may be from the finish line when a lap begins or ends: 0.7 s at full speed."""
 LAPS_COVERED = 0.85
@@ -80,6 +82,8 @@ def pack_replay(
 ) -> dict | None:
     """None when the source places the cars wrongly, or not at all, for too much of the session."""
     line = track_line(source.laps, traces)
+    if line is None:
+        return None
     start_s = source.started_ms / 1000
     lap_of = {(lap.driver, lap.lap): lap for lap in source.laps}
     sound = [
@@ -105,13 +109,15 @@ def pack_replay(
     }
 
 
-def track_line(laps: tuple[SourceLap, ...], traces: list[LapTrace]) -> TrackLine:
-    """The path of the fastest full lap that closes. The source puts every car on the same line."""
+def track_line(laps: tuple[SourceLap, ...], traces: list[LapTrace]) -> TrackLine | None:
+    """The path of the fastest full lap that closes. The source puts every car on the same line.
+    None when it has no such lap, as in the first practice in Mexico City 2025."""
     trace_of = {
         (trace.driver, trace.lap): trace
         for trace in traces
         if 0 < trace.clock_s.size == _with_position(trace).clock_s.size
         and np.hypot(trace.x_m[-1] - trace.x_m[0], trace.y_m[-1] - trace.y_m[0]) <= CLOSED_M
+        and np.hypot(np.diff(trace.x_m), np.diff(trace.y_m)).sum() >= SHORTEST_LAP_M
     }
     timed = [
         lap
@@ -121,6 +127,8 @@ def track_line(laps: tuple[SourceLap, ...], traces: list[LapTrace]) -> TrackLine
         and lap.pit_out_ms is None
         and (lap.driver, lap.lap) in trace_of
     ]
+    if not timed:
+        return None
     fastest = min(timed, key=lambda lap: lap.time_ms)
     trace = trace_of[fastest.driver, fastest.lap]
     path = np.stack([trace.x_m, trace.y_m, trace.z_m], axis=1)

@@ -1,6 +1,7 @@
 """Builds the session file from what the sources say."""
 
 import re
+from dataclasses import replace
 
 from ..sources import (
     OfficialPracticeRow,
@@ -41,8 +42,12 @@ def pack_session(
     timeline = intervals(source)
 
     extra: dict = {}
+    taken: set[tuple[str, int]] = set()
     if kind in {"race", "sprint"}:
-        rows = {driver_of[row.number]: row for row in official}
+        rows = {
+            driver_of[row.number]: _with_laps(row, driver_of[row.number], source)
+            for row in official
+        }
         clock = race_clock(source.laps, rows)
         spans = clock.spans
         result = _race_result(rows, clock)
@@ -53,6 +58,8 @@ def pack_session(
     else:
         spans = feed_spans(source.laps)
         result = [_timed_result(driver_of[row.number], row) for row in official]
+        if kind != "practice":
+            taken = _times_taken_away(source, {driver_of[row.number]: row for row in official})
 
     no_times = any(notice.at_ms is None for notice in source.notices)
     return {
@@ -73,7 +80,7 @@ def pack_session(
             for entry in source.entries
         ],
         "laps": [
-            _lap(lap, spans[lap.driver, lap.lap], timeline)
+            _lap(lap, spans[lap.driver, lap.lap], timeline, (lap.driver, lap.lap) in taken)
             for lap in source.laps
             if (lap.driver, lap.lap) in spans
         ],
@@ -85,7 +92,7 @@ def pack_session(
     }
 
 
-def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict]) -> dict:
+def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict], is_taken: bool) -> dict:
     return {
         "driver": lap.driver,
         "lap": lap.lap,
@@ -100,7 +107,7 @@ def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict]) -> dict:
         "pitInMs": lap.pit_in_ms,
         "pitOutMs": lap.pit_out_ms,
         "track": states_during(timeline, span.start_ms, span.end_ms),
-        "deleted": lap.deleted,
+        "deleted": True if is_taken else lap.deleted,
         "segment": lap.segment,
     }
 
@@ -118,6 +125,41 @@ def _notice(notice: SourceNotice, driver_of: dict[int, str]) -> dict:
     }
 
 
+def _times_taken_away(
+    source: SourceSession, official: dict[str, OfficialQualifyingRow]
+) -> set[tuple[str, int]]:
+    """Qualifying laps that lost their time after the timing screens had shown it.
+
+    The driver was disqualified. Or the official best is a slower lap of theirs, as for Bearman in
+    Imola 2025. Or they took part in a part they should not have reached, as Hulkenberg in Bahrain
+    2025: they have no time in it, and their place is behind everybody who has.
+    """
+    taken = set()
+    for segment in (1, 2, 3):
+        timed = {d: row for d, row in official.items() if row.segments_ms[segment - 1] is not None}
+        last = max((row.position for row in timed.values()), default=0)
+        for driver, row in official.items():
+            laps = {
+                lap.lap: lap.time_ms
+                for lap in source.laps
+                if lap.driver == driver and lap.segment == segment and _is_flying(lap)
+            }
+            best = row.segments_ms[segment - 1]
+            if best is None:
+                went_too_far = any(row.segments_ms) and row.position > last
+                gone = laps if row.excluded or went_too_far else ()
+            else:
+                gone = [n for n, ms in laps.items() if ms < best] if best in laps.values() else ()
+            taken |= {(driver, number) for number in gone}
+    return taken
+
+
+def _is_flying(lap: SourceLap) -> bool:
+    """A lap that began or ended in the pits never counted, so nobody took its time away."""
+    ended_in_pits = None not in (lap.pit_in_ms, lap.end_ms) and lap.pit_in_ms < lap.end_ms
+    return lap.time_ms is not None and lap.pit_out_ms is None and not ended_in_pits
+
+
 def _timed_result(driver: str, row: OfficialQualifyingRow | OfficialPracticeRow) -> dict:
     best = (
         {"segmentsMs": list(row.segments_ms)}
@@ -125,6 +167,18 @@ def _timed_result(driver: str, row: OfficialQualifyingRow | OfficialPracticeRow)
         else {"bestMs": row.best_ms}
     )
     return {"driver": driver, "position": row.position, **best}
+
+
+def _with_laps(row: OfficialRaceRow, driver: str, source: SourceSession) -> OfficialRaceRow:
+    """Where the record has no number of laps, the ones the timing source saw completed."""
+    if row.laps is not None:
+        return row
+    done = [
+        lap.lap
+        for lap in source.laps
+        if lap.driver == driver and lap.end_ms is not None and not lap.end_invented
+    ]
+    return replace(row, laps=max(done, default=0))
 
 
 def _race_result(official: dict[str, OfficialRaceRow], clock: RaceClock) -> list[dict]:
