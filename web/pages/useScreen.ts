@@ -1,8 +1,7 @@
 import type { Command, View } from '@racepace/core/view'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createViewStore, useView, useYours } from '../view'
-
-export type Part = 'picture' | 'list' | 'engineer'
+import { useFrame } from './frame'
 
 type Options<V extends View> = {
   /** The view the address asked for, or the one the page opens with. */
@@ -25,7 +24,7 @@ export function useScreen<V extends View>({
   onShown,
 }: Options<V>) {
   const [store] = useState(() => createViewStore(first()))
-  const [part, setPart] = useState<Part>('picture')
+  const { setPart } = useFrame()
   const view = useView(store)
   const yours = useYours(store)
   // The engineer moves the screen only until the visitor touches it.
@@ -40,8 +39,14 @@ export function useScreen<V extends View>({
     onScreen.current = shown
   })
   const address = addressOf(shown)
+  // While the next page is on its way, the address is already the next one's.
+  const path = useRef(window.location.pathname)
   useEffect(() => {
-    const timer = setTimeout(() => window.history.replaceState(null, '', address), 300)
+    const timer = setTimeout(() => {
+      if (window.location.pathname !== path.current) return
+      window.history.replaceState(null, '', address)
+      path.current = window.location.pathname
+    }, 300)
     return () => clearTimeout(timer)
   }, [address])
 
@@ -62,8 +67,6 @@ export function useScreen<V extends View>({
   }
   return {
     view,
-    part,
-    setPart,
     send,
     goBack: yours
       ? () => {

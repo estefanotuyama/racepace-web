@@ -3,16 +3,18 @@ import type { RaceSession } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
 import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { type Clock, useClock } from '../playback'
-import { gapText, useWidth } from '../ui'
+import { gapText, useSize } from '../ui'
 import type { RaceView } from '../view'
 import { Controls } from './Controls'
 import { GapChart, lapsDone, leadersEnds } from './GapChart'
+import { LapReading } from './LapReading'
 import { OnePhase } from './OnePhase'
 import { PaceChart } from './PaceChart'
 import { PaceVerdict } from './PaceVerdict'
 import { Phases, phasesIn } from './Phases'
 import { Stints } from './Stints'
-import { lapScale } from './scale'
+import { lapScale, SMALL_PX } from './scale'
+import { usePointed } from './usePointed'
 import './timeline.css'
 
 export { GapPicture } from './GapPicture'
@@ -35,9 +37,8 @@ type Props = {
 /** The chart is the timeline: press it, drag it or use the arrow keys to move through the race. */
 export function Timeline(props: Props) {
   const { session, view, clock, colourOf, nameOf, send, children } = props
-  const [box, width] = useWidth<HTMLDivElement>()
-  const isSmall = width > 0 && width < 700
-  const height = isSmall ? 150 : view.chart === 'gap' ? 172 : 200
+  const [box, { width, height }] = useSize<HTMLDivElement>()
+  const isSmall = width > 0 && width < SMALL_PX
   const { pair, laps, rules, others } = view
   const [first, second] = pair
   const scale = lapScale(width, session.lapsPlanned, isSmall)
@@ -50,14 +51,20 @@ export function Timeline(props: Props) {
     [session, first, second, nameOf],
   )
   const lap = useClock(clock, (c) => lapAt(session, c.now()))
+  const isGap = view.chart === 'gap'
+  // The gap is known where a lap ends, and a lap time belongs to the whole lap.
+  const pointed = usePointed((x) => {
+    const laps = scale.lapsAt(x)
+    return isGap ? Math.round(laps) : Math.max(1, Math.ceil(laps))
+  }, lap)
   const chart = { session, pair, others, laps, scale, height, isSmall, colourOf, nameOf }
 
   return (
     <section className="timeline" aria-label="Timeline">
       <Controls {...{ session, view, clock, colourOf, nameOf, send }}>
-        {children || (view.chart === 'gap' && <Lead {...{ session, pair, clock, nameOf }} />)}
+        {children || (isGap && <Lead {...{ session, pair, clock, nameOf }} />)}
       </Controls>
-      <div className="chart" ref={box}>
+      <div className="chart" ref={box} {...pointed.handlers}>
         {width > 0 && (
           <>
             <svg
@@ -65,16 +72,12 @@ export function Timeline(props: Props) {
               height={height}
               role="img"
               aria-label={
-                view.chart === 'gap'
+                isGap
                   ? `Gap between ${nameOf(first)} and ${nameOf(second)}, lap by lap`
                   : `Lap times of ${nameOf(first)} and ${nameOf(second)}`
               }
             >
-              {view.chart === 'gap' ? (
-                <GapChart {...chart} />
-              ) : (
-                <PaceChart {...chart} counted={pace.lapsUsed} />
-              )}
+              {isGap ? <GapChart {...chart} /> : <PaceChart {...chart} counted={pace.lapsUsed} />}
               <LapNumbers laps={session.lapsPlanned} {...{ scale, height, isSmall }} />
             </svg>
             <Playhead {...{ session, clock, scale, height }} />
@@ -92,10 +95,19 @@ export function Timeline(props: Props) {
                 send({ do: 'go-to-lap', lap: Number(event.target.value) })
               }}
             />
+            {pointed.step !== null && (
+              <LapReading
+                {...{ session, pair, others, width, colourOf, nameOf }}
+                lap={pointed.step}
+                pace={isGap ? null : pace}
+                x={scale.x(isGap ? pointed.step : pointed.step - 0.5)}
+                height={height - 24}
+              />
+            )}
           </>
         )}
       </div>
-      {view.chart === 'gap' && width > 0 && !isSmall && (
+      {isGap && width > 0 && !isSmall && (
         <>
           <Phases
             {...{ phases, laps, scale, colourOf, nameOf }}
@@ -108,10 +120,8 @@ export function Timeline(props: Props) {
           </div>
         </>
       )}
-      {view.chart === 'gap' && isSmall && (
-        <OnePhase {...{ phases, laps, lap, colourOf, nameOf, send }} />
-      )}
-      {view.chart === 'pace' && <PaceVerdict {...{ pace, view, nameOf, send }} />}
+      {isGap && isSmall && <OnePhase {...{ phases, laps, lap, colourOf, nameOf, send }} />}
+      {!isGap && <PaceVerdict {...{ pace, view, nameOf, send }} />}
     </section>
   )
 }

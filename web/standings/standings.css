@@ -1,4 +1,22 @@
-/* Lists */
+/* Lists. The rows share the height there is, and scroll once they would be too close to read. */
+.standings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+.standings > ol {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(min-content, 25px);
+  align-content: start;
+  min-height: 0;
+}
+.standings > ol > li {
+  display: flex;
+  flex-direction: column;
+}
 .tabs {
   display: flex;
   gap: 2px;
@@ -30,13 +48,18 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  min-height: 23px;
+  flex: 1;
+  min-height: 20px;
   border: 0;
   padding: 0 12px;
   background: none;
   text-align: left;
 }
-.row[aria-pressed="true"] {
+button.row:not(:disabled):hover {
+  background: var(--surface);
+}
+.row[aria-pressed="true"],
+button.row[aria-pressed="true"]:hover {
   background: var(--raised);
 }
 .row[aria-pressed="true"] .row-code {
@@ -66,6 +89,7 @@
   font-weight: 550;
 }
 .row-note {
+  white-space: nowrap;
   color: var(--quiet-ink);
   font-size: 12px;
 }
@@ -77,9 +101,9 @@
   white-space: nowrap;
 }
 .list-cut {
-  margin-top: 4px;
+  margin-top: 3px;
   border-top: 1px solid var(--line);
-  padding-top: 7px;
+  padding: 4px 12px 2px;
 }
 .row:disabled {
   cursor: default;
@@ -93,7 +117,10 @@
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
   .standings {
-    border: 0;
+    overflow-y: visible;
+  }
+  .standings > ol {
+    grid-auto-rows: auto;
   }
   .tabs button {
     flex: 1;

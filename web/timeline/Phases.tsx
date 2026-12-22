@@ -79,8 +79,18 @@ export function Phases(props: {
             style={{ left: x, width, borderTopColor: gainedBy ? colourOf(gainedBy) : undefined }}
             onClick={() => onChoose(isChosen ? null : [from, to])}
           >
-            <b>{width > 90 && gainedBy ? `${gainedBy} ${gapText(gainedMs)}` : short(gainedMs)}</b>
-            <span className="phase-name">{width > 90 ? name : shortName}</span>
+            {width > 90 ? (
+              <>
+                <b>{gainedBy ? `${gainedBy} ${gapText(gainedMs)}` : short(gainedMs)}</b>
+                <span className="phase-name">{name}</span>
+              </>
+            ) : (
+              // What does not fit is left to the title, because half a word helps nobody.
+              <>
+                {width > 26 && <b>{short(gainedMs)}</b>}
+                {width > 38 && <span className="phase-name">{shortName}</span>}
+              </>
+            )}
           </button>
         )
       })}

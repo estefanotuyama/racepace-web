@@ -1,7 +1,8 @@
-/* The timeline */
+/* The timeline. Its charts grow with the window, and the picture above gets what is left. */
 .timeline {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 6px;
   padding: 12px 20px 16px;
   border-top: 1px solid var(--line);
@@ -11,6 +12,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 34px;
 }
 .controls-status {
   display: flex;
@@ -42,9 +44,27 @@
 }
 .chart {
   position: relative;
+  height: clamp(116px, 19dvh, 260px);
 }
-.chart svg {
-  display: block;
+.chart-points {
+  height: clamp(150px, 25dvh, 340px);
+}
+.chart-speed {
+  height: clamp(150px, 22dvh, 300px);
+}
+.gap-picture {
+  height: 230px;
+}
+main:has(.stage-empty) .timeline {
+  border-top: 0;
+}
+main:has(.stage-empty) .chart {
+  flex: 1;
+  height: auto;
+  min-height: 116px;
+}
+.chart > svg {
+  position: absolute;
   overflow: visible;
 }
 .scrubber {
@@ -125,6 +145,52 @@
   line-height: 19px;
   text-align: center;
   white-space: nowrap;
+}
+/* The exact values under the pointer */
+.guide {
+  position: absolute;
+  width: 0;
+  border-left: 1px dashed var(--ink);
+  pointer-events: none;
+}
+.reading {
+  position: absolute;
+  top: 18px;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--ink);
+  border-radius: var(--corner);
+  padding: 7px 10px 8px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.reading li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.reading-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding-left: 14px;
+}
+.reading [data-best="true"] {
+  font-weight: 700;
+}
+.corner-row {
+  text-anchor: end;
+}
+.corner-gain text {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+  text-anchor: middle;
 }
 .phases {
   position: relative;
@@ -217,7 +283,13 @@
   font-size: 12px;
 }
 .runs-chart {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
   margin: 8px 14px 10px;
+}
+.runs-chart svg {
+  position: absolute;
 }
 .runs-chart path {
   fill: none;
@@ -226,13 +298,6 @@
 }
 .run-chosen path {
   stroke-width: 3px;
-}
-.legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding-right: 10px;
-  font-weight: 550;
 }
 .points-line {
   fill: none;
@@ -260,8 +325,15 @@
 
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
+  .chart,
+  .chart-points,
+  .chart-speed {
+    flex: 1 0 auto;
+    height: 150px;
+    max-height: 300px;
+  }
   .timeline {
-    flex: 1;
+    flex: 1 0 auto;
     border: 0;
     padding: 0 14px 6px;
   }
@@ -314,6 +386,8 @@
     padding: 0;
   }
   .runs-chart {
+    flex: none;
+    height: 300px;
     margin: 4px 8px;
   }
   .best-laps {

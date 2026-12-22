@@ -1,17 +1,20 @@
 import type { SteadyRun } from '@racepace/core/analysis'
-import { lapTimeText, useWidth } from '../ui'
-import { roundStep } from './scale'
+import { lapTimeText, Tyre, useSize } from '../ui'
+import { Reading } from './Reading'
+import { roundStep, SMALL_PX } from './scale'
+import { usePointed } from './usePointed'
 
 export type Run = SteadyRun & { colour: string; isDashed: boolean; isChosen: boolean }
+
+type Props = { runs: readonly Run[]; nameOf: (driver: string) => string }
 
 const [TOP, BOTTOM] = [14, 30]
 
 /** Every long run from its first lap, so tyres of the same age stand above each other. */
-export function RunsChart({ runs }: { runs: readonly Run[] }) {
-  const [box, width] = useWidth<HTMLDivElement>()
-  const isSmall = width > 0 && width < 500
-  const height = isSmall ? 260 : 600
-  const [left, right] = isSmall ? [40, 40] : [56, 60]
+export function RunsChart({ runs, nameOf }: Props) {
+  const [box, { width, height }] = useSize<HTMLDivElement>()
+  const isSmall = width > 0 && width < SMALL_PX
+  const [left, right] = isSmall ? [48, 40] : [56, 60]
   const longest = Math.max(1, ...runs.map((run) => lapInRun(run, run.laps.at(-1))))
   const times = runs.flatMap((run) => run.laps.map((lap) => lap.ms))
   const [low, high] = [Math.min(...times) - 200, Math.max(...times) + 200]
@@ -23,8 +26,12 @@ export function RunsChart({ runs }: { runs: readonly Run[] }) {
   for (let ms = Math.ceil(low / step) * step; ms <= high; ms += step) ticks.push(ms)
   // The chosen runs are drawn last, over the others.
   const inOrder = [...runs].sort((a, b) => Number(a.isChosen) - Number(b.isChosen))
+  const pointed = usePointed((at) => {
+    const lap = Math.ceil(((at - left) / (width - left - right)) * longest)
+    return lap >= 1 && lap <= longest ? lap : null
+  }, 1)
   return (
-    <div className="runs-chart" ref={box}>
+    <div className="runs-chart" ref={box} {...pointed.handlers}>
       {width > 0 && runs.length > 0 && (
         <svg
           width={width}
@@ -88,6 +95,28 @@ export function RunsChart({ runs }: { runs: readonly Run[] }) {
             Lap
           </text>
         </svg>
+      )}
+      {pointed.step !== null && (
+        <Reading
+          title={`Lap ${pointed.step} of the run`}
+          x={x(pointed.step)}
+          {...{ width }}
+          height={bottom}
+          lines={runs.flatMap((run) => {
+            const lap = run.laps.find((one) => lapInRun(run, one) === pointed.step)
+            if (!run.isChosen || !lap) return []
+            return {
+              key: `${run.driver}${lap.lap}`,
+              colour: run.colour,
+              name: nameOf(run.driver),
+              value: (
+                <>
+                  {lapTimeText(lap.ms)} <Tyre tyre={run.tyre} />
+                </>
+              ),
+            }
+          })}
+        />
       )}
     </div>
   )

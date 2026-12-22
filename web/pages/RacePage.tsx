@@ -1,26 +1,24 @@
 import { endOfLapMs, lapAt } from '@racepace/core/analysis'
-import type { RaceSession, Replay, Season, Weekend } from '@racepace/core/session'
+import type { RaceSession, Replay, Season } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
 import { Suspense, use, useCallback, useMemo, useState } from 'react'
 import { EngineerPanel, openingOf } from '../engineer'
-import { TrackMap } from '../map'
-import { SessionTabs, WeekendPicker } from '../picker'
+import { Readouts, TrackMap } from '../map'
 import { type Clock, createClock, useClock } from '../playback'
 import { Standings } from '../standings'
 import { Timeline } from '../timeline'
-import { Catch, coloursOf, FLAGS, namesOf } from '../ui'
+import { Catch, coloursOf, FLAGS, Loading, namesOf } from '../ui'
 import { type RaceView, raceAddress, raceViewIn } from '../view'
-import { BackToMine, Brand, CopyLink, Shell } from './Shell'
+import { BackToMine, Shell } from './Shell'
 import { useScreen } from './useScreen'
 
 type Props = {
   season: Season
-  weekend: Weekend
   session: RaceSession
   replay: Promise<Replay> | null
 }
 
-export function RacePage({ season, weekend, session, replay }: Props) {
+export function RacePage({ season, session, replay }: Props) {
   const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => openingOf(session, nameOf), [session, nameOf])
@@ -36,7 +34,7 @@ export function RacePage({ season, weekend, session, replay }: Props) {
     [session, clock],
   )
   const lap = useClock(clock, (c) => lapAt(session, c.now()))
-  const { view, part, setPart, send, goBack, engineer } = useScreen<RaceView>({
+  const { view, send, goBack, engineer } = useScreen<RaceView>({
     moving: { atLap: lap },
     first: () => raceViewIn(window.location.search, start, session),
     addressOf: useCallback((next: RaceView) => raceAddress(next, start), [start]),
@@ -51,30 +49,18 @@ export function RacePage({ season, weekend, session, replay }: Props) {
 
   return (
     <Shell
-      {...{ part, setPart }}
       names={{ picture: 'Race', list: 'Standings', engineer: 'Engineer' }}
-      header={
+      status={
         <>
-          <Brand year={season.year} />
-          <WeekendPicker {...{ season, weekend }} />
-          <SessionTabs {...{ season, weekend }} session={session.session} />
-          <span className="header-right">
-            <span className="lap-of">
-              Lap {lap} of {session.lapsPlanned}
-            </span>
-            <Flag {...{ session, clock }} />
-            <CopyLink />
+          <span className="lap-of">
+            Lap {lap} of {session.lapsPlanned}
           </span>
+          <Flag {...{ session, clock }} />
         </>
-      }
-      timeline={
-        <Timeline {...{ session, view, clock, colourOf, nameOf, send }}>
-          {goBack && <BackToMine goBack={goBack} />}
-        </Timeline>
       }
     >
       <Standings {...{ season, session, view, lap, colourOf, nameOf, send }} />
-      <section className="stage" aria-label="Track">
+      <section className={replay ? 'stage' : 'stage stage-empty'} aria-label="Track">
         {replay ? (
           <Catch
             instead={() => (
@@ -83,9 +69,7 @@ export function RacePage({ season, weekend, session, replay }: Props) {
               </p>
             )}
           >
-            <Suspense
-              fallback={<p className="stage-note">Loading {session.entries.length} cars</p>}
-            >
+            <Suspense fallback={<Loading what={`Loading ${session.entries.length} cars`} />}>
               <Cars {...{ session, replay, clock, colourOf, nameOf }} pair={view.pair} />
             </Suspense>
           </Catch>
@@ -96,16 +80,37 @@ export function RacePage({ season, weekend, session, replay }: Props) {
         )}
       </section>
       <EngineerPanel {...{ opening, nameOf }} {...engineer} hint="Ask about this race" />
+      <Timeline {...{ session, view, clock, colourOf, nameOf, send }}>
+        {goBack && <BackToMine goBack={goBack} />}
+      </Timeline>
     </Shell>
   )
 }
 
+type CarsProps = Omit<Parameters<typeof TrackMap>[0], 'replay'> & {
+  replay: Promise<Replay>
+  nameOf: (driver: string) => string
+}
+
 /** Waits for the big file, so the rest of the page does not have to. */
-function Cars({
-  replay,
-  ...rest
-}: Omit<Parameters<typeof TrackMap>[0], 'replay'> & { replay: Promise<Replay> }) {
-  return <TrackMap {...rest} replay={use(replay)} />
+function Cars({ replay: loading, session, clock, pair, colourOf, nameOf }: CarsProps) {
+  const replay = use(loading)
+  const cars = useMemo(
+    () =>
+      pair.map((driver) => ({
+        driver,
+        name: nameOf(driver),
+        colour: colourOf(driver),
+        startMs: 0,
+      })),
+    [pair, nameOf, colourOf],
+  )
+  return (
+    <>
+      <TrackMap {...{ session, replay, clock, pair, colourOf }} />
+      <Readouts {...{ replay, clock, cars }} />
+    </>
+  )
 }
 
 function Flag({ session, clock }: { session: RaceSession; clock: Clock }) {

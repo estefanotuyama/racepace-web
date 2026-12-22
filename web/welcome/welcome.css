@@ -18,6 +18,9 @@
   padding: 20px 28px;
   background: var(--surface);
 }
+.welcome-picture > .map {
+  align-self: stretch;
+}
 .welcome-words {
   padding: 24px 28px 22px;
 }

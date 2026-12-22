@@ -1,10 +1,12 @@
 /* The map */
 .map {
   position: relative;
+  flex: 1;
+  min-height: 150px;
   margin: 6px 10px 0;
 }
 .map svg {
-  display: block;
+  position: absolute;
   overflow: visible;
 }
 .track-edge,
@@ -65,8 +67,7 @@
 .readouts {
   display: flex;
   gap: 26px;
-  margin-top: auto;
-  padding: 0 24px 16px;
+  padding: 0 24px 14px;
 }
 .readout {
   display: grid;
@@ -111,6 +112,11 @@
   stroke-width: 8px;
   stroke-linejoin: round;
 }
+.pointed-place {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+}
 .car[data-is="ring"] {
   top: -15px;
   left: -15px;
@@ -120,15 +126,27 @@
   background: none;
 }
 
+/* In a low window the map needs the room more than the words do */
+@media (max-height: 820px) {
+  .readouts {
+    padding-bottom: 8px;
+  }
+  .readout > .readout-pedal {
+    display: none;
+  }
+  .readout-speed {
+    font-size: 20px;
+  }
+}
+
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
   .map {
+    flex: none;
+    height: 222px;
     margin: 2px 8px;
   }
   .readouts {
     display: none;
-  }
-  .stage-caption {
-    padding: 0 16px 8px;
   }
 }

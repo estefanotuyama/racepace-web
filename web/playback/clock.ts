@@ -13,6 +13,8 @@ export type Clock = {
   pause(): void
   setSpeed(speed: number): void
   seek(toMs: number): void
+  /** The clock is about something longer or shorter now. */
+  setEnd(endMs: number): void
   /** Called on every frame while playing, and after every change. */
   onTick(listener: () => void): () => void
 }
@@ -22,10 +24,11 @@ const LONGEST_FRAME_MS = 250
 
 export function createClock(
   startMs: number,
-  endMs: number,
+  firstEndMs: number,
   atMs: number,
   startSpeed: number,
 ): Clock {
+  let endMs = firstEndMs
   let nowMs = atMs
   let speed = startSpeed
   let playing = false
@@ -66,6 +69,11 @@ export function createClock(
     },
     seek(toMs) {
       nowMs = inside(toMs)
+      tell()
+    },
+    setEnd(ms) {
+      endMs = ms
+      nowMs = inside(nowMs)
       tell()
     },
     onTick(listener) {

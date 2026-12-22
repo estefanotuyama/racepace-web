@@ -12,8 +12,19 @@ export type CarState = {
 
 type StoredRun = Replay['cars'][number]['runs'][number]
 
+type ReadCar = (driver: string, atMs: number) => CarState | null
+
+/** Unpacking takes a moment, and the map, the chart and the speeds all read the same cars. */
+const unpacked = new WeakMap<Replay, ReadCar>()
+
 /** Where every car is at a moment. Reading is cheap enough for every frame. */
-export function carsOf(replay: Replay): (driver: string, atMs: number) => CarState | null {
+export function carsOf(replay: Replay): ReadCar {
+  const read = unpacked.get(replay) ?? readerOf(replay)
+  unpacked.set(replay, read)
+  return read
+}
+
+function readerOf(replay: Replay): ReadCar {
   const cars = new Map(replay.cars.map((car) => [car.driver, car.runs.map(unpack)]))
   return (driver, atMs) => {
     const frame = ((atMs - replay.startMs) / 1000) * replay.framesPerSecond
