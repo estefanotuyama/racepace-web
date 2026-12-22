@@ -1,5 +1,5 @@
 export type { CantTellReason, Evidence, Outcome, Row, Value } from './evidence'
-export { getFacts } from './facts'
+export { getFacts, lapThatSet } from './facts'
 export { explainGap } from './gap'
 export { findMoments } from './moments'
 export { comparePace } from './pace'

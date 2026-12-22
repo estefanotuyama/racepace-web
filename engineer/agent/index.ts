@@ -9,6 +9,9 @@ import {
 import { z } from 'zod'
 import { fakeModel } from './fakeModel'
 
+export { askEngineer, type Reply } from './engineer'
+export { type ModelName, openaiModel } from './model'
+
 const MAX_STEPS = 8
 const MAX_DURATION_MS = 60_000
 const MAX_OUTPUT_TOKENS = 1_500

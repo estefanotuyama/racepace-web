@@ -1,0 +1,86 @@
+import { z } from 'zod'
+import type { Evidence, Value } from '../analysis'
+
+/** One sentence of an answer, with what kind of claim it is and what it rests on. */
+export const claimSchema = z.strictObject({
+  tag: z.enum(['measured', 'inferred', 'cant-tell']),
+  /** Figures are written as references such as {e1.by}. The page fills them in. */
+  text: z.string().min(1).max(500),
+  /** The evidence behind it, such as e1. */
+  evidence: z.array(z.string()),
+})
+export type Claim = z.infer<typeof claimSchema>
+
+export const answerSchema = z.strictObject({ claims: z.array(claimSchema).min(1).max(6) })
+export type Answer = z.infer<typeof answerSchema>
+
+/** Evidence by its short name in this answer, such as e1. */
+export type EvidenceByRef = ReadonlyMap<string, Evidence>
+
+const REFERENCE = /\{(e\d+)\.([a-zA-Z]+)(?:\.(\d+)\.([a-zA-Z]+))?\}/g
+
+/** Fills in the references. The ones that point at nothing are listed and left as they are. */
+export function fillIn(
+  text: string,
+  evidence: EvidenceByRef,
+  nameOf: (code: string) => string,
+): { text: string; unknown: string[] } {
+  const unknown: string[] = []
+  const filled = text.replace(REFERENCE, (reference, ref, key, row, column) => {
+    const value = lookUp(evidence.get(ref), key, row, column)
+    if (value) return write(value, nameOf)
+    unknown.push(reference)
+    return reference
+  })
+  return { text: filled, unknown }
+}
+
+/** `{e1.by}` is a value. `{e1.phases.2.gained}` is a column of the second row of a table. */
+function lookUp(evidence: Evidence | undefined, key: string, row?: string, column?: string) {
+  if (!evidence) return null
+  const { outcome } = evidence
+  if (row === undefined || column === undefined) return outcome.values[key] ?? null
+  return outcome.found ? (outcome.tables[key]?.[Number(row) - 1]?.[column] ?? null) : null
+}
+
+/** A value the way people read it. */
+export function write(value: Value, nameOf: (code: string) => string = (code) => code): string {
+  switch (value.is) {
+    case 'time':
+      return writeTime(value.ms)
+    case 'count':
+      return `${value.count}`
+    case 'place':
+      return ordinal(value.place)
+    case 'points':
+      return `${value.points}`
+    case 'speed':
+      return `${value.kph} km/h`
+    case 'lap':
+      return `${value.lap}`
+    case 'driver':
+      return nameOf(value.driver)
+    case 'team':
+      return nameOf(value.team)
+    case 'driver-lap':
+      return `${nameOf(value.driver)}, lap ${value.lap}`
+    case 'name':
+      return value.name
+    case 'quote':
+      return value.text
+  }
+}
+
+function writeTime(ms: number): string {
+  if (ms < 60_000) return `${(ms / 1000).toFixed(3)} s`
+  const minutes = Math.floor(ms / 60_000)
+  const seconds = ((ms % 60_000) / 1000).toFixed(3).padStart(6, '0')
+  if (minutes < 60) return `${minutes}:${seconds}`
+  return `${Math.floor(minutes / 60)}:${`${minutes % 60}`.padStart(2, '0')}:${seconds}`
+}
+
+function ordinal(place: number): string {
+  const teen = place % 100 >= 11 && place % 100 <= 13
+  const ending = teen ? 'th' : (['th', 'st', 'nd', 'rd'][place % 10] ?? 'th')
+  return `${place}${ending}`
+}
