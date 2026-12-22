@@ -1,6 +1,6 @@
 # RacePace architecture
 
-Status: approved 2026-12-21. Steps 1 to 5 of the order of work are built. The engineer does not meet its whole release bar yet, see [LOG.md](../evals/LOG.md).
+Status: approved 2026-12-21. Steps 1 to 6 of the order of work are built, and nothing is public yet. The engineer does not meet its whole release bar yet, see [LOG.md](../evals/LOG.md).
 Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.md) (what every figure means), [ENGINEERING.md](ENGINEERING.md) (rules for the code), [EVALS.md](EVALS.md) (how we know the engineer is good).
 
 ## Five ideas that shape everything
@@ -39,7 +39,7 @@ Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.
 ```
 pipeline/   sources/  checks/  pack/  publish/
 core/       session/  analysis/  rules/  view/  protocol/
-web/        pages/  timeline/  map/  standings/  engineer/  picker/  playback/  ui/
+web/        pages/  timeline/  map/  standings/  engineer/  picker/  playback/  view/  ui/
 engineer/   http/  conversation/  agent/  tools/  limits/  data/
 evals/      answers/  cases/  graders/  fixtures/  runs/  LOG.md
 ```
@@ -180,8 +180,9 @@ When the budget is gone, everything except typed questions still works, includin
 Cloudflare's free plan for the site, files and engineer. Proven on a real free account on 2026-12-21, with a fake model:
 
 - **The web entry** gets 10 ms of computing per request. With tracing in it, it used up to 32 ms. Without, 30 questions used 1 ms typically and 3 ms at most. So it only checks the question, finds the conversation and passes it on.
+- **The engineer gives a recorded answer** (`ENGINEER` in `engineer/wrangler.jsonc`) until the spending limits are in place.
 - **The public address is off** (`workers_dev` in `engineer/wrangler.jsonc`) until there is something to show.
-- **When a visitor leaves mid-answer** the model call stops, so we stop paying for it.
+- **When a visitor leaves mid-answer** the model call stops within a second, so we stop paying for it. The server only notices when it writes, so it sends an empty line every half second.
 - **The conversation object** gets 30 seconds. One question used about 21 ms, and 53 ms on a fresh start. All agent work, limits and tracing live there.
 - File storage is the one free allowance that can bill beyond its limit. Files are served only through our server, whose 100,000 requests a day stay under the storage allowance. Direct public access stays off.
 - Moving hosts would touch two folders, `engineer/conversation` with its limits and `engineer/data`. Everything else is ordinary TypeScript.

@@ -55,8 +55,8 @@ function summary(evidence: Evidence, nameOf: (driver: string) => string) {
     }
     case 'moments':
       return { figure: null, line: `What happened${laps}` }
-    case 'penalty':
-      return { figure: null, line: `The result without the penalty of ${pair}` }
+    case 'without-penalty':
+      return { figure: null, line: `The result without ${pair}’s penalty` }
     default:
       return {
         figure: null,
