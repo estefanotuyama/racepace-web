@@ -12,7 +12,7 @@ import {
 import { expectAskable, inARow, median } from './laps'
 
 const FEWEST_LAPS = 6
-/** Slower than this against the best lap of the run is a lap taken easy. */
+/** Slower than this against the best lap of the stint is a lap taken easy. */
 const SLOWEST_SHARE = 1.035
 
 export type SteadyRun = {

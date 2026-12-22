@@ -1,4 +1,4 @@
-import type { Evidence } from '@racepace/core/analysis'
+import { type Evidence, isTooClose } from '@racepace/core/analysis'
 import type { Command } from '@racepace/core/view'
 import { paceText } from '../ui'
 import type { RaceView } from '../view'
@@ -23,10 +23,10 @@ export function PaceVerdict(props: {
 }) {
   const { pace, view, nameOf, send } = props
   const { rules, laps } = view
-  const { faster, by, verdict } = pace.outcome.values
+  const { faster, by } = pace.outcome.values
   const conclusion = () => {
     if (!pace.outcome.found || by?.is !== 'time') return 'Not enough laps to compare.'
-    return verdict?.is === 'name' && verdict.name === 'too-close'
+    return isTooClose(pace)
       ? `Too close to call: ${paceText(by.ms)} a lap apart.`
       : `${faster?.is === 'driver' ? nameOf(faster.driver) : ''} ${paceText(by.ms)} a lap faster.`
   }

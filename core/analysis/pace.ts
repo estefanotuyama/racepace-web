@@ -28,6 +28,10 @@ const TOO_CLOSE_MS = 100
 const SAME_SIZE_MS = 200
 const SAME_SIZE_TIMES = 1.5
 
+/** Somebody was faster on paper, and it means nothing. */
+export const isTooClose = ({ outcome: { values } }: Evidence): boolean =>
+  values.verdict?.is === 'name' && values.verdict.name === 'too-close'
+
 type Counted = { difference: number; laps: number }
 
 /** Who was faster, over which laps, and whether other fair ways of counting agree. */

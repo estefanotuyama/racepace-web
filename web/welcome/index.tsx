@@ -1,4 +1,4 @@
-import { comparePace, ledToTheEndFrom } from '@racepace/core/analysis'
+import { comparePace, isTooClose, ledToTheEndFrom } from '@racepace/core/analysis'
 import type { RaceSession, Replay, Season } from '@racepace/core/session'
 import { type ReactNode, Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import { TrackMap } from '../map'
@@ -142,13 +142,14 @@ function Theory({ season, session }: RaceProps) {
   const [first, second] = session.result
   const said = useMemo((): ReactNode => {
     if (!first || !second) return null
-    const pace = (rules: 'same-tyre'[]) =>
-      comparePace(session, first.driver, second.driver, { laps: null, rules }).outcome.values
-    const inWords = ({ by, faster }: ReturnType<typeof pace>) =>
-      by?.is === 'time' && faster?.is === 'driver'
-        ? `${nameOf(faster.driver)} was ${paceText(by.ms)} a lap faster`
-        : 'there were too few laps to say'
-    return `Over the whole race, ${inWords(pace([]))}. On the same tyre, ${inWords(pace(['same-tyre']))}.`
+    const inWords = (rules: 'same-tyre'[]) => {
+      const pace = comparePace(session, first.driver, second.driver, { laps: null, rules })
+      const { by, faster } = pace.outcome.values
+      if (by?.is !== 'time') return 'there were too few laps to say'
+      if (isTooClose(pace)) return `it was too close to call, ${paceText(by.ms)} a lap apart`
+      return `${faster?.is === 'driver' ? nameOf(faster.driver) : ''} was ${paceText(by.ms)} a lap faster`
+    }
+    return `Over the whole race, ${inWords([])}. On the same tyre, ${inWords(['same-tyre'])}.`
   }, [session, nameOf, first, second])
   return (
     <div className="talk welcome-talk">

@@ -12,7 +12,7 @@ const [TOP, BOTTOM] = [22, 30]
 /** Wide enough for `Lap 14 of the run`. */
 const COLUMNS: Columns = { place: 128, named: 196, coded: 146, beside: 642, rows: 2 }
 
-/** Every long run from its first lap, so tyres of the same age stand above each other. */
+/** Every long run from its first lap, so the runs can be compared lap by lap. */
 export function RunsChart({ runs, nameOf }: Props) {
   const [box, { width, height }] = useSize<HTMLDivElement>()
   const isSmall = width > 0 && width < SMALL_PX
