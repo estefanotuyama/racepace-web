@@ -10,6 +10,14 @@ const PRICES: Record<
   'gpt-5.6-luna': { input: 0.2, cached: 0.02, cacheWrite: 0.25, output: 1.2 },
 }
 
+type Part = Parameters<LanguageModelMiddleware['wrapStream'] & object>[0] extends {
+  doStream: () => PromiseLike<{ stream: ReadableStream<infer P> }>
+}
+  ? P
+  : never
+type CallOptions = Parameters<LanguageModelMiddleware['wrapStream'] & object>[0]['params']
+type Usage = Extract<Part, { type: 'finish' }>['usage']
+
 export type Spending = {
   usd: number
   calls: number
@@ -60,27 +68,28 @@ export function openMeter(name: ModelName, budget: Budget) {
     outputTokens: 0,
     payers: {},
   }
-  const middleware: LanguageModelMiddleware = {
-    specificationVersion: 'v4',
-    wrapGenerate: async ({ doGenerate, params }) => {
-      // A token is never shorter than a byte, so this cannot be too low, whatever somebody writes.
-      const sent = JSON.stringify([params.prompt, params.tools, params.responseFormat])
-      const input = new TextEncoder().encode(sent).length
-      const most = (input * price.cacheWrite + (params.maxOutputTokens ?? 0) * price.output) / 1e6
-      if (most > budget.leftUsd) throw new OverBudget('The next call could go over the budget')
-      // Taken before the call and corrected after it, so calls at the same moment cannot share it.
-      budget.leftUsd -= most
-      // A call that breaks off may still be billed, and nobody says how much. It stays at the most.
-      const result = await Promise.resolve(doGenerate()).catch((error: unknown) => {
-        total.usd += most
-        total.calls += 1
-        total.payers.unknown = (total.payers.unknown ?? 0) + 1
-        throw error
-      })
-      const read = result.usage.inputTokens.total ?? 0
-      const cached = result.usage.inputTokens.cacheRead ?? 0
-      const written = result.usage.inputTokens.cacheWrite ?? 0
-      const output = result.usage.outputTokens.total ?? 0
+  /**
+   * Charges the most a call can cost before it is made, and returns how to correct that once the
+   * real usage is known. Calls at the same moment cannot share the budget, and a call that breaks
+   * off stays at the most, because it may still be billed and nobody says how much.
+   */
+  function charge(params: CallOptions) {
+    // A token is never shorter than a byte, so this cannot be too low, whatever somebody writes.
+    const sent = JSON.stringify([params.prompt, params.tools, params.responseFormat])
+    const input = new TextEncoder().encode(sent).length
+    const most = (input * price.cacheWrite + (params.maxOutputTokens ?? 0) * price.output) / 1e6
+    if (most > budget.leftUsd) throw new OverBudget('The next call could go over the budget')
+    budget.leftUsd -= most
+    total.usd += most
+    total.calls += 1
+    count('unknown', 1)
+    return (usage: Usage, body: unknown) => {
+      // The library closes a stream that broke off with a usage nobody knows.
+      if (usage.inputTokens.total === undefined || usage.outputTokens.total === undefined) return
+      const read = usage.inputTokens.total
+      const cached = usage.inputTokens.cacheRead ?? 0
+      const written = usage.inputTokens.cacheWrite ?? 0
+      const output = usage.outputTokens.total
       const usd =
         ((read - cached - written) * price.input +
           cached * price.cached +
@@ -88,14 +97,42 @@ export function openMeter(name: ModelName, budget: Budget) {
           output * price.output) /
         1e6
       budget.leftUsd += most - usd
-      total.usd += usd
-      total.calls += 1
+      total.usd += usd - most
       total.inputTokens += read
       total.cachedTokens += cached
       total.outputTokens += output
-      const payer = payerOf(result.response?.body)
-      total.payers[payer] = (total.payers[payer] ?? 0) + 1
+      count('unknown', -1)
+      count(payerOf(body), 1)
+    }
+  }
+  function count(payer: string, by: number) {
+    const calls = (total.payers[payer] ?? 0) + by
+    if (calls) total.payers[payer] = calls
+    else delete total.payers[payer]
+  }
+  const middleware: LanguageModelMiddleware = {
+    specificationVersion: 'v4',
+    wrapGenerate: async ({ doGenerate, params }) => {
+      const settle = charge(params)
+      const result = await doGenerate()
+      settle(result.usage, result.response?.body)
       return result
+    },
+    wrapStream: async ({ doStream, params }) => {
+      const settle = charge(params)
+      const { stream, ...rest } = await doStream()
+      return {
+        ...rest,
+        stream: stream.pipeThrough(
+          new TransformStream<Part, Part>({
+            transform(part, out) {
+              // OpenAI does not say who paid for a streamed call.
+              if (part.type === 'finish') settle(part.usage, null)
+              out.enqueue(part)
+            },
+          }),
+        ),
+      }
     },
   }
   return {

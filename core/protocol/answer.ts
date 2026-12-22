@@ -20,6 +20,20 @@ export type Answer = z.infer<typeof answerSchema>
 /** Evidence by its short name in this answer, such as e1. */
 export type EvidenceByRef = ReadonlyMap<string, Evidence>
 
+/**
+ * The claims of an answer that is still being written, from the first words of each. A reference is
+ * left out until it is whole, so nobody ever reads half of one.
+ */
+export function claimsSoFar(unfinished: unknown): Claim[] {
+  const { claims } = (unfinished ?? {}) as { claims?: unknown }
+  if (!Array.isArray(claims)) return []
+  return claims.flatMap((claim) => {
+    const { data } = claimSchema.safeParse(claim)
+    const text = data?.text.replace(/\{[^{}]*$/, '').trimEnd()
+    return data && text ? [{ ...data, text }] : []
+  })
+}
+
 /** Anything in braces is meant as a reference, so a broken one is noticed. */
 const REFERENCE = /\{([^{}]*)\}/g
 

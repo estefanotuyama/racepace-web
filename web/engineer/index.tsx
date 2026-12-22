@@ -1,8 +1,9 @@
-import { type Claim, fillIn, MAX_QUESTIONS } from '@racepace/core/protocol'
+import { MAX_QUESTIONS } from '@racepace/core/protocol'
 import type { View } from '@racepace/core/view'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { EvidenceCard } from './EvidenceCard'
+import { useRef, useState } from 'react'
+import { Cross } from '../ui'
 import type { Opening } from './opening'
+import { Talk } from './Talk'
 import { type Exchange, useEngineer } from './useEngineer'
 import './engineer.css'
 
@@ -26,30 +27,71 @@ type Props = {
   onView: (view: View) => void
   /** The visitor pressed a result, so it is shown whatever happened before. */
   onShow: (view: View) => void
+  /** Folded away, only the headline is left, over the picture. */
+  isOpen: boolean
+  setOpen: (isOpen: boolean) => void
 }
 
 export function EngineerPanel(props: Props) {
-  const { opening, hint, readView, nameOf, onAsk, onView, onShow } = props
-  const { exchanges, isBusy, ask, stop } = useEngineer(onView)
+  const { opening, hint, readView, nameOf, onAsk, onView, onShow, isOpen, setOpen } = props
+  const { exchanges, isBusy, ask, askAgain, stop, startOver } = useEngineer(onView)
   const [text, setText] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const isTalking = exchanges.length > 0
   const isFull = exchanges.filter((one) => !isRefused(one)).length >= MAX_QUESTIONS
 
-  useEffect(() => {
-    if (exchanges.length) end.current?.scrollIntoView({ block: 'nearest' })
-  }, [exchanges])
+  function focusField() {
+    // On a touch screen this would open the keyboard over the answer.
+    if (matchMedia('(pointer: fine)').matches) field.current?.focus()
+  }
 
   function send(question: string) {
     if (isBusy || isFull || !question.trim()) return
     onAsk()
-    void ask(question.trim(), readView())
-    setText('')
+    ask(question.trim(), readView())
+    focusField()
   }
 
   return (
-    <section className="engineer" aria-label="Engineer">
-      <h2>{opening.title}</h2>
-      {exchanges.length === 0 ? (
+    <section className="engineer" aria-label="Engineer" data-talking={isTalking}>
+      <div className="engineer-head">
+        <h2>{opening.title}</h2>
+        {isTalking && isOpen && (
+          <button
+            type="button"
+            className="start-over"
+            onClick={() => {
+              startOver()
+              focusField()
+            }}
+          >
+            Start over
+          </button>
+        )}
+        <button
+          type="button"
+          className={isOpen ? 'fold' : 'fold button button-ask'}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? 'Hide the engineer' : undefined}
+          title={isOpen ? 'Hide the engineer' : undefined}
+          onClick={() => {
+            setOpen(!isOpen)
+            if (!isOpen) focusField()
+          }}
+        >
+          {isOpen ? <Cross /> : isTalking ? 'Back to the engineer' : 'Ask the engineer'}
+        </button>
+      </div>
+      {isTalking ? (
+        <Talk
+          {...{ exchanges, nameOf, onShow }}
+          onAskAgain={() => {
+            onAsk()
+            askAgain(readView())
+            focusField()
+          }}
+        />
+      ) : (
         <>
           <p className="quiet">{opening.text}</p>
           <ul className="questions">
@@ -62,27 +104,23 @@ export function EngineerPanel(props: Props) {
             ))}
           </ul>
         </>
-      ) : (
-        <div className="talk" aria-live="polite">
-          {exchanges.map((exchange, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: exchanges are only ever added at the end
-            <Talk key={i} {...{ exchange, nameOf, onShow }} />
-          ))}
-          <div ref={end} />
-        </div>
       )}
       <form
-        onSubmit={(event: FormEvent) => {
+        onSubmit={(event) => {
           event.preventDefault()
+          if (isBusy || isFull || !text.trim()) return
           send(text)
+          setText('')
         }}
       >
-        <input
+        <textarea
+          ref={field}
+          rows={1}
           aria-label="Question"
           placeholder={
             isFull
-              ? 'That was the last question. Reload to start again'
-              : exchanges.length
+              ? 'That was the last question. Start over to go on'
+              : isTalking
                 ? 'Reply, or ask something else'
                 : hint
           }
@@ -90,76 +128,32 @@ export function EngineerPanel(props: Props) {
           disabled={isFull}
           value={text}
           onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter also confirms a word in keyboards that suggest characters.
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            event.currentTarget.form?.requestSubmit()
+          }}
         />
-        {isBusy ? (
-          <button type="button" className="button" onClick={stop}>
-            Stop
-          </button>
-        ) : (
-          <button type="submit" className="button button-ask" disabled={isFull || !text.trim()}>
-            Ask
-          </button>
-        )}
+        {/* One button, so nothing moves and the keyboard stays where it is. */}
+        <button
+          type={isBusy ? 'button' : 'submit'}
+          className={isBusy ? 'button' : 'button button-ask'}
+          disabled={!isBusy && (isFull || !text.trim())}
+          onClick={(event) => {
+            if (!isBusy) return
+            // Stopping turns this back into the button that sends, before the press is over.
+            event.preventDefault()
+            stop()
+          }}
+        >
+          {isBusy ? 'Stop' : 'Ask'}
+        </button>
       </form>
     </section>
   )
 }
 
 /** The server did not take the question, so it does not count. */
-const isRefused = ({ ended }: Exchange) =>
-  ended === 'busy' || ended === 'crowded' || ended === 'visitor-limit' || ended === 'budget-used'
-
-const ENDINGS: Record<NonNullable<Exchange['ended']>, string> = {
-  stopped: 'Stopped.',
-  busy: 'I was still busy with the question before. Ask again.',
-  'too-long': 'That took too long, so I stopped. Try a smaller question.',
-  'too-many-questions': 'That was the last question of this conversation.',
-  fault: 'Something went wrong on my side. Try again.',
-  'visitor-limit': 'That was your last question for today. Everything else keeps working.',
-  crowded: 'Too many questions at the same moment. Try again in a minute.',
-  'budget-used':
-    'Today’s budget for questions is used up. Everything else keeps working. Come back tomorrow.',
-  offline: 'I could not be reached. Check your connection and try again.',
-}
-
-function Talk(props: {
-  exchange: Exchange
-  nameOf: (code: string) => string
-  onShow: (view: View) => void
-}) {
-  const { exchange, nameOf, onShow } = props
-  const { question, evidence, found, answer, ended } = exchange
-  const shown = answer ? mainEvidence(answer.claims, exchange) : found.at(-1)
-  const card = shown ? evidence.get(shown) : undefined
-  return (
-    <>
-      <p className="asked">{question}</p>
-      {answer?.claims.map((claim) => (
-        <div key={claim.text} className="claim">
-          <span className="claim-tag" data-tag={claim.tag}>
-            {TAGS[claim.tag]}
-          </span>
-          <p>{fillIn(claim.text, evidence, nameOf).text}</p>
-        </div>
-      ))}
-      {!answer && !ended && (
-        <p className="quiet">{found.length ? 'Reading the result' : 'Looking at the data'}</p>
-      )}
-      {card && <EvidenceCard evidence={card} nameOf={nameOf} onShow={() => onShow(card.view)} />}
-      {ended && <p role="status">{ENDINGS[ended]}</p>}
-    </>
-  )
-}
-
-const TAGS: Record<Claim['tag'], string> = {
-  measured: 'Measured',
-  inferred: 'Inferred',
-  'cant-tell': 'Can’t tell',
-}
-
-/** The first thing the first claim rests on that was calculated, not just looked up. */
-function mainEvidence(claims: readonly Claim[], { evidence }: Exchange): string | undefined {
-  const cited = claims.flatMap((claim) => claim.evidence)
-  const isCalculated = (ref: string) => evidence.get(ref)?.calculation !== 'facts'
-  return cited.find(isCalculated) ?? cited[0]
-}
+const isRefused = ({ state }: Exchange) =>
+  state === 'busy' || state === 'crowded' || state === 'visitor-limit' || state === 'budget-used'

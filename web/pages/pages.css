@@ -157,8 +157,7 @@ main:has(.stage-empty) {
 .engineer-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
 }
 .engineer h2 {
   overflow: hidden;
@@ -178,9 +177,10 @@ main:has(.stage-empty) {
 }
 .page[data-engineer="open"] .engineer-head {
   align-items: start;
+  margin-bottom: 8px;
 }
 .page[data-engineer="open"] .engineer h2 {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 750;
   text-wrap: balance;
   white-space: normal;
@@ -302,29 +302,13 @@ header::after {
   padding: 9px 16px;
 }
 
-/* Between a phone and a desk, the engineer opens over the picture */
+/* Between a phone and a desk, the engineer starts folded and the header says less */
 @media (max-width: 1099px) and (min-width: 760px) {
-  main,
+  main {
+    grid-template-columns: 256px minmax(0, 1fr);
+  }
   .page[data-engineer="open"] main {
-    grid-template:
-      "list strip" 53px
-      "list stage" minmax(0, 1fr)
-      "timeline timeline" auto / 256px minmax(0, 1fr);
-  }
-  main:has(.stage-empty),
-  .page[data-engineer="open"] main:has(.stage-empty) {
-    grid-template:
-      "list strip" 53px
-      "list timeline" minmax(0, 1fr)
-      "list stage" auto / 256px minmax(0, 1fr);
-  }
-  .page[data-engineer="open"] .engineer {
-    z-index: 3;
-    grid-row: 1 / 3;
-    grid-column: 2;
-    justify-self: end;
-    width: min(360px, 100%);
-    background: var(--ground);
+    grid-template-columns: 256px minmax(0, 1fr) 330px;
   }
   .season-link span,
   .motto,
@@ -340,6 +324,30 @@ header::after {
   }
   .tabs button {
     padding: 5px 8px;
+  }
+}
+
+/* With no room for three columns, the open engineer lies over the picture */
+@media (max-width: 959px) and (min-width: 760px) {
+  .page[data-engineer="open"] main {
+    grid-template:
+      "list strip" 53px
+      "list stage" minmax(0, 1fr)
+      "timeline timeline" auto / 256px minmax(0, 1fr);
+  }
+  .page[data-engineer="open"] main:has(.stage-empty) {
+    grid-template:
+      "list strip" 53px
+      "list timeline" minmax(0, 1fr)
+      "list stage" auto / 256px minmax(0, 1fr);
+  }
+  .page[data-engineer="open"] .engineer {
+    z-index: 3;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    justify-self: end;
+    width: min(360px, 100%);
+    background: var(--ground);
   }
 }
 
@@ -365,8 +373,7 @@ header::after {
   .flag:not([data-flag="red"]),
   .choice-name,
   .choice-add span,
-  .button-link span,
-  .engineer-head .button {
+  .button-link span {
     display: none;
   }
   .season-link {

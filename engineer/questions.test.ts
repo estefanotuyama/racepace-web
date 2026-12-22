@@ -61,15 +61,39 @@ const eventsIn = async (response: Response): Promise<EngineerEvent[]> =>
 
 const cookieFrom = (response: Response) => response.headers.get('set-cookie')?.split(';')[0] ?? ''
 
-test('the result of a calculation arrives before the answer about it', async () => {
+test('the visitor hears what is looked up, then the result, then the answer about it', async () => {
   const events = await eventsIn(await ask({ text: 'Who won?' }))
 
-  expect(events.map((event) => event.type)).toEqual(['evidence', 'answer'])
-  expect(events[0]).toMatchObject({
+  const order = events.map((event) => event.type)
+  expect(order.filter((type, i) => type !== order[i - 1])).toEqual([
+    'step',
+    'evidence',
+    'writing',
+    'answer',
+  ])
+  expect(events[0]).toEqual({
+    type: 'step',
+    text: 'Looking up the result of Verstappen and Piastri',
+  })
+  expect(events[1]).toMatchObject({
     ref: 'e1',
     // Official result: Verstappen by 1.672 s.
     evidence: { outcome: { values: { wonBy: { ms: 1672 } } } },
   })
+})
+
+test('an answer grows word by word, and nobody ever sees half a reference', async () => {
+  const events = await eventsIn(await ask({ text: 'Who won?' }))
+  const written = events.flatMap((event) => (event.type === 'writing' ? event.claim.text : []))
+  const answer = events.at(-1)
+
+  expect(written.length).toBeGreaterThan(5)
+  for (const [i, text] of written.entries()) {
+    expect(text.startsWith(written[i - 1] ?? '')).toBe(true)
+    // Without the references that are whole, no brace is left.
+    expect(text.replace(/\{e\d+\.[^{}]+\}/g, '')).not.toMatch(/[{}]/)
+  }
+  expect(answer).toMatchObject({ answer: { claims: [{ text: written.at(-1) }] } })
 })
 
 test('a conversation ends after its last question, and a new visitor is not affected', async () => {

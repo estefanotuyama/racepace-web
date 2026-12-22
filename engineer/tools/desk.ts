@@ -9,6 +9,8 @@ export const MAX_CALCULATIONS = 8
 export type Desk = {
   readonly evidence: ReadonlyMap<string, Evidence>
   readonly view: View
+  /** Says in plain words what is being looked up. */
+  step(words: string): void
   /** Keeps the evidence and describes it to the model. The same question keeps its short name. */
   keep(evidence: Evidence): string
   /** Everything in hand, the way the model read it, but with names people know. */
@@ -33,6 +35,7 @@ export function openDesk(
     get view() {
       return view
     },
+    step: (text) => tell({ type: 'step', text }),
     keep(evidence) {
       const known = [...kept].find(([, other]) => other.id === evidence.id)
       if (!known && kept.size - earlier.size >= MAX_CALCULATIONS) {

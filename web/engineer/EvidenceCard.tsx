@@ -14,7 +14,7 @@ export function EvidenceCard({ evidence, nameOf, onShow }: Props) {
     <div className="evidence">
       {figure && <b className="evidence-figure">{figure}</b>}
       <span className="quiet">{line}</span>
-      <button type="button" className="button" onClick={onShow}>
+      <button type="button" className="evidence-show" onClick={onShow}>
         See it on the chart
       </button>
     </div>
@@ -73,7 +73,7 @@ function summary(evidence: Evidence, nameOf: (driver: string) => string) {
     default:
       return {
         figure: null,
-        line: `The official result${names.length < 4 ? ` of ${names.join(', ')}` : ''}`,
+        line: `The official result${names.length < 4 ? ` of ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''}`,
       }
   }
 }

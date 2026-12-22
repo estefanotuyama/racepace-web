@@ -1,5 +1,5 @@
 import {
-  type Answer,
+  type Claim,
   type EngineerEvent,
   type EvidenceByRef,
   eventSchema,
@@ -8,7 +8,8 @@ import {
 import type { View } from '@racepace/core/view'
 import { useEffect, useRef, useState } from 'react'
 
-type Ending =
+/** Why there is no answer, or only the beginning of one. */
+export type Ending =
   | Extract<EngineerEvent, { type: 'ended' }>['because']
   | 'stopped'
   | 'busy'
@@ -18,14 +19,15 @@ type Ending =
   | 'offline'
 
 export type Exchange = {
+  id: number
   question: string
+  /** What the engineer looked up for this question, in its own words, newest last. */
+  steps: readonly string[]
   /** Everything found so far in the conversation, by its short name. */
   evidence: EvidenceByRef
-  /** The short names of what was found for this question, newest last. */
-  found: readonly string[]
-  answer: Answer | null
-  /** Why there is no answer. */
-  ended: Ending | null
+  /** The answer, or as much of it as is written. */
+  claims: readonly Claim[]
+  state: 'working' | 'answered' | Ending
 }
 
 /** Asks the engineer, and hands on every view it wants to show while it works. */
@@ -34,34 +36,38 @@ export function useEngineer(onView: (view: View) => void) {
   const work = useRef<AbortController | null>(null)
   // Only an accepted question starts a conversation on the server.
   const hasConversation = useRef(false)
+  const lastId = useRef(0)
   useEffect(() => () => work.current?.abort(), [])
   const last = exchanges.at(-1)
-  const isBusy = last !== undefined && !last.answer && !last.ended
 
-  const change = (update: (exchange: Exchange) => Exchange) =>
-    setExchanges((all) => all.map((one, i) => (i === all.length - 1 ? update(one) : one)))
+  async function ask(question: string, view: View, before = exchanges) {
+    const id = ++lastId.current
+    const evidence = before.at(-1)?.evidence ?? new Map()
+    setExchanges([...before, { id, question, steps: [], evidence, claims: [], state: 'working' }])
+    const change = (update: (exchange: Exchange) => Partial<Exchange>) =>
+      setExchanges((all) => all.map((one) => (one.id === id ? { ...one, ...update(one) } : one)))
+    const end = (state: Ending) => change((one) => (one.state === 'working' ? { state } : {}))
 
-  function hear(event: EngineerEvent) {
-    switch (event.type) {
-      case 'evidence':
-        onView(event.evidence.view)
-        return change((exchange) => ({
-          ...exchange,
-          evidence: new Map(exchange.evidence).set(event.ref, event.evidence),
-          found: [...exchange.found.filter((ref) => ref !== event.ref), event.ref],
-        }))
-      case 'view':
-        return onView(event.view)
-      case 'answer':
-        return change((exchange) => ({ ...exchange, answer: event.answer }))
-      case 'ended':
-        return change((exchange) => ({ ...exchange, ended: event.because }))
+    function hear(event: EngineerEvent) {
+      switch (event.type) {
+        case 'step':
+          return change(({ steps }) => ({ steps: [...steps, event.text] }))
+        case 'evidence':
+          onView(event.evidence.view)
+          return change(({ evidence }) => ({
+            evidence: new Map(evidence).set(event.ref, event.evidence),
+          }))
+        case 'view':
+          return onView(event.view)
+        case 'writing':
+          return change(({ claims }) => ({ claims: claims.toSpliced(event.at, 1, event.claim) }))
+        case 'answer':
+          return change(() => ({ claims: event.answer.claims, state: 'answered' }))
+        case 'ended':
+          return end(event.because)
+      }
     }
-  }
 
-  async function ask(question: string, view: View) {
-    const evidence = last?.evidence ?? new Map()
-    setExchanges((all) => [...all, { question, evidence, found: [], answer: null, ended: null }])
     const stop = new AbortController()
     work.current = stop
     try {
@@ -70,32 +76,37 @@ export function useEngineer(onView: (view: View) => void) {
         body: JSON.stringify({ text: question, view, startsOver: !hasConversation.current }),
         signal: stop.signal,
       })
-      if (response.status === 409) {
-        return change((exchange) => ({ ...exchange, ended: 'busy' }))
-      }
-      if (response.status === 429) {
-        const { error } = refusalSchema.parse(await response.json())
-        return change((exchange) => ({ ...exchange, ended: error }))
-      }
+      if (response.status === 409) return end('busy')
+      if (response.status === 429) return end(refusalSchema.parse(await response.json()).error)
       if (!response.ok || !response.body) throw new Error(`The engineer sent ${response.status}`)
       hasConversation.current = true
       for await (const line of linesOf(response.body)) {
         if (line) hear(eventSchema.parse(JSON.parse(line)))
       }
       // A stream that stops without an ending was cut off.
-      change((exchange) =>
-        exchange.answer || exchange.ended ? exchange : { ...exchange, ended: 'fault' },
-      )
+      end('fault')
     } catch (error) {
       if (!stop.signal.aborted) console.error('The engineer could not be reached', error)
-      change((exchange) => ({
-        ...exchange,
-        ended: exchange.ended ?? (stop.signal.aborted ? 'stopped' : 'offline'),
-      }))
+      end(stop.signal.aborted ? 'stopped' : 'offline')
     }
   }
 
-  return { exchanges, isBusy, ask, stop: () => work.current?.abort() }
+  return {
+    exchanges,
+    isBusy: last?.state === 'working',
+    ask: (question: string, view: View) => void ask(question, view),
+    /** Asks the last question again, in place of the try that failed. */
+    askAgain: (view: View) => {
+      if (last) void ask(last.question, view, exchanges.slice(0, -1))
+    },
+    stop: () => work.current?.abort(),
+    /** Forgets the conversation here. The next question starts a new one on the server. */
+    startOver: () => {
+      work.current?.abort()
+      hasConversation.current = false
+      setExchanges([])
+    },
+  }
 }
 
 async function* linesOf(body: ReadableStream<Uint8Array<ArrayBuffer>>): AsyncGenerator<string> {

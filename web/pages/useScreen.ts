@@ -24,7 +24,7 @@ export function useScreen<V extends View>({
   onShown,
 }: Options<V>) {
   const [store] = useState(() => createViewStore(first()))
-  const { setPart } = useFrame()
+  const { setPart, isEngineerOpen, setEngineerOpen } = useFrame()
   const view = useView(store)
   const yours = useYours(store)
   // The engineer moves the screen only until the visitor touches it.
@@ -75,6 +75,8 @@ export function useScreen<V extends View>({
         }
       : null,
     engineer: {
+      isOpen: isEngineerOpen,
+      setOpen: setEngineerOpen,
       readView: () => onScreen.current,
       onAsk: () => {
         mayMove.current = true

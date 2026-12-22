@@ -1,4 +1,4 @@
-import { generateText } from 'ai'
+import { generateText, simulateReadableStream, streamText } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import { expect, test } from 'vitest'
 import { budgetOf, OverBudget, openMeter, pricedModel } from './meter'
@@ -10,6 +10,26 @@ const brokenOff = new MockLanguageModelV4({
     throw new Error('The connection broke off')
   },
 })
+
+type Part =
+  Extract<
+    Awaited<ReturnType<MockLanguageModelV4['doStream']>>['stream'],
+    ReadableStream
+  > extends ReadableStream<infer P>
+    ? P
+    : never
+const streaming = (chunks: Part[]) =>
+  new MockLanguageModelV4({
+    doStream: async () => ({ stream: simulateReadableStream({ chunks, chunkDelayInMs: 5 }) }),
+  })
+const finishReason = { unified: 'stop', raw: undefined } as const
+const tokens = (total: number | undefined) => ({
+  total,
+  noCache: total,
+  cacheRead: 0,
+  cacheWrite: 0,
+})
+const outputTokens = { total: 200, text: 200, reasoning: 0 }
 
 test('a call that breaks off is charged the most it can cost, and an empty budget stops the next', async () => {
   const budget = budgetOf('0.0020')
@@ -26,6 +46,57 @@ test('a call that breaks off is charged the most it can cost, and an empty budge
   // 3,000 tokens out at $0.50 a million.
   expect(meter.total.usd).toBeGreaterThanOrEqual(0.0015)
   await expect(ask()).rejects.toThrow(OverBudget)
+})
+
+test('a streamed call costs what it used', async () => {
+  const meter = openMeter('gpt-6-luna', budgetOf('0.0020'))
+  const { stream } = streamText({
+    model: meter.metered(
+      streaming([
+        { type: 'finish', finishReason, usage: { inputTokens: tokens(1_000), outputTokens } },
+      ]),
+    ),
+    prompt: 'Who won?',
+    maxOutputTokens: 3_000,
+  })
+  for await (const _ of stream);
+
+  // 1,000 tokens in at $0.10 a million and 200 out at $0.50.
+  expect(meter.total.usd).toBeCloseTo(0.0002, 8)
+  expect(meter.total.calls).toBe(1)
+})
+
+test.each([
+  // This is how the library ends a stream that OpenAI cut off.
+  ['ends without a usage', false],
+  ['is left by the visitor', true],
+])('a stream that %s is charged the most it can cost', async (_, isLeft) => {
+  const meter = openMeter('gpt-6-luna', budgetOf('0.0020'))
+  const visitor = new AbortController()
+  const { stream } = streamText({
+    model: meter.metered(
+      streaming([
+        { type: 'text-start', id: 'a' },
+        { type: 'text-delta', id: 'a', delta: 'Verstappen' },
+        {
+          type: 'finish',
+          finishReason,
+          usage: {
+            inputTokens: tokens(undefined),
+            outputTokens: { ...outputTokens, total: undefined },
+          },
+        },
+      ]),
+    ),
+    prompt: 'Who won?',
+    maxOutputTokens: 3_000,
+    abortSignal: visitor.signal,
+  })
+  for await (const part of stream) if (isLeft && part.type === 'text-delta') visitor.abort()
+
+  // 3,000 tokens out at $0.50 a million.
+  expect(meter.total.usd).toBeGreaterThanOrEqual(0.0015)
+  expect(meter.total.payers).toEqual({ unknown: 1 })
 })
 
 test('calls at the same moment cannot share the last of the budget', async () => {
