@@ -30,6 +30,8 @@ function Page() {
   const { visit, heading, isMoving, follow } = usePlace()
   const frame = useNewFrame()
   const season = use(loadSeason(`${visit.place.year}`))
+  // The weekend somebody goes to is named at once, unless it is one of another season.
+  const shown = heading.year === season.year ? heading : visit.place
   // Somebody who came through a link is offered the tour once, wherever they go next.
   const [cameToSession] = useState(visit.place.weekend !== null)
   return (
@@ -44,8 +46,8 @@ function Page() {
     >
       <Header
         season={season}
-        weekend={season.weekends.find((one) => one.id === heading.weekend)}
-        session={heading.session ?? 'race'}
+        weekend={season.weekends.find((one) => one.id === shown.weekend)}
+        session={shown.session ?? 'race'}
       />
       <FrameContext value={frame}>
         <ViewTransition key={visit.id}>

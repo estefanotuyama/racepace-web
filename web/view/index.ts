@@ -1,4 +1,5 @@
 export {
+  LATEST_YEAR,
   type Place,
   type PracticeView,
   placeIn,
@@ -12,6 +13,7 @@ export {
   raceViewIn,
   seasonAddress,
   seasonViewIn,
+  YEARS,
 } from './address'
 export { usePlace } from './place'
 export { createViewStore, useView, useYours, type ViewStore } from './store'

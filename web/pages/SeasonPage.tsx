@@ -8,7 +8,7 @@ import { Weekends } from '../picker'
 import { SeasonList } from '../standings'
 import { PointsChart } from '../timeline'
 import { Catch, Loading, namesOf, seasonColours, weekendName } from '../ui'
-import { seasonAddress, seasonViewIn } from '../view'
+import { LATEST_YEAR, seasonAddress, seasonViewIn } from '../view'
 import { Welcome, wasWelcomed } from '../welcome'
 import { BackToMine, Shell } from './Shell'
 import { useScreen } from './useScreen'
@@ -104,7 +104,9 @@ function Featured(props: {
       )}
       <a className="featured" href={href}>
         <span>
-          <span className="quiet">Latest race, {weekendName(weekend)}</span>
+          <span className="quiet">
+            {season.year === LATEST_YEAR ? 'Latest' : 'Last'} race, {weekendName(weekend)}
+          </span>
           <b>{openingOf(session, namesOf(season, session)).title}</b>
         </span>
         <span className="button button-ask">Open the race</span>

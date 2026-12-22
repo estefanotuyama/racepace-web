@@ -1,7 +1,8 @@
 import type { Season, Weekend } from '@racepace/core/session'
-import { useEffect, useMemo, useRef } from 'react'
-import { prepareSession } from '../files'
+import { type ReactNode, use, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { loadSeason, prepareSession } from '../files'
 import { Chevron, namesOf, seasonColours, sessionName, weekendName } from '../ui'
+import { YEARS } from '../view'
 import './picker.css'
 
 type Files = Weekend['sessions'][number]['files']
@@ -13,9 +14,12 @@ const prepare = (files: Files) => {
 
 type PickerProps = { season: Season; weekend: Weekend; session: string }
 
-/** The weekend's name, which opens every weekend of the season. */
+/** The weekend's name, which opens every weekend of every season. */
 export function WeekendPicker({ season, weekend, session }: PickerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [year, setYear] = useState(season.year)
+  // The weekends of one year stay until those of the other are here.
+  const [isMoving, startMove] = useTransition()
   useEffect(() => {
     const element = dialog.current
     // A press on the backdrop lands on the dialog itself, and a press on a link leaves.
@@ -28,22 +32,63 @@ export function WeekendPicker({ season, weekend, session }: PickerProps) {
   return (
     <>
       <h1 className="weekend-choice">
-        <button type="button" className="button choice" onClick={() => dialog.current?.showModal()}>
+        <button
+          type="button"
+          className="button choice"
+          onClick={() => {
+            setYear(season.year)
+            dialog.current?.showModal()
+          }}
+        >
           {weekendName(weekend)} <Chevron />
         </button>
       </h1>
       <dialog ref={dialog} className="picker" aria-label="Choose a weekend">
         <div className="picker-inside">
-          <p className="picker-head">
-            <b>{season.year}</b>
+          <div className="picker-head">
+            <Tabs label="Season" open={year}>
+              {YEARS.map((one) => (
+                <button
+                  key={one}
+                  type="button"
+                  aria-current={one === year ? true : undefined}
+                  onClick={() => startMove(() => setYear(one))}
+                >
+                  {one}
+                </button>
+              ))}
+            </Tabs>
             <button type="button" className="button" onClick={() => dialog.current?.close()}>
               Close
             </button>
-          </p>
-          <Weekends {...{ season, session }} open={weekend.id} />
+          </div>
+          <div className="picker-weekends" data-moving={isMoving}>
+            {year === season.year ? (
+              <Weekends {...{ season, session }} open={weekend.id} />
+            ) : (
+              <OtherYear {...{ year, session }} />
+            )}
+          </div>
         </div>
       </dialog>
     </>
+  )
+}
+
+function OtherYear({ year, session }: { year: number; session: string }) {
+  return <Weekends season={use(loadSeason(`${year}`))} session={session} open={null} />
+}
+
+/** Every season, on the page of one. */
+export function SeasonTabs({ year }: { year: number }) {
+  return (
+    <Tabs label="Season" open={year}>
+      {YEARS.map((one) => (
+        <a key={one} aria-current={one === year ? 'page' : undefined} href={`/${one}`}>
+          {one}
+        </a>
+      ))}
+    </Tabs>
   )
 }
 
@@ -124,21 +169,8 @@ function WeekendLink(props: {
 }
 
 export function SessionTabs({ season, weekend, session }: PickerProps) {
-  const tabs = useRef<HTMLElement>(null)
-  // On a phone the tabs scroll, and the open one can be outside.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another open tab is what moves them
-  useEffect(() => {
-    const open = tabs.current?.querySelector<HTMLElement>('[aria-current]')
-    if (open) tabs.current?.scrollTo({ left: open.offsetLeft - tabs.current.offsetLeft - 24 })
-    if (tabs.current) markHidden(tabs.current)
-  }, [weekend, session])
   return (
-    <nav
-      ref={tabs}
-      className="sessions"
-      aria-label="Session"
-      onScroll={(event) => markHidden(event.currentTarget)}
-    >
+    <Tabs label="Session" open={`${weekend.id} ${session}`}>
       {weekend.sessions.map(({ id, files }) =>
         files ? (
           <a
@@ -155,6 +187,35 @@ export function SessionTabs({ season, weekend, session }: PickerProps) {
           </span>
         ),
       )}
+    </Tabs>
+  )
+}
+
+type TabsProps = {
+  label: string
+  /** Which one is open. */
+  open: string | number
+  children: ReactNode
+}
+
+/** One line of choices. Where there is no room for all of them it scrolls. */
+function Tabs({ label, open, children }: TabsProps) {
+  const tabs = useRef<HTMLElement>(null)
+  // The open one can be out of sight.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another open tab is what moves them
+  useEffect(() => {
+    const chosen = tabs.current?.querySelector<HTMLElement>('[aria-current]')
+    if (chosen) tabs.current?.scrollTo({ left: chosen.offsetLeft - tabs.current.offsetLeft - 24 })
+    if (tabs.current) markHidden(tabs.current)
+  }, [open])
+  return (
+    <nav
+      ref={tabs}
+      className="tab-line"
+      aria-label={label}
+      onScroll={(event) => markHidden(event.currentTarget)}
+    >
+      {children}
     </nav>
   )
 }

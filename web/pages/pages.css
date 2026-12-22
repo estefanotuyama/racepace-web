@@ -41,7 +41,7 @@ header h1 .button {
   font-weight: 500;
   white-space: nowrap;
 }
-.sessions {
+.tab-line {
   display: flex;
   gap: 2px;
   min-width: 0;
@@ -49,7 +49,7 @@ header h1 .button {
   scrollbar-width: none;
 }
 /* Names that are cut off fade out, so they read as more and not as a mistake. */
-.sessions {
+.tab-line {
   --before: 0px;
   --after: 0px;
   mask-image: linear-gradient(
@@ -60,30 +60,34 @@ header h1 .button {
     transparent
   );
 }
-.sessions[data-before] {
+.tab-line[data-before] {
   --before: 28px;
 }
-.sessions[data-after] {
+.tab-line[data-after] {
   --after: 28px;
 }
-.sessions > * {
+.tab-line > * {
   border-radius: var(--corner);
   padding: 7px 13px;
   font-weight: 500;
   white-space: nowrap;
 }
-.sessions > :focus-visible {
+.tab-line > button {
+  border: 0;
+  background: none;
+}
+.tab-line > :focus-visible {
   outline-offset: -2px;
 }
-.sessions > a:hover {
+.tab-line > :is(a, button):hover:not([aria-current]) {
   background: var(--raised);
   text-decoration: none;
 }
-.sessions > span {
+.tab-line > span {
   color: var(--quiet-ink);
   opacity: 0.7;
 }
-.sessions > [aria-current] {
+.tab-line > [aria-current] {
   background: var(--ink);
   color: var(--on-ink);
   font-weight: 650;
@@ -338,7 +342,7 @@ header::after {
     gap: 12px;
     padding-right: 0;
   }
-  .sessions > * {
+  .tab-line > * {
     padding: 7px 10px;
   }
   .tabs button {
@@ -398,10 +402,10 @@ header::after {
     padding: 11px 6px 11px 2px;
     font-size: 15px;
   }
-  .sessions {
+  .tab-line {
     flex: 1;
   }
-  .sessions > * {
+  .tab-line > * {
     padding: 11px 10px;
   }
   .page main {

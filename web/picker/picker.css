@@ -17,8 +17,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
-  font-size: 17px;
+}
+.picker-weekends[data-moving="true"] {
+  opacity: 0.5;
 }
 .weekends {
   display: grid;

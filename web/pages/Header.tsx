@@ -1,5 +1,5 @@
 import type { Season, Weekend } from '@racepace/core/session'
-import { SessionTabs, WeekendPicker } from '../picker'
+import { SeasonTabs, SessionTabs, WeekendPicker } from '../picker'
 
 type Props = {
   season: Season
@@ -25,9 +25,7 @@ export function Header({ season, weekend, session }: Props) {
         </>
       ) : (
         <>
-          <span className="season-link">
-            {year} <span>season</span>
-          </span>
+          <SeasonTabs year={year} />
           <p className="motto quiet">See where a race was won, and argue with it.</p>
         </>
       )}

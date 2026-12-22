@@ -2,7 +2,7 @@
 
 Replay a Formula 1 race, see where it was won, and argue about it with an AI race engineer that answers with the timing data.
 
-It is being rebuilt from scratch and is not public yet. The season of 2026 is in it: races, sprints, qualifying and practice.
+It is being rebuilt from scratch and is not public yet. The seasons of 2025 and 2026 are in it: races, sprints, qualifying and practice.
 
 - **Replay.** Every car on the track, with the gap between two drivers as the timeline.
 - **Comparisons that say what they count.** Which laps, on which tyres, and which were left out and why. With fewer than five fair laps there is no number.
