@@ -221,6 +221,64 @@ def lead_ms(session, a, b, number):
     return session["laps"][b, number]["endMs"] - session["laps"][a, number]["endMs"]
 
 
+def gap_by_lap(session, a, b):
+    """The lead at the end of every lap, without the laps on which either car saw a red flag."""
+    leads = []
+    for number in range(session["lapsPlanned"] + 1):
+        laps = [session["laps"].get((driver, number)) for driver in (a, b)]
+        red = any(lap and "red" in (lap["track"] or []) for lap in laps)
+        leads.append(None if red else lead_ms(session, a, b, number))
+    return leads
+
+
+def order_after_lap(session, lap):
+    done = [
+        session["laps"][r["driver"], lap]
+        for r in session["result"]
+        if finished(session, r["driver"], lap)
+    ]
+    done.sort(key=lambda row: row["position"])
+    stopped = any("red" in (row["track"] or []) for row in done)
+    rows = [
+        {
+            "driver": row["driver"],
+            "place": row["position"],
+            "gapMs": None if stopped else row["endMs"] - done[0]["endMs"],
+            "lapsDown": 0,
+            "tyre": row["tyre"],
+        }
+        for row in done
+    ]
+    others = [r for r in session["result"] if not finished(session, r["driver"], lap)]
+    for result in (r for r in others if r["outcome"] == "finished"):
+        driver, completed = result["driver"], result["lapsCompleted"]
+        rows.append(
+            {
+                "driver": driver,
+                "place": result["position"],
+                "gapMs": None,
+                "lapsDown": lap - completed,
+                "tyre": session["laps"][driver, completed]["tyre"],
+            }
+        )
+    out = {"place": None, "gapMs": None, "lapsDown": 0, "tyre": None}
+    return rows + [{"driver": r["driver"], **out} for r in others if r["outcome"] != "finished"]
+
+
+def typical_pace(session, laps, rules):
+    rows = []
+    for driver in (r["driver"] for r in session["result"]):
+        times = [
+            session["laps"][driver, n]["timeMs"]
+            for n in range(laps[0], laps[1] + 1)
+            if why_not_clean(session, driver, n) is None
+            and not ("clear-air" in rules and in_traffic(session, driver, n))
+        ]
+        if len(times) >= ENOUGH_LAPS:
+            rows.append({"driver": driver, "medianMs": median(times), "laps": len(times)})
+    return sorted(rows, key=lambda row: (row["medianMs"], row["driver"]))
+
+
 def phase_of(session, a, b, number):
     laps = [session["laps"][driver, number] for driver in (a, b)]
     track = {state for lap in laps for state in lap["track"]}
@@ -587,6 +645,14 @@ def race_cases(session):
         yield find_moments, {"laps": laps, "drivers": None}
     if planned >= 50:
         yield find_moments, {"laps": [40, 50], "drivers": None}
+    for other in drivers[1:]:
+        yield gap_by_lap, {"a": drivers[0], "b": other}
+    around_red_flag = {45, 46, 47, 48} if session["weekend"] == "mexico-city" else set()
+    for lap in sorted({1, 10, planned // 2, planned} | around_red_flag):
+        yield order_after_lap, {"lap": lap}
+    for laps in (full, [planned - 9, planned]):
+        for rules in ([], ["clear-air"]):
+            yield typical_pace, {"laps": laps, "rules": rules}
 
 
 def best_lap(session, driver, segment):
@@ -667,6 +733,9 @@ CALLS = {
     compare_laps: "compareLaps",
     long_runs: "longRuns",
     season_story: "seasonStory",
+    gap_by_lap: "gapByLap",
+    order_after_lap: "orderAfterLap",
+    typical_pace: "typicalPace",
 }
 
 if __name__ == "__main__":

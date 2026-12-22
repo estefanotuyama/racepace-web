@@ -6,4 +6,14 @@ export { comparePace } from './pace'
 export { withoutPenalty } from './penalty'
 export { longRuns } from './practice'
 export { compareLaps } from './qualifying'
+export {
+  endOfLapMs,
+  gapByLap,
+  lapAt,
+  ledToTheEndFrom,
+  type OrderRow,
+  orderAfterLap,
+  type PaceRow,
+  typicalPace,
+} from './race'
 export { seasonStory } from './season'

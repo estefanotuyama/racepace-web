@@ -26,7 +26,7 @@ Sessions include a normal race, a wet race, a red flag race, a race with no car 
 ## Where the right answers come from
 
 - **Facts:** the official result.
-- **Calculations:** a separate Python script, `evals/answers`, written from [CALCULATIONS.md](CALCULATIONS.md) by someone who had not seen `core`. A test compares the two on 1,787 questions. If they disagree, we find out why.
+- **Calculations:** a separate Python script, `evals/answers`, written from [CALCULATIONS.md](CALCULATIONS.md) by someone who had not seen `core`. A test compares the two on 1,904 questions. If they disagree, we find out why.
 - **Planted truth:** we know it because we put it there.
 - **Judgement:** Estéfano decides, and the reason is written in the case.
 

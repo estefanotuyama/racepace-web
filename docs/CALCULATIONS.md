@@ -63,6 +63,20 @@ A way with fewer than 5 laps has no answer. The verdict is the first of these th
 
 `b`'s end of that lap minus `a`'s. Positive: `a` is ahead. Before lap 1 it is 0. Unknown if either end is unknown.
 
+**On the chart:** `gapByLap` is the lead at the end of every lap, from 0 before the start. There is no value on a lap with a red flag, or once either has no end for a lap.
+
+## The order after a lap: `orderAfterLap(session, lap)`
+
+In this order:
+
+1. The cars that finished the lap, by their place at its end, with the gap between their end of this lap and the leader's. There are no gaps when any of them had a red flag on this lap.
+2. The cars that took the flag without driving this lap, by their official place, with how many laps short they were and the tyre of their last lap.
+3. The cars that were out, in the order of the result.
+
+## Typical pace: `typicalPace(session, laps, rules)`
+
+For each driver alone: the median of their own clean laps in the range, fastest first, equal ones by code. With `clear-air`, a lap started within a second of any other car does not count. `same-tyre` changes nothing, because nobody is compared. A driver with fewer than 5 laps is left out.
+
 ## Where a gap came from: `explainGap(session, a, b, laps)`
 
 Splits the change in lead over a range into phases that add up exactly. Without a range: lap 1 to the last lap both finished. **Can't tell**, reason `no-shared-laps`, if they share no finished lap in the whole race, reason `lap-not-reached` if one of them did not finish the last lap of the range, and reason `no-clock`, if any lead in the range, or the one before it, is unknown.

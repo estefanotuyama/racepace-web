@@ -4,10 +4,13 @@ import {
   type Evidence,
   explainGap,
   findMoments,
+  gapByLap,
   getFacts,
   longRuns,
+  orderAfterLap,
   type Row,
   seasonStory,
+  typicalPace,
   withoutPenalty,
 } from '@racepace/core/analysis'
 import type { Rule } from '@racepace/core/rules'
@@ -25,6 +28,7 @@ type Args = {
   a: string
   b: string
   driver: string
+  lap: number
   drivers: [string, ...string[]]
   laps: [number, number]
   rules: Rule[]
@@ -49,7 +53,7 @@ test.each([...new Set(cases.map((c) => c.call))])('%s agrees with the separate a
 
 test('every answer has its own id, and a view the page accepts', () => {
   const questions = new Map<string, string>()
-  for (const { fixture, call, args } of cases) {
+  for (const { fixture, call, args } of cases.filter((c) => !DRAWN.includes(c.call))) {
     const { id, view } = ask({ fixture, call, args })
     const question = JSON.stringify([fixture, call, args])
     expect(questions.get(id) ?? question).toBe(question)
@@ -82,8 +86,20 @@ function ask({ fixture, call, args }: Omit<Case, 'answer'>): Evidence {
   throw new Error(`No ${call} for ${fixture}`)
 }
 
+/** What the chart and the lists draw. It is plain rows, not evidence. */
+const DRAWN = ['gapByLap', 'orderAfterLap', 'typicalPace']
+
+function drawn({ fixture, call, args }: Case): unknown {
+  const session = sessionFixture(fixture)
+  if (session.kind !== 'race' && session.kind !== 'sprint') throw new Error('Only for races')
+  if (call === 'gapByLap') return gapByLap(session, args.a, args.b)
+  if (call === 'orderAfterLap') return orderAfterLap(session, args.lap)
+  return typicalPace(session, args.laps, args.rules)
+}
+
 /** Our evidence in the shape the Python script writes. */
 function answer(asked: Case): unknown {
+  if (DRAWN.includes(asked.call)) return drawn(asked)
   const evidence = ask(asked)
   switch (asked.call) {
     case 'comparePace':
