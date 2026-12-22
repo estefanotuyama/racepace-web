@@ -1,0 +1,71 @@
+import type { ModelName } from '@racepace/engineer/agent'
+import { type LanguageModelMiddleware, wrapLanguageModel } from 'ai'
+
+/** Dollars per million tokens, checked on 2026-12-22. */
+const PRICES: Record<ModelName, { input: number; cached: number; output: number }> = {
+  'gpt-6-luna': { input: 0.1, cached: 0.01, output: 0.5 },
+  'gpt-5.6-luna': { input: 0.2, cached: 0.02, output: 1.2 },
+}
+
+export type Spending = {
+  usd: number
+  calls: number
+  inputTokens: number
+  cachedTokens: number
+  outputTokens: number
+  /** Who OpenAI says paid for each call. `openai` seems to mean the free shared tokens. */
+  payers: Record<string, number>
+}
+
+export class OverBudget extends Error {}
+
+/** What a whole run may still spend. Every meter of the run draws from it. */
+export type Budget = { leftUsd: number }
+
+/**
+ * Counts what every call costs at full price, free or not, and refuses new calls once the budget
+ * is used up.
+ */
+export function openMeter(name: ModelName, budget: Budget) {
+  const price = PRICES[name]
+  const total: Spending = {
+    usd: 0,
+    calls: 0,
+    inputTokens: 0,
+    cachedTokens: 0,
+    outputTokens: 0,
+    payers: {},
+  }
+  const middleware: LanguageModelMiddleware = {
+    specificationVersion: 'v4',
+    wrapGenerate: async ({ doGenerate }) => {
+      if (budget.leftUsd <= 0) throw new OverBudget('The run has used its budget')
+      const result = await doGenerate()
+      const input = result.usage.inputTokens.total ?? 0
+      const cached = result.usage.inputTokens.cacheRead ?? 0
+      const output = result.usage.outputTokens.total ?? 0
+      const fresh = input - cached
+      const usd = (fresh * price.input + cached * price.cached + output * price.output) / 1e6
+      budget.leftUsd -= usd
+      total.usd += usd
+      total.calls += 1
+      total.inputTokens += input
+      total.cachedTokens += cached
+      total.outputTokens += output
+      const payer = payerOf(result.response?.body)
+      total.payers[payer] = (total.payers[payer] ?? 0) + 1
+      return result
+    },
+  }
+  return {
+    total,
+    /** The same model, with every call counted. */
+    metered: (model: Parameters<typeof wrapLanguageModel>[0]['model']) =>
+      wrapLanguageModel({ model, middleware }),
+  }
+}
+
+function payerOf(body: unknown): string {
+  const { billing } = (body ?? {}) as { billing?: { payer?: string } }
+  return billing?.payer ?? 'unknown'
+}

@@ -1,0 +1,44 @@
+import { expect, test } from 'vitest'
+import { hasLooseReferences, saysNumber, timesIn, typedFigures } from './figures'
+
+/** A grader that is wrong makes every score wrong, so these are sentences the engineer has written. */
+
+test.each([
+  ['Verstappen was faster by {e1.by} a lap.', []],
+  ['He gained most from lap 40 to 58, after the stop on lap 34.', []],
+  ['Norris took pole in Q3 of the 2026 race, round 20, with the best sector 1.', []],
+  ['He was faster by 0.257 s a lap.', ['0.257']],
+  ['Norris made one stop, while Verstappen made two stops.', ['one stop', 'two stops']],
+  ['His five-second penalty dropped him.', ['five-second']],
+  ['He finished fifth, not in fourth place.', ['finished fifth', 'fourth place']],
+  ['He lapped in 1:27.335.', ['1:27.335']],
+])('figures the model typed itself: %s', (text, figures) => {
+  expect(typedFigures(text)).toEqual(figures)
+})
+
+test.each([
+  ['Norris stopped once. {e1.result.1.stops} {e2.by}', true],
+  ['{e1.by}', true],
+  ['Norris stopped {e1.result.1.stops} time.', false],
+  ['He was faster by {e1.by}.', false],
+])('references piled up after the sentence: %s', (text, loose) => {
+  expect(hasLooseReferences(text)).toBe(loose)
+})
+
+test('times are read in every way people write them', () => {
+  expect(timesIn('0.257 s, 20.6 seconds, a 5-second penalty and 1:27.470')).toEqual([
+    87_470, 257, 20_600, 5_000,
+  ])
+  expect(timesIn('lap 40 of 58, 442 points')).toEqual([])
+})
+
+test.each([
+  ['He made 1 stop.', 1, true],
+  ['Piastri stopped once.', 1, true],
+  ['He finished 6th.', 6, true],
+  ['He stopped on lap 14.', 1, false],
+  ['The gap was 1.672 s.', 1, false],
+  ['Antonelli has 442 points.', 442, true],
+])('whether a number is said: %s has %i', (text, number, said) => {
+  expect(saysNumber(text, number)).toBe(said)
+})
