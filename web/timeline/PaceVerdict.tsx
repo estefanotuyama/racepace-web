@@ -23,7 +23,13 @@ export function PaceVerdict(props: {
 }) {
   const { pace, view, nameOf, send } = props
   const { rules, laps } = view
-  const { faster, by } = pace.outcome.values
+  const { faster, by, verdict } = pace.outcome.values
+  const conclusion = () => {
+    if (!pace.outcome.found || by?.is !== 'time') return 'Not enough laps to compare.'
+    return verdict?.is === 'name' && verdict.name === 'too-close'
+      ? `Too close to call: ${paceText(by.ms)} a lap apart.`
+      : `${faster?.is === 'driver' ? nameOf(faster.driver) : ''} ${paceText(by.ms)} a lap faster.`
+  }
   const reasons = new Map<string, number>()
   for (const { reason } of pace.lapsLeftOut) reasons.set(reason, (reasons.get(reason) ?? 0) + 1)
   const toggle = (rule: (typeof rules)[number]) =>
@@ -35,13 +41,7 @@ export function PaceVerdict(props: {
   return (
     <div className="pace-verdict">
       <p title={leftOut.length ? `Left out: ${leftOut.join(', ')}` : undefined}>
-        <b>
-          {pace.outcome.found
-            ? by?.is === 'time' && faster?.is === 'driver'
-              ? `${nameOf(faster.driver)} ${paceText(by.ms)} a lap faster.`
-              : 'Equally fast.'
-            : 'Not enough laps to compare.'}
-        </b>{' '}
+        <b>{conclusion()}</b>{' '}
         <span className="quiet">
           {pace.lapsUsed.length} laps count
           {leftOut.length ? `. Left out: ${leftOut.join(', ')}` : ''}.

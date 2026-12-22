@@ -1,3 +1,4 @@
+import { inARow } from '@racepace/core/analysis'
 import type { RaceSession } from '@racepace/core/session'
 import type { LapRange } from '@racepace/core/view'
 import { useId } from 'react'
@@ -53,7 +54,7 @@ export function PaceChart(props: Props) {
   const [firstMs, secondMs] = pair.map(
     (driver) => new Map(timesOf(driver).map((lap) => [lap.lap, lap.ms])),
   )
-  const stretches = inARow(counted).map((stretch) =>
+  const stretches = inARow(counted, (lap) => lap).map((stretch) =>
     stretch.flatMap((lap): Place[] => {
       const [a, b] = [firstMs?.get(lap), secondMs?.get(lap)]
       return a == null || b == null ? [] : [{ x: scale.x(lap - 0.5), first: y(a), second: y(b) }]
@@ -158,17 +159,6 @@ export function PaceChart(props: Props) {
 
 /** Where a lap is on the chart: the heights of both times. */
 type Place = { x: number; first: number; second: number }
-
-/** `[3, 4, 5, 9]` is two stretches, because the laps between them do not count. */
-function inARow(laps: readonly number[]): number[][] {
-  const found: number[][] = []
-  for (const lap of [...laps].sort((a, b) => a - b)) {
-    const open = found.at(-1)
-    if (open?.at(-1) === lap - 1) open.push(lap)
-    else found.push([lap])
-  }
-  return found
-}
 
 /** The areas between the two lines, cut where the lines meet, so each has one faster driver. */
 function between(stretch: readonly Place[]): Place[][] {

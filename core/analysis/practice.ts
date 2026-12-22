@@ -9,7 +9,7 @@ import {
   orNull,
   time,
 } from './evidence'
-import { expectAskable, median } from './laps'
+import { expectAskable, inARow, median } from './laps'
 
 const FEWEST_LAPS = 6
 /** Slower than this against the best lap of the run is a lap taken easy. */
@@ -19,11 +19,11 @@ export type SteadyRun = {
   driver: string
   tyre: Lap['tyre']
   medianMs: number
-  /** The laps that count, in order. A lap taken easy in between is left out. */
+  /** In a row, without a gap. */
   laps: readonly { lap: number; ms: number }[]
 }
 
-/** Runs of steady laps on one set of tyres, fastest first. */
+/** Runs of steady laps in a row on one set of tyres, fastest first. */
 export function steadyRuns(
   session: PracticeSession,
   /** Null for everyone. */
@@ -37,9 +37,15 @@ export function steadyRuns(
     stints.set(key, [...(stints.get(key) ?? []), lap])
   }
   return [...stints.values()]
-    .flatMap(steadyRun)
-    .sort((x, y) => x.medianMs - y.medianMs || (x.driver < y.driver ? -1 : 1))
+    .flatMap(runsIn)
+    .sort(
+      (x, y) =>
+        x.medianMs - y.medianMs ||
+        (x.driver < y.driver ? -1 : x.driver > y.driver ? 1 : firstLap(x) - firstLap(y)),
+    )
 }
+
+const firstLap = (run: SteadyRun) => run.laps[0]?.lap ?? 0
 
 /** Race practice, as evidence. */
 export function longRuns(
@@ -69,7 +75,7 @@ export function longRuns(
   })
 }
 
-function steadyRun(stint: readonly Lap[]): SteadyRun[] {
+function runsIn(stint: readonly Lap[]): SteadyRun[] {
   const timed = stint.flatMap((lap) => {
     const green = lap.track?.length === 1 && lap.track[0] === 'green'
     const free = lap.pitInMs === null && lap.pitOutMs === null
@@ -77,14 +83,16 @@ function steadyRun(stint: readonly Lap[]): SteadyRun[] {
   })
   const best = Math.min(...timed.map(({ ms }) => ms))
   const steady = timed.filter(({ ms }) => ms <= best * SLOWEST_SHARE)
-  const first = steady[0]
-  if (!first || steady.length < FEWEST_LAPS) return []
-  return [
-    {
-      driver: first.lap.driver,
-      tyre: first.lap.tyre,
-      medianMs: median(steady.map(({ ms }) => ms)),
-      laps: steady.map(({ lap, ms }) => ({ lap: lap.lap, ms })),
-    },
-  ]
+  return inARow(steady, ({ lap }) => lap.lap).flatMap((run) => {
+    const [first] = run
+    if (!first || run.length < FEWEST_LAPS) return []
+    return [
+      {
+        driver: first.lap.driver,
+        tyre: first.lap.tyre,
+        medianMs: median(run.map(({ ms }) => ms)),
+        laps: run.map(({ lap, ms }) => ({ lap: lap.lap, ms })),
+      },
+    ]
+  })
 }

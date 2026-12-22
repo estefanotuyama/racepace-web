@@ -32,17 +32,20 @@ function summary(evidence: Evidence, nameOf: (driver: string) => string) {
   switch (calculation) {
     case 'pace': {
       const all = lapsUsed.length + lapsLeftOut.length
-      const { by, faster } = outcome.values
+      const { by, faster, verdict } = outcome.values
       const counted = `${rules ? `, ${rules}` : ''}${laps}`
-      return outcome.found && by?.is === 'time' && faster?.is === 'driver'
-        ? {
-            figure: `${paceText(by.ms)} a lap`,
-            line: `${nameOf(faster.driver)} faster, median of ${lapsUsed.length} laps${counted}`,
-          }
-        : {
-            figure: `${lapsUsed.length} of ${all} laps count`,
-            line: `Too few to compare${counted}`,
-          }
+      if (!outcome.found || by?.is !== 'time') {
+        return {
+          figure: `${lapsUsed.length} of ${all} laps count`,
+          line: `Too few to compare${counted}`,
+        }
+      }
+      const isTooClose = verdict?.is === 'name' && verdict.name === 'too-close'
+      const who = faster?.is === 'driver' && !isTooClose ? `${nameOf(faster.driver)} faster` : null
+      return {
+        figure: `${paceText(by.ms)} a lap`,
+        line: `${who ?? 'Too close to call'}, median of ${lapsUsed.length} laps${counted}`,
+      }
     }
     case 'gap': {
       const { gained, gainedBy } = outcome.values
