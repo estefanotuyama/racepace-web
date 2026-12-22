@@ -558,7 +558,7 @@ def season_story(season, kind, names):
         left = race * to_come.count("race") + sprint * to_come.count("sprint")
         (best, top), (_, second) = sorted(points.items(), key=lambda item: -item[1])[:2]
         if settled is None and top - second > left:
-            settled = {"round": weekend["round"], "name": best}
+            settled = {"round": weekend["round"], "at": weekend["name"], "name": best}
     return {"rounds": rounds, "changes": changes, "settled": settled}
 
 

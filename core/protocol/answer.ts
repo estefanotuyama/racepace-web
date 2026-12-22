@@ -17,7 +17,8 @@ export type Answer = z.infer<typeof answerSchema>
 /** Evidence by its short name in this answer, such as e1. */
 export type EvidenceByRef = ReadonlyMap<string, Evidence>
 
-const REFERENCE = /\{(e\d+)\.([a-zA-Z]+)(?:\.(\w+)\.([a-zA-Z]+))?\}/g
+/** Anything in braces is meant as a reference, so a broken one is noticed. */
+const REFERENCE = /\{([^{}]*)\}/g
 
 /** Fills in the references. The ones that point at nothing are listed and left as they are. */
 export function fillIn(
@@ -26,7 +27,8 @@ export function fillIn(
   nameOf: (code: string) => string,
 ): { text: string; unknown: string[] } {
   const unknown: string[] = []
-  const filled = text.replace(REFERENCE, (reference, ref, key, row, column) => {
+  const filled = text.replace(REFERENCE, (reference, path: string) => {
+    const [ref = '', key = '', row, column] = path.split('.')
     const value = lookUp(evidence.get(ref), key, row, column)
     if (value) return write(value, nameOf)
     unknown.push(reference)
@@ -36,16 +38,33 @@ export function fillIn(
 }
 
 /**
- * How each row of a table is called: by its driver when every driver has one row, and by its
- * number otherwise.
+ * How each row of a table is called: by what it is about, such as VER or same-tyre, by its laps,
+ * such as 31-32, or by its number when neither tells the rows apart.
  */
 export function rowNames(rows: readonly Row[]): string[] {
-  const drivers = rows.flatMap(({ driver }) => (driver?.is === 'driver' ? [driver.driver] : []))
-  const oneEach = drivers.length === rows.length && new Set(drivers).size === rows.length
-  return oneEach ? drivers : rows.map((_, i) => `${i + 1}`)
+  const about = rows.map((row) => codeOf(Object.values(row)[0]))
+  const laps = rows.map(({ from, to }) => (from && to ? `${codeOf(from)}-${codeOf(to)}` : null))
+  const tellsApart = (names: (string | null)[]): names is string[] =>
+    !names.includes(null) && new Set(names).size === rows.length
+  return [about, laps].find(tellsApart) ?? rows.map((_, i) => `${i + 1}`)
 }
 
-/** `{e1.by}` is a value. `{e1.phases.2.gained}` and `{e1.result.VER.place}` are table cells. */
+function codeOf(value: Value | null | undefined): string | null {
+  switch (value?.is) {
+    case 'driver':
+      return value.driver
+    case 'team':
+      return value.team
+    case 'name':
+      return value.name
+    case 'lap':
+      return `${value.lap}`
+    default:
+      return null
+  }
+}
+
+/** `{e1.by}` is a value. `{e1.phases.31-32.gained}` and `{e1.result.VER.place}` are table cells. */
 function lookUp(evidence: Evidence | undefined, key: string, row?: string, column?: string) {
   if (!evidence) return null
   const { outcome } = evidence

@@ -283,7 +283,14 @@ function seasonAnswer(evidence: Evidence) {
       leader: bare(row, 'leader'),
     })),
     changes: (result?.tables.changes ?? []).map((row) => round(row)),
-    settled: settled === null ? null : { round: settled, name: bare(result?.values, 'champion') },
+    settled:
+      settled === null
+        ? null
+        : {
+            round: settled,
+            at: bare(result?.values, 'settledAt'),
+            name: bare(result?.values, 'champion'),
+          },
   }
 }
 

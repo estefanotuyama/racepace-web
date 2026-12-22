@@ -70,8 +70,10 @@ function table(ref: string, key: string, rows: Row[]): string[] {
   if (!first) return [`${key}: none`]
   const columns = Object.keys(first)
   const names = rowNames(rows)
+  // The model copies this example, so it has to be a cell with a figure in it.
+  const example = columns.findLast((column) => first[column] && first[column].is !== 'driver')
   return [
-    `${key}, cite a cell as {${ref}.${key}.${names[0]}.${columns.at(-1)}}`,
+    `${key}, cite a cell as {${ref}.${key}.${names[0]}.${example}}`,
     ['', ...columns].join(' | '),
     ...rows.map((row, i) =>
       [names[i], ...columns.map((column) => (row[column] ? write(row[column]) : '-'))].join(' | '),

@@ -65,6 +65,7 @@ export function seasonStory(season: Season, kind: Kind, pair: [string, string]):
         secondPlace: orNull(placeOf(last, kind, b), place),
         champion: orNull(settled?.name, who),
         settledInRound: orNull(settled?.round, (round) => name(`${round}`)),
+        settledAt: orNull(season.weekends.find((w) => w.round === settled?.round)?.name, name),
       },
       tables: { rounds: table, changes },
     },

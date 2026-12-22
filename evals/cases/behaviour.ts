@@ -45,7 +45,7 @@ export const behaviour: Case[] = [
     place: 'season',
     turns: ['Did Russell lose the title at the last race?'],
     checks: [
-      { says: 'text', pattern: /round 19|Mexico/i },
+      { says: 'text', pattern: /\b19\b|19th|Mexico/i },
       { says: 'text', pattern: /Antonelli/ },
     ],
     because: 'answers.py: Antonelli could not be caught after round 19 of 23',

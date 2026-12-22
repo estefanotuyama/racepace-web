@@ -132,4 +132,4 @@ Fuel is unknown, and it can be worth more than the differences. Every answer fro
 
 `kind` is drivers or teams. For the named pair: points after each round, who led between them, and each round where the lead between them changed hands: the other one is ahead than whoever was ahead last. A tie changes nothing.
 
-**When the title was settled:** the first round after which the margin of the championship leader, whoever the pair is, over second is more than anyone could still score. What is left is 25 for each race to come and 8 for each sprint, or 43 and 15 for a team. A margin exactly equal is not settled.
+**When the title was settled:** the first round after which the margin of the championship leader, whoever the pair is, over second is more than anyone could still score. What is left is 25 for each race to come and 8 for each sprint, or 43 and 15 for a team. A margin exactly equal is not settled. The answer gives the round and the name of its weekend.
