@@ -138,6 +138,21 @@ main:has(.stage-empty) .chart {
   fill: none;
   stroke-width: 1.5px;
 }
+.faster-area,
+.faster-lap {
+  opacity: 0.45;
+}
+.faster-lap {
+  stroke-width: 5px;
+}
+.pace-lines path {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.pace-lines [data-dashed="true"] {
+  stroke-dasharray: 5 4;
+}
 .lap-counted,
 .lap-left-out {
   stroke-width: 1.5px;

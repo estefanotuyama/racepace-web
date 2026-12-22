@@ -3,6 +3,7 @@ import type { RaceSession } from '@racepace/core/session'
 import type { LapRange } from '@racepace/core/view'
 import { useId, useMemo } from 'react'
 import { Mark } from './Reading'
+import { Stripes } from './Stripes'
 import { type LapScale, roundStep, spread } from './scale'
 
 type Props = {
@@ -77,18 +78,7 @@ export function GapChart(props: Props) {
 
   return (
     <g>
-      {areTeammates && (
-        <pattern
-          id={stripes}
-          width="7"
-          height="7"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="7" height="7" fill="var(--surface)" />
-          <rect width="4" height="7" fill={colourOf(second)} />
-        </pattern>
-      )}
+      {areTeammates && <Stripes id={stripes} colour={colourOf(second)} />}
       <Stoppages session={session} scale={scale} top={TOP} bottom={bottom} isSmall={isSmall} />
       {laps && (
         <rect

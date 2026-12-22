@@ -29,7 +29,7 @@ export const LAP_COLUMNS: Columns = {
   rows: 1,
 }
 /** Here everybody only has a lap time. */
-const PACE_COLUMNS: Columns = { ...LAP_COLUMNS, named: 188, coded: 146 }
+const PACE_COLUMNS: Columns = { ...LAP_COLUMNS, named: 196, coded: 146 }
 
 const LEFT_OUT: Record<string, string> = {
   start: 'the start',

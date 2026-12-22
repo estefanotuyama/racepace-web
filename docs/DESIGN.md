@@ -29,6 +29,7 @@ Approved by Estéfano, 2026-12-21. Screens: [RacePace design](https://claude.ai/
 - Going from one session to another never empties the screen: the header changes at once, the old page stays until the new one is ready, and then fades over. Something that loads says so in the place where it will stand.
 - Nothing a visitor chooses changes the size of a chart or moves its neighbours.
 - **Every chart says its exact values** in one line above it, always in the same place, so nothing covers the chart or runs along with the mouse. Where somebody points there is only a thin line with a dot on every curve. Otherwise the values belong to the current lap or round. On two qualifying laps the same place is marked on the track.
+- **Lap times are two lines, filled between them with the colour of whoever was faster**, like the gap and the qualifying chart. Laps that do not count are faint dots and interrupt the lines. The second of two teammates is dashed and striped.
 - **Pressing a driver in a list adds them, and pressing them again takes them out.** A race and a qualifying compare exactly two. With one place free, the old comparison fades and the page asks for a driver. With both taken, another driver replaces the second.
 - A weekend is called by its city, with the first three of the race.
 - Another weekend opens the same kind of session as the one on screen.
