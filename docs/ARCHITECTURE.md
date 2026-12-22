@@ -159,8 +159,8 @@ Assume every question may be hostile. The main defence is that the engineer has 
 
 | Threat | Defence |
 |---|---|
-| Someone spends our money | Bot check, 20 questions a day per visitor, a daily budget of $0.15 for the whole site (about 300 questions at the measured cost), then OpenAI's enforced $5 monthly stop, which can run slightly over |
-| Many questions at once slip past the limit | The most a question may cost, one cent, is reserved before the model runs, by one object that handles requests one at a time. A call that could go over that cent is not made |
+| Someone spends our money | Bot check, 20 questions or $0.05 a day per visitor and two at the same moment, a daily budget of $0.15 for the whole site (about 300 questions at the measured cost), then OpenAI's enforced $5 monthly stop, which can run slightly over |
+| Many questions at once slip past the limit | The most a question may cost, one cent, is reserved before the model runs, by one object that handles requests one at a time. A call that could go over that cent is not made, counting every byte as a token |
 | Closing the tab to dodge the count | A question is charged its full reservation unless the real cost is known. Unfinished reservations close themselves at full price, and retries count |
 | Reusing a bot check | Each one is accepted once, and the limits object remembers it |
 | "Ignore your instructions" | Tools only read race data. No web, no code, no files |

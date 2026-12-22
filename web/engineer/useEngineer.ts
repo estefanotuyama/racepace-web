@@ -14,6 +14,7 @@ type Ending =
   | 'busy'
   | 'visitor-limit'
   | 'budget-used'
+  | 'crowded'
   | 'offline'
 
 export type Exchange = {
@@ -31,6 +32,8 @@ export type Exchange = {
 export function useEngineer(onView: (view: View) => void) {
   const [exchanges, setExchanges] = useState<readonly Exchange[]>([])
   const work = useRef<AbortController | null>(null)
+  // Only an accepted question starts a conversation on the server.
+  const hasConversation = useRef(false)
   useEffect(() => () => work.current?.abort(), [])
   const last = exchanges.at(-1)
   const isBusy = last !== undefined && !last.answer && !last.ended
@@ -64,7 +67,7 @@ export function useEngineer(onView: (view: View) => void) {
     try {
       const response = await fetch('/api/questions', {
         method: 'POST',
-        body: JSON.stringify({ text: question, view, startsOver: exchanges.length === 0 }),
+        body: JSON.stringify({ text: question, view, startsOver: !hasConversation.current }),
         signal: stop.signal,
       })
       if (response.status === 409) {
@@ -75,6 +78,7 @@ export function useEngineer(onView: (view: View) => void) {
         return change((exchange) => ({ ...exchange, ended: error }))
       }
       if (!response.ok || !response.body) throw new Error(`The engineer sent ${response.status}`)
+      hasConversation.current = true
       for await (const line of linesOf(response.body)) {
         if (line) hear(eventSchema.parse(JSON.parse(line)))
       }

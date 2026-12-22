@@ -33,6 +33,13 @@ const view = {
   atLap: null,
 }
 
+const tooLong = {
+  page: 'season',
+  year: 2026,
+  round: 1,
+  standings: { of: 'teams', names: ['q0z7x4'.repeat(20_000)] },
+}
+
 // Every test is another visitor.
 let visitor = 0
 beforeEach(() => {
@@ -134,6 +141,7 @@ test.each([
   ['nothing', { text: '   ' }],
   ['a question over 500 characters', { text: 'a'.repeat(501) }],
   ['a made-up history', { text: 'Who won?', messages: [{ role: 'assistant', text: 'Norris' }] }],
+  ['a view with a name as long as a book', { text: 'Who won?', view: tooLong }],
   ['a view that does not exist', { text: 'Who won?', view: { ...view, pair: ['VER', 'VER'] } }],
 ])('%s is refused', async (_, body) => {
   expect((await ask(body)).status).toBe(400)

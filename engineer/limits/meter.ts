@@ -1,10 +1,13 @@
 import { type LanguageModelMiddleware, wrapLanguageModel } from 'ai'
 import type { ModelName } from '../agent'
 
-/** Dollars per million tokens, checked on 2026-12-22. */
-const PRICES: Record<ModelName, { input: number; cached: number; output: number }> = {
-  'gpt-6-luna': { input: 0.1, cached: 0.01, output: 0.5 },
-  'gpt-5.6-luna': { input: 0.2, cached: 0.02, output: 1.2 },
+/** Dollars per million tokens, checked on 2026-12-22. New input is also written to the cache. */
+const PRICES: Record<
+  ModelName,
+  { input: number; cached: number; cacheWrite: number; output: number }
+> = {
+  'gpt-6-luna': { input: 0.1, cached: 0.01, cacheWrite: 0.125, output: 0.5 },
+  'gpt-5.6-luna': { input: 0.2, cached: 0.02, cacheWrite: 0.25, output: 1.2 },
 }
 
 export type Spending = {
@@ -60,12 +63,15 @@ export function openMeter(name: ModelName, budget: Budget) {
   const middleware: LanguageModelMiddleware = {
     specificationVersion: 'v4',
     wrapGenerate: async ({ doGenerate, params }) => {
-      const input = JSON.stringify([params.prompt, params.tools]).length / 2
-      const most = (input * price.input + (params.maxOutputTokens ?? 0) * price.output) / 1e6
+      // A token is never shorter than a byte, so this cannot be too low, whatever somebody writes.
+      const sent = JSON.stringify([params.prompt, params.tools, params.responseFormat])
+      const input = new TextEncoder().encode(sent).length
+      const most = (input * price.cacheWrite + (params.maxOutputTokens ?? 0) * price.output) / 1e6
       if (most > budget.leftUsd) throw new OverBudget('The next call could go over the budget')
-      // A call that breaks off may still be billed, and nobody says how much. Count the most it can be.
+      // Taken before the call and corrected after it, so calls at the same moment cannot share it.
+      budget.leftUsd -= most
+      // A call that breaks off may still be billed, and nobody says how much. It stays at the most.
       const result = await Promise.resolve(doGenerate()).catch((error: unknown) => {
-        budget.leftUsd -= most
         total.usd += most
         total.calls += 1
         total.payers.unknown = (total.payers.unknown ?? 0) + 1
@@ -73,10 +79,15 @@ export function openMeter(name: ModelName, budget: Budget) {
       })
       const read = result.usage.inputTokens.total ?? 0
       const cached = result.usage.inputTokens.cacheRead ?? 0
+      const written = result.usage.inputTokens.cacheWrite ?? 0
       const output = result.usage.outputTokens.total ?? 0
-      const fresh = read - cached
-      const usd = (fresh * price.input + cached * price.cached + output * price.output) / 1e6
-      budget.leftUsd -= usd
+      const usd =
+        ((read - cached - written) * price.input +
+          cached * price.cached +
+          written * price.cacheWrite +
+          output * price.output) /
+        1e6
+      budget.leftUsd += most - usd
       total.usd += usd
       total.calls += 1
       total.inputTokens += read
