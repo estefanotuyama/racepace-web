@@ -4,8 +4,6 @@ For anyone, person or agent, who writes or reviews code here. [ARCHITECTURE.md](
 
 **The question behind all of it:** what is the simplest thing that solves this? Fewest moving parts and ideas, not fewest lines. Ask it when choosing the approach, because by the time code exists it is too late. Prefer deleting to adding.
 
-The old `backend/` and `frontend/` folders are exempt. They will be deleted.
-
 ## How to review
 
 One reviewer per change, who did not write it and has not seen the author's reasoning.
