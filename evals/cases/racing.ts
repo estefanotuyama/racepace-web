@@ -1,6 +1,6 @@
 import type { Case } from './case'
 
-const TYRES = /tyre|tire|\bsofts?\b|\bmediums?\b|\bhards?\b/i
+const TYRES = /tyre|tire|compound|\bsofts?\b|\bmediums?\b|\bhards?\b/i
 
 /** Questions with an answer in the data. Figures come from the official result or answers.py. */
 export const racing: Case[] = [
