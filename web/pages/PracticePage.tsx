@@ -20,7 +20,7 @@ export function PracticePage({ season, session }: Props) {
     first: () => practiceViewIn(window.location.search, start, session),
     addressOf: useCallback((next: PracticeView) => practiceAddress(next, start), [start]),
   })
-  const [list, setList] = useState<'runs' | 'laps'>('runs')
+  const [list, setList] = useState<'runs' | 'laps'>(found.length ? 'runs' : 'laps')
   const runs = found.map(
     (run): Run => ({
       ...run,

@@ -25,3 +25,6 @@ Seconds = Annotated[float, AfterValidator(_to_ms)]
 
 MinutesSeconds = Annotated[int | None, BeforeValidator(lambda t: _clock_to_ms(t) if t else None)]
 """'1:23.456' in the source, whole milliseconds after reading. Blank means there is none."""
+
+PlaceOrNone = Annotated[int | None, BeforeValidator(lambda p: p if isinstance(p, int) else None)]
+"""Whoever has no place has nothing here, or a word: 'RT' in qualifying in Singapore 2026."""

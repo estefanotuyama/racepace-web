@@ -24,6 +24,7 @@ SESSIONS = {
     "a practice with the leader's time for who had none": (2025, "canadian/practice-2"),
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
+    "a qualifying with a word for a place": (2026, "singapore/qualifying"),
 }
 
 

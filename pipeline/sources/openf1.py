@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pydantic import TypeAdapter
 
 from .download import Downloads
-from .fields import Seconds, Source
+from .fields import PlaceOrNone, Seconds, Source
 from .model import OfficialPracticeRow, OfficialQualifyingRow, SourceEntry
 
 
@@ -20,13 +20,13 @@ class _Driver(Source):
 
 class _Best(Source):
     driver_number: int
-    position: int | None
+    position: PlaceOrNone
     duration: Seconds | None
 
 
 class _Segments(Source):
     driver_number: int
-    position: int | None
+    position: PlaceOrNone
     duration: tuple[Seconds | None, Seconds | None, Seconds | None]
 
 
