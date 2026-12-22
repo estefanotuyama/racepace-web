@@ -149,11 +149,15 @@ export function orderInPart(session: QualifyingSession, part: 1 | 2 | 3): PartRo
 
 const PLACES_IN_Q3 = 10
 
-/** The last part a driver qualified for, whether or not they set a time in it. */
+/**
+ * The last part a driver took part in, by their place or by the laps they drove. A place alone is
+ * not enough: whoever loses every time afterwards is placed last.
+ */
 export function partReached(session: QualifyingSession, driver: string): 1 | 2 | 3 {
-  const place = session.result.find((row) => row.driver === driver)?.position
-  if (place === undefined) throw new Error(`${driver} is not in the result`)
+  const place = session.result.find((row) => row.driver === driver)?.position ?? null
   const outInQ1 = Math.floor((session.entries.length - PLACES_IN_Q3) / 2)
-  if (place <= PLACES_IN_Q3) return 3
-  return place <= session.entries.length - outInQ1 ? 2 : 1
+  const byPlace =
+    place === null || place > session.entries.length - outInQ1 ? 1 : place > PLACES_IN_Q3 ? 2 : 3
+  const segments = session.laps.flatMap((lap) => (lap.driver === driver && lap.segment) || [])
+  return ([3, 2, 1] as const).find((part) => part === byPlace || segments.includes(part)) ?? 1
 }

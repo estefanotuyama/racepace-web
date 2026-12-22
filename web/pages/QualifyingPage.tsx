@@ -73,7 +73,7 @@ export function QualifyingPage({ season, weekend, session, replay }: Props) {
     </>
   )
   const missing = !replay
-    ? 'Nobody recorded where the cars were in this session.'
+    ? 'There is no usable recording of where the cars were, so the laps cannot be drawn.'
     : 'One of these two has no lap to compare. Choose another in the list.'
   const withoutLaps = (why: string) => (
     <>

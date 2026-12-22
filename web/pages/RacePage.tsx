@@ -91,7 +91,7 @@ export function RacePage({ season, weekend, session, replay }: Props) {
           </Catch>
         ) : (
           <p className="stage-note">
-            Nobody recorded where the cars were in this race. Everything else works.
+            There is no usable recording of where the cars were. Everything else works.
           </p>
         )}
       </section>
