@@ -1,4 +1,4 @@
-import { comparePace, explainGap, getFacts } from '@racepace/core/analysis'
+import { comparePace, explainGap, findMoments, getFacts } from '@racepace/core/analysis'
 import { fillIn } from '@racepace/core/protocol'
 import { MAX_CALCULATIONS, openDesk } from '@racepace/engineer/tools'
 import { expect, test } from 'vitest'
@@ -12,6 +12,7 @@ if (race.kind !== 'race') throw new Error('Wrong fixture')
 const evidence = new Map([
   ['e1', getFacts(race, ['PIA', 'NOR'])],
   ['e2', explainGap(race, 'VER', 'PIA', null)],
+  ['e3', findMoments(race, [55, 55], ['VER'])],
 ])
 const fill = (text: string) => fillIn(text, evidence, (code) => code)
 
@@ -22,6 +23,10 @@ test('references become the official figures, by name, by driver and by laps', (
   expect(fill('The extra stop cost {e2.phases.14-15.gained}.').text).toBe(
     'The extra stop cost 20.594 s.',
   )
+})
+
+test('words from race control are always shown as a quote', () => {
+  expect(fill('Race control: {e3.moments.notice.text}.').text).toMatch(/^Race control: “.*”\.$/)
 })
 
 test('a reference to nothing is reported, never filled with something else', () => {

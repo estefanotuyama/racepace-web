@@ -32,7 +32,7 @@ const REFERENCE = /\{[^}]*\}/g
 const NAMES =
   /\b(?:laps?|voltas?|rounds?|turns?|corners?|sectors?|segments?|cars?|formula|stints?|practice|phase)[\s-]+\d+(?:(?:\s*(?:-|–|to|and|through|,)\s*)\d+)*|\bQ[123]\b|\bF1\b|\b20\d\d\b/gi
 const NUMBER_WORD = WORDS.join('|')
-const MEASURED = `(?:${NUMBER_WORD}|an?|half an?)[- ](?:\\w+[- ])?(?:seconds?(?! (?:stop|stint|time|place|race|lap|half))|tenths?|hundredths?|thousandths?|points?)`
+const MEASURED = `(?:${NUMBER_WORD}|half an?)[- ](?:\\w+[- ])?(?:seconds?|points?)|(?:${NUMBER_WORD}|half an?|an?)[- ](?:\\w+[- ])?(?:tenths?|hundredths?|thousandths?)`
 const FIGURE = new RegExp(`\\d+(?:[.,:]\\d+)*|\\b(?:${MEASURED})\\b`, 'gi')
 
 /**

@@ -14,7 +14,7 @@ test.each([
   ['His five-second penalty dropped him.', ['five-second']],
   ['He lapped in 1:27.335.', ['1:27.335']],
   ['He was half a second faster, and later a tenth.', ['half a second', 'a tenth']],
-  ['He made a second stop.', []],
+  ['He made a second stop, within a second of the car ahead.', []],
 ])('figures the model typed itself: %s', (text, figures) => {
   expect(typedFigures(text)).toEqual(figures)
 })

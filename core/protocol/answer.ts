@@ -119,11 +119,13 @@ export function write(value: Value, nameOf: (code: string) => string = (code) =>
     case 'name':
       return WORDS[value.name] ?? value.name.replaceAll('-', ' ')
     case 'quote':
-      return value.text
+      return `“${value.text}”`
   }
 }
 
 function writeTime(ms: number): string {
+  // Whole seconds are penalties. Nobody says 5.000.
+  if (ms > 0 && ms < 60_000 && ms % 1000 === 0) return `${ms / 1000} s`
   if (ms < 60_000) return `${(ms / 1000).toFixed(3)} s`
   const minutes = Math.floor(ms / 60_000)
   const seconds = ((ms % 60_000) / 1000).toFixed(3).padStart(6, '0')
