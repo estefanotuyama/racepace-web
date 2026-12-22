@@ -1,0 +1,378 @@
+"""TracingInsights: laps, race control and car positions, one repository per year.
+
+https://github.com/TracingInsights
+"""
+
+import re
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta, timezone
+from itertools import groupby, pairwise
+
+import numpy as np
+from pydantic import BaseModel, Field, TypeAdapter
+
+from .download import DOWNLOADS_AT_ONCE, Downloads
+from .fields import Seconds, Source
+from .model import (
+    Corner,
+    SessionId,
+    SourceEntry,
+    SourceLap,
+    SourceNotice,
+    SourceSession,
+    TrackState,
+)
+
+FOLDERS: dict[SessionId, str] = {
+    "practice-1": "Practice 1",
+    "practice-2": "Practice 2",
+    "practice-3": "Practice 3",
+    "sprint-qualifying": "Sprint Qualifying",
+    "sprint": "Sprint",
+    "qualifying": "Qualifying",
+    "race": "Race",
+}
+TRACK_STATES: dict[str, TrackState] = {
+    "1": "green",
+    "2": "yellow",
+    "4": "safety-car",
+    "5": "red",
+    "6": "virtual-safety-car",
+    "7": "virtual-safety-car",
+}
+ROUNDING_MS = 3
+NO_TYRE = {"UNKNOWN", "TEST_UNKNOWN"}
+
+
+class _Driver(Source):
+    driver: str
+    dn: int | None = None
+    fn: str | None = None
+    ln: str | None = None
+    team: str | None = None
+    tc: str | None = None
+
+
+class _Drivers(Source):
+    drivers: list[_Driver]
+
+
+class _Laps(Source):
+    drv: list[str]
+    lap: list[int]
+    time: list[Seconds | None]
+    lST: list[Seconds | None]
+    sesT: list[Seconds | None]
+    s1: list[Seconds | None]
+    s2: list[Seconds | None]
+    s3: list[Seconds | None]
+    compound: list[str | None]
+    life: list[int | None]
+    stint: list[int | None]
+    pos: list[int | None]
+    pin: list[Seconds | None]
+    pout: list[Seconds | None]
+    deleted: list[bool | None] = Field(alias="del")
+    ff1G: list[bool | None]
+    qs: list[str | None] | None = None
+
+
+class _Changes(Source):
+    Time: list[Seconds]
+    Status: list[str]
+
+
+class _About(Source):
+    Key: int
+    StartDate: datetime
+    GmtOffset: str
+
+    def starts_at(self) -> datetime:
+        hours, minutes, _ = self.GmtOffset.removeprefix("-").split(":")
+        offset = timedelta(hours=int(hours), minutes=int(minutes))
+        zone = timezone(-offset if self.GmtOffset.startswith("-") else offset)
+        return self.StartDate.replace(tzinfo=zone).astimezone(UTC)
+
+
+class _Info(Source):
+    t0_date: datetime | None
+    total_laps: int | None
+    track_status: _Changes
+    session_status: _Changes
+    session_info: _About
+
+
+class _Notices(Source):
+    time: list[datetime]
+    msg: list[str]
+    flag: list[str | None]
+    dNum: list[int | None]
+    lap: list[int | None]
+
+
+class _Corners(Source):
+    X: list[float]
+    Y: list[float]
+    CornerLabel: list[str]
+    Rotation: float | None
+
+
+class _Channels(Source):
+    time: list[float | None]
+    x: list[float | None]
+    y: list[float | None]
+    z: list[float | None]
+    distance: list[float | None]
+    speed: list[float | None]
+    throttle: list[float | None]
+    gear: list[float | None]
+    brake: list[float | None]
+
+
+class _Telemetry(Source):
+    tel: _Channels
+
+
+@dataclass(frozen=True)
+class LapTrace:
+    """What one car did during one lap, about eight samples a second."""
+
+    driver: str
+    lap: int
+    clock_s: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    z_m: np.ndarray
+    driven_m: np.ndarray
+    """Distance since the start of the lap, added up from speed. It drifts by a few percent."""
+    speed_kph: np.ndarray
+    throttle_pct: np.ndarray
+    gear: np.ndarray
+    braking: np.ndarray
+
+
+@dataclass(frozen=True)
+class SessionHeader:
+    """Enough about a session to place it in the season."""
+
+    key: int
+    """F1's own number for the session. OpenF1 uses it too."""
+    day: str
+    """Date in UTC. A night race in Las Vegas is a day later than on the local calendar."""
+
+
+@dataclass(frozen=True)
+class TimingSource:
+    downloads: Downloads
+    year: int
+
+    def _url(self, event: str, session: SessionId, name: str) -> str:
+        root = f"https://raw.githubusercontent.com/TracingInsights/{self.year}/main"
+        return f"{root}/{event}/{FOLDERS[session]}/{name}.json"
+
+    def _read[M: BaseModel](self, shape: type[M], event: str, session: SessionId, name: str) -> M:
+        return _parse(shape, self.downloads.require(self._url(event, session, name)))
+
+    def events(self) -> list[str]:
+        """The folder name of every weekend that has a race."""
+
+        class Item(Source):
+            path: str
+            type: str
+
+        class Tree(Source):
+            truncated: bool
+            tree: list[Item]
+
+        url = f"https://api.github.com/repos/TracingInsights/{self.year}/git/trees/main"
+        found = TypeAdapter(Tree).validate_json(self.downloads.require(url))
+        if found.truncated:
+            raise ValueError(f"The list of weekends in {self.year} is cut short")
+        return [i.path for i in found.tree if i.type == "tree" and i.path.endswith("Grand Prix")]
+
+    def header(self, event: str, session: SessionId) -> SessionHeader:
+        about = self._read(_Info, event, session, "session_info").session_info
+        return SessionHeader(about.Key, about.starts_at().date().isoformat())
+
+    def entries(self, event: str, session: SessionId) -> tuple[SourceEntry, ...]:
+        """Everyone who took part, or nobody when the source lost their numbers or teams."""
+        drivers = self._read(_Drivers, event, session, "drivers").drivers
+        if any(None in (d.dn, d.fn, d.ln, d.team, d.tc) for d in drivers):
+            return ()
+        return tuple(
+            SourceEntry(d.driver, d.dn, d.fn, d.ln, d.team, f"#{d.tc.lower()}") for d in drivers
+        )
+
+    def session(
+        self, event: str, session: SessionId, entries: tuple[SourceEntry, ...]
+    ) -> SourceSession:
+        info = self._read(_Info, event, session, "session_info")
+        corners = self._read(_Corners, event, session, "corners")
+        status = info.session_status
+        return SourceSession(
+            entries=entries,
+            laps=_laps(self._read(_Laps, event, session, "session_laptimes")),
+            track_states=tuple(
+                (at, TRACK_STATES[code])
+                for at, code in zip(info.track_status.Time, info.track_status.Status, strict=True)
+            ),
+            stoppages=_stoppages(status),
+            started_ms=status.Time[status.Status.index("Started")],
+            ended_ms=max(status.Time),
+            laps_planned=info.total_laps,
+            notices=_notices(self._read(_Notices, event, session, "rcm"), info.t0_date),
+            corners=tuple(
+                Corner(label, x / 10, y / 10)
+                for label, x, y in zip(corners.CornerLabel, corners.X, corners.Y, strict=True)
+            ),
+            rotation_deg=corners.Rotation,
+        )
+
+    def traces(self, event: str, session: SessionId, laps: tuple[SourceLap, ...]) -> list[LapTrace]:
+        """Car positions for every lap the source has them for."""
+
+        def one(lap: SourceLap) -> LapTrace | None:
+            if lap.start_ms is None:
+                return None
+            body = self.downloads.get(self._url(event, session, f"{lap.driver}/{lap.lap}_tel"))
+            return None if body is None else _trace(lap, _parse(_Telemetry, body).tel)
+
+        with ThreadPoolExecutor(DOWNLOADS_AT_ONCE) as pool:
+            return [trace for trace in pool.map(one, laps) if trace is not None]
+
+
+def _parse[M: BaseModel](shape: type[M], body: bytes) -> M:
+    # The source writes a missing value as the word "None" or as NaN.
+    text = re.sub(rb'"None"|\bNaN\b', b"null", body)
+    return shape.model_validate_json(text)
+
+
+def _stoppages(status: _Changes) -> tuple[tuple[int, int], ...]:
+    found, stopped = [], None
+    for at, state in zip(status.Time, status.Status, strict=True):
+        if state == "Aborted" and stopped is None:
+            stopped = at
+        elif state in {"Started", "Finished", "Finalised"} and stopped is not None:
+            found.append((stopped, at))
+            stopped = None
+    return tuple(found)
+
+
+def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
+    def row(i: int) -> SourceLap:
+        tyre, segment = columns.compound[i], columns.qs[i] if columns.qs else None
+        return SourceLap(
+            driver=columns.drv[i],
+            lap=columns.lap[i],
+            start_ms=columns.lST[i],
+            end_ms=columns.sesT[i],
+            time_ms=columns.time[i],
+            sectors_ms=(columns.s1[i], columns.s2[i], columns.s3[i]),
+            tyre=None if tyre is None or tyre in NO_TYRE else tyre.lower(),
+            tyre_age=columns.life[i],
+            stint=columns.stint[i],
+            position=columns.pos[i],
+            pit_in_ms=columns.pin[i],
+            pit_out_ms=columns.pout[i],
+            deleted=columns.deleted[i],
+            segment=None if segment is None else int(segment[-1]),
+            end_invented=columns.ff1G[i] is True and columns.time[i] is None,
+        )
+
+    laps = [row(i) for i in range(len(columns.lap))]
+    laps.sort(key=lambda row: (row.driver, row.lap))
+    by_driver = groupby(laps, lambda row: row.driver)
+    return tuple(_timed(lap) for _, rows in by_driver for lap in _realigned(list(rows)))
+
+
+def _realigned(laps: list[SourceLap]) -> list[SourceLap]:
+    """Moves rows back to their own lap when the feed skipped one.
+
+    Lap times come from the official record, everything else from the live feed. In Bahrain 2018 the
+    feed missed a lap of five cars, so from there each row describes the lap after it. Sectors give
+    it away: they add up to the next lap's time.
+    """
+    own = [_adds_up(row, row.time_ms) for row in laps[:-1]]
+    after = [_adds_up(row, following.time_ms) for row, following in pairwise(laps)]
+    # One lap can match the next by chance. A skipped lap makes most of the rest match.
+    skipped = next(
+        (i for i in range(len(own)) if after[i] and not own[i] and sum(after[i:]) > sum(own[i:])),
+        None,
+    )
+    if skipped is None:
+        return laps
+    nothing = replace(
+        laps[skipped],
+        sectors_ms=(None, None, None),
+        tyre=None,
+        tyre_age=None,
+        stint=None,
+        pit_in_ms=None,
+        pit_out_ms=None,
+        deleted=None,
+    )
+    rows = [nothing, *laps[skipped:-1]]
+    # The feed says how long each of these laps took, but puts them all a lap too early.
+    moved = [
+        _timed(replace(row, lap=lap.lap, time_ms=lap.time_ms, position=lap.position))
+        for lap, row in zip(laps[skipped:], rows, strict=True)
+    ]
+    return laps[:skipped] + [replace(lap, start_ms=None, end_ms=None) for lap in moved]
+
+
+def _timed(lap: SourceLap) -> SourceLap:
+    """Corrects a lap time the feed contradicts twice, by its sectors and by its clock.
+
+    About one lap in 2,500 has a wrong time in the official record. Corrected this way, lap times
+    add up to the official race time for 32 of the 39 drivers affected since 2018, instead of 7.
+    """
+    if lap.time_ms is None or None in (*lap.sectors_ms, lap.start_ms, lap.end_ms):
+        return lap
+    driven = lap.end_ms - lap.start_ms
+    if _adds_up(lap, lap.time_ms) or not _adds_up(lap, driven):
+        return lap
+    return replace(lap, time_ms=sum(lap.sectors_ms))
+
+
+def _adds_up(row: SourceLap, time_ms: int | None) -> bool:
+    if time_ms is None or None in row.sectors_ms:
+        return False
+    return abs(sum(row.sectors_ms) - time_ms) <= ROUNDING_MS
+
+
+def _notices(columns: _Notices, clock_zero: datetime | None) -> tuple[SourceNotice, ...]:
+    def on_clock(at: datetime) -> int | None:
+        return None if clock_zero is None else round((at - clock_zero).total_seconds() * 1000)
+
+    return tuple(
+        SourceNotice(
+            at_ms=on_clock(at),
+            lap=lap or None,  # The source writes 0 before the race.
+            text=text.strip(),
+            flag=None if flag is None else flag.lower().replace(" ", "-"),
+            number=number,
+        )
+        for at, text, flag, number, lap in zip(
+            columns.time, columns.msg, columns.flag, columns.dNum, columns.lap, strict=True
+        )
+    )
+
+
+def _trace(lap: SourceLap, channels: _Channels) -> LapTrace:
+    names = ("time", "x", "y", "z", "distance", "speed", "throttle", "gear", "brake")
+    table = np.array([getattr(channels, name) for name in names], dtype=float)
+    time, x, y, z, driven, speed, throttle, gear, brake = table[:, ~np.isnan(table).any(axis=0)]
+    return LapTrace(
+        driver=lap.driver,
+        lap=lap.lap,
+        clock_s=lap.start_ms / 1000 + time,
+        x_m=x / 10,
+        y_m=y / 10,
+        z_m=z / 10,
+        driven_m=driven,
+        speed_kph=speed,
+        throttle_pct=throttle,
+        gear=gear,
+        braking=brake,
+    )

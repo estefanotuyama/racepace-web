@@ -1,0 +1,30 @@
+[project]
+name = "racepace-pipeline"
+version = "0.0.0"
+description = "Prepares F1 sessions as checked files"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.28",
+    "jsonschema-rs>=0.67",
+    "numpy>=2.3",
+    "pydantic>=2.12",
+]
+
+[dependency-groups]
+dev = ["pytest>=9", "ruff>=0.14"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "RET", "PTH"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pipeline"]

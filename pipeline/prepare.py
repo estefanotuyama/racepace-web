@@ -1,0 +1,148 @@
+"""Prepares sessions of one season: fetch, pack, check, and publish only if every check passes."""
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+from .checks import (
+    Check,
+    check_format,
+    check_replay,
+    check_season,
+    check_session,
+    check_teams,
+)
+from .pack import RaceWeekend, pack_replay, pack_season, pack_session, team_ids
+from .publish import file_name, published_files, write
+from .sources import (
+    DOWNLOADS_AT_ONCE,
+    Downloads,
+    OfficialRaceRow,
+    OfficialRound,
+    OfficialSource,
+    OpenF1Source,
+    SessionId,
+    SourceEntry,
+    TimingSource,
+)
+
+
+@dataclass(frozen=True)
+class Report:
+    checks: dict[str, list[Check]]
+    """By what was checked: 'season', or 'weekend/session'."""
+    sizes: dict[str, int]
+    """Compressed size of every file written. Empty when a check failed."""
+
+    @property
+    def passed(self) -> bool:
+        return all(check.passed for checks in self.checks.values() for check in checks)
+
+
+@dataclass(frozen=True)
+class Season:
+    year: int
+    timing: TimingSource
+    official: OfficialSource
+    openf1: OpenF1Source
+    weekends: list[RaceWeekend]
+    rounds: int
+    """How many the official calendar has."""
+
+
+def prepare(downloads: Downloads, folder: Path, year: int, wanted: list[str]) -> Report:
+    """`wanted` lists sessions as 'weekend/session', such as 'abu-dhabi/race'."""
+    season = _open_season(downloads, year)
+    checks: dict[str, list[Check]] = {}
+    ready: dict[str, dict] = {}
+    files = published_files(folder, year)
+    for place in wanted:
+        session, replay, checks[place] = _prepare_session(season, place)
+        names = {"session": file_name(f"{year}/{place}", "session", session), "replay": None}
+        ready[names["session"]] = session
+        if replay is not None:
+            names["replay"] = file_name(f"{year}/{place}", "replay", replay)
+            ready[names["replay"]] = replay
+        files[place] = names
+
+    calendar = pack_season(year, season.weekends, files)
+    checks["season"] = [
+        check_format("season", calendar),
+        *check_season(calendar, season.weekends, season.rounds),
+    ]
+    report = Report(checks, {})
+    if not report.passed:
+        return report
+    # The season file is last, so nobody is sent to a file that is not there yet.
+    ready[f"{year}.json"] = calendar
+    return Report(checks, {name: write(folder, name, content) for name, content in ready.items()})
+
+
+def _open_season(downloads: Downloads, year: int) -> Season:
+    timing, official = TimingSource(downloads, year), OfficialSource(downloads, year)
+    rounds = official.rounds()
+    by_name = {weekend.name: weekend for weekend in rounds}
+    by_date = {weekend.date: weekend for weekend in rounds}
+
+    def weekend(event: str) -> RaceWeekend:
+        # The two sources name a few races differently, such as Brazil and São Paulo.
+        official = by_name.get(event) or by_date[timing.header(event, "race").day]
+        return RaceWeekend(official, event, timing.entries(event, "race"))
+
+    with ThreadPoolExecutor(DOWNLOADS_AT_ONCE) as pool:
+        weekends = sorted(pool.map(weekend, timing.events()), key=lambda w: w.official.round)
+    return Season(year, timing, official, OpenF1Source(downloads), weekends, len(rounds))
+
+
+def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, list[Check]]:
+    weekend_id, _, session = place.partition("/")
+    weekend = next(w for w in season.weekends if w.id == weekend_id)
+    if session not in weekend.official.starts:
+        raise ValueError(f"{season.year} {weekend_id} has no {session}")
+
+    key = season.timing.header(weekend.event, session).key
+    official = _official(season, weekend.official, session, key)
+    entries = season.timing.entries(weekend.event, session) or season.openf1.entries(key)
+    entries += _missing(season, entries, official, key)
+    source = season.timing.session(weekend.event, session, entries)
+    traces = season.timing.traces(weekend.event, session, source.laps)
+
+    where = {"year": season.year, "weekend": weekend.id, "session": session}
+    replay = pack_replay(source, traces, **where) if traces else None
+    seen = {car["driver"] for car in replay["cars"]} if replay else set()
+    packed = pack_session(source, official, team_ids(season.weekends), with_positions=seen, **where)
+    checks = [check_format("session", packed), *check_session(packed)]
+    if session in {"race", "sprint"}:
+        checks.append(check_teams(packed, {row.number: row.team for row in official}))
+    if replay is not None:
+        checks += [check_format("replay", replay), *check_replay(replay, packed)]
+    return packed, replay, checks
+
+
+def _missing(
+    season: Season, entries: tuple[SourceEntry, ...], official: tuple, key: int
+) -> tuple[SourceEntry, ...]:
+    """Cars in the official result that the timing source leaves out, as when one never started."""
+    present = {entry.number for entry in entries}
+    left_out = [row for row in official if row.number not in present]
+    if not left_out:
+        return ()
+    if not isinstance(left_out[0], OfficialRaceRow):
+        numbers = {row.number for row in left_out}
+        return tuple(entry for entry in season.openf1.entries(key) if entry.number in numbers)
+    # The official race result has the team but not every name, so names come from other weekends.
+    known = {entry.number: entry for weekend in season.weekends for entry in weekend.entries}
+    name_of = {team: name for name, team in team_ids(season.weekends).items()}
+    return tuple(replace(known[row.number], team_name=name_of[row.team]) for row in left_out)
+
+
+def _official(season: Season, weekend: OfficialRound, session: SessionId, key: int) -> tuple:
+    if session == "race":
+        return weekend.race
+    if session == "sprint":
+        return weekend.sprint
+    if session == "qualifying":
+        return season.official.qualifying(weekend.round) or season.openf1.qualifying(key)
+    if session == "sprint-qualifying":
+        return season.openf1.qualifying(key)
+    return season.openf1.practice(key)
