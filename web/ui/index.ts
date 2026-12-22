@@ -11,7 +11,9 @@ export {
   sessionName,
   weekendName,
 } from './format'
-export { Chevron, Cross, LinkIcon } from './icons'
+export { Chevron, Cross } from './icons'
+export { Loading } from './Loading'
 export { Tyre } from './Tyre'
 export { coloursOf, seasonColours } from './teamColour'
-export { useWidth } from './useWidth'
+export { useMedia } from './useMedia'
+export { useSize } from './useSize'

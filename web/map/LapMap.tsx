@@ -3,7 +3,7 @@ import type { Replay } from '@racepace/core/session'
 import type { DriverLap } from '@racepace/core/view'
 import { useEffect, useMemo, useRef } from 'react'
 import { type Clock, carsOf } from '../playback'
-import { useWidth } from '../ui'
+import { useSize } from '../ui'
 import { layOut } from './layOut'
 import { Track } from './Track'
 
@@ -16,15 +16,21 @@ export type Ghost = {
   speeds: readonly (number | null)[]
 }
 
-type Props = { replay: Replay; clock: Clock; first: Ghost; second: Ghost }
+type Props = {
+  replay: Replay
+  clock: Clock
+  first: Ghost
+  second: Ghost
+  /** The part of the lap somebody points at on the chart, from 0 to 1. */
+  pointed: number | null
+}
 
 /** Two laps on one track, coloured where either was clearly faster. */
-export function LapMap({ replay, clock, first, second }: Props) {
-  const [box, width] = useWidth<HTMLDivElement>()
-  const isSmall = width < 500
-  const height = isSmall ? 222 : 440
+export function LapMap({ replay, clock, first, second, pointed }: Props) {
+  const [box, { width, height }] = useSize<HTMLDivElement>()
+  const isSmall = width < 500 || height < 240
   const drawing = useMemo(
-    () => (width ? layOut(replay.track, width, height, isSmall ? 26 : 40) : null),
+    () => (width && height ? layOut(replay.track, width, height, isSmall ? 26 : 40) : null),
     [replay, width, height, isSmall],
   )
   const readCar = useMemo(() => carsOf(replay), [replay])
@@ -51,7 +57,7 @@ export function LapMap({ replay, clock, first, second }: Props) {
   }, [drawing, readCar, clock, first, second, firstDot, secondDot])
 
   return (
-    <div className="map" ref={box} style={{ height }}>
+    <div className="map" ref={box}>
       {drawing && (
         <svg width={width} height={height} role="img" aria-label="Where each lap was faster">
           <Track {...{ drawing, replay }} hasLabels={!isSmall} />
@@ -65,6 +71,9 @@ export function LapMap({ replay, clock, first, second }: Props) {
               ).join(' ')}
             />
           ))}
+          {pointed !== null && (
+            <PointedPlace at={drawing.pointAt(pointed * replay.track.lengthM, 0)} />
+          )}
         </svg>
       )}
       {/* The first lap lies on the ring of the second, so both stay visible side by side. */}
@@ -72,6 +81,10 @@ export function LapMap({ replay, clock, first, second }: Props) {
       <div ref={firstDot} className="car" data-is="first" style={{ background: first.colour }} />
     </div>
   )
+}
+
+function PointedPlace({ at: [x, y] }: { at: readonly [number, number] }) {
+  return <circle className="pointed-place" cx={x} cy={y} r="9" />
 }
 
 /** Parts of the lap, from 0 to 1, where one car was clearly faster than the other. */

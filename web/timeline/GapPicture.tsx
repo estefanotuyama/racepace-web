@@ -1,5 +1,5 @@
 import type { RaceSession } from '@racepace/core/session'
-import { useWidth } from '../ui'
+import { useSize } from '../ui'
 import { GapChart } from './GapChart'
 import { lapScale } from './scale'
 
@@ -11,11 +11,9 @@ type Props = {
   atLap: number
 }
 
-const HEIGHT = 230
-
 /** The gap chart to look at, without anything to press. */
 export function GapPicture({ session, pair, colourOf, nameOf, atLap }: Props) {
-  const [box, width] = useWidth<HTMLDivElement>()
+  const [box, { width, height }] = useSize<HTMLDivElement>()
   const isSmall = width < 500
   const scale = lapScale(width, session.lapsPlanned, isSmall)
   const x = scale.x(atLap)
@@ -24,7 +22,7 @@ export function GapPicture({ session, pair, colourOf, nameOf, atLap }: Props) {
       {width > 0 && (
         <svg
           width={width}
-          height={HEIGHT}
+          height={height}
           role="img"
           aria-label={`Gap between ${nameOf(pair[0])} and ${nameOf(pair[1])}`}
         >
@@ -32,10 +30,10 @@ export function GapPicture({ session, pair, colourOf, nameOf, atLap }: Props) {
             {...{ session, pair, scale, isSmall, colourOf, nameOf }}
             others={[]}
             laps={null}
-            height={HEIGHT}
+            height={height}
           />
           <g className="round-mark" transform={`translate(${x}, 0)`}>
-            <line x1="0" x2="0" y1="18" y2={HEIGHT - 20} />
+            <line x1="0" x2="0" y1="18" y2={height - 20} />
             <rect x="-27" y="0" width="54" height="19" rx="3" />
             <text x="0" y="14">
               Lap {atLap}

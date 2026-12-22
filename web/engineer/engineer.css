@@ -1,0 +1,286 @@
+/* The engineer */
+.engineer-head h2 {
+  flex: 1;
+}
+.fold:not(.button) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -3px -8px 0 -8px;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  color: var(--quiet-ink);
+}
+.fold:not(.button):hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.page[data-engineer="open"] .engineer[data-talking="true"] h2 {
+  font-size: 15px;
+  font-weight: 650;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.start-over {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--quiet-ink);
+  font-size: 13px;
+}
+.start-over:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.questions {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.questions button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  background: none;
+  text-align: left;
+}
+.questions button:hover {
+  text-decoration: underline;
+}
+.engineer form {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+}
+.engineer textarea {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-height: 9em;
+  resize: none;
+  /* Grows with the question. A browser without it scrolls inside one line instead. */
+  field-sizing: content;
+  scrollbar-width: thin;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  padding: 9px 11px;
+  background: var(--surface);
+  line-height: 20px;
+}
+.engineer textarea:focus-visible {
+  outline-offset: -1px;
+}
+.engineer form .button {
+  justify-content: center;
+  width: 58px;
+  min-height: 40px;
+  padding: 0;
+}
+.button-ask:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 650;
+}
+.talk,
+.exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Leaves room under the newest question, so it can stand at the top. */
+.talk-frame .exchange:last-child {
+  min-height: calc(100cqh - 8px);
+}
+.exchange + .exchange {
+  margin-top: 16px;
+}
+.talk-frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 160px;
+}
+/* The scroll bar gets the panel's empty edge, so it never lies on the words. */
+.talk-frame .talk {
+  flex: 1;
+  container-type: size;
+  margin-right: -14px;
+  padding: 4px 14px 4px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.talk-latest {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  min-height: 28px;
+  padding: 2px 10px;
+  background: var(--surface);
+  font-size: 13px;
+  transform: translateX(-50%);
+}
+.talk-ending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.talk-ending > span {
+  color: var(--quiet-ink);
+}
+
+/* What it looks up, step by step */
+.steps {
+  display: grid;
+  gap: 5px;
+  color: var(--quiet-ink);
+  font-size: 13px;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 8px;
+}
+.steps li > :first-child {
+  align-self: start;
+  margin-top: 5px;
+}
+.steps [data-now="true"] {
+  color: var(--ink);
+}
+.steps-folded {
+  color: var(--quiet-ink);
+  font-size: 13px;
+}
+.steps-folded summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.steps-folded .steps {
+  margin-top: 6px;
+}
+/* Something is happening. Without motion it is still there, and goes away when it is over. */
+.pulse {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.claim .pulse {
+  margin-left: 5px;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+.asked {
+  align-self: flex-end;
+  max-width: 84%;
+  border-radius: 8px 8px 2px 8px;
+  padding: 8px 12px;
+  background: var(--raised);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.claim-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  border: 1px solid var(--ink);
+  border-radius: var(--corner);
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.claim-tag[data-tag="measured"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.claim-tag[data-tag="cant-tell"] {
+  border-style: dashed;
+}
+.evidence {
+  margin-top: 8px;
+  border-left: 4px solid var(--ink);
+  padding: 8px 12px;
+  background: var(--surface);
+  line-height: 1.35;
+}
+.evidence > * {
+  display: block;
+}
+.evidence-figure {
+  font-size: 19px;
+  font-weight: 700;
+  font-stretch: 108%;
+}
+.evidence-show {
+  margin-top: 5px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.evidence-show:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* On a phone, everything is big enough to press */
+@media (max-width: 759px) {
+  .fold {
+    display: none;
+  }
+  .questions button {
+    min-height: 52px;
+  }
+  .start-over {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .page[data-part="engineer"] .engineer[data-talking="true"] h2 {
+    font-size: 16px;
+  }
+  [data-part="picture"] .start-over {
+    display: none;
+  }
+  .steps,
+  .steps-folded {
+    font-size: 15px;
+  }
+  .evidence-show {
+    min-height: 44px;
+    margin: 0 0 -8px;
+  }
+  .engineer textarea,
+  .engineer .button,
+  .engineer form .button {
+    min-height: 48px;
+    font-size: 16px;
+  }
+}

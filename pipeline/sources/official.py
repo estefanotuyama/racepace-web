@@ -44,6 +44,7 @@ class _When(Source):
 
 
 class _Location(Source):
+    locality: str
     country: str
 
 
@@ -201,6 +202,7 @@ class OfficialSource:
             name=race.raceName,
             date=race.date,
             circuit=race.Circuit.circuitName,
+            city=race.Circuit.Location.locality,
             country=race.Circuit.Location.country,
             starts={name: when.utc() for name, when in starts.items() if when is not None},
             race=tuple(_row(finisher) for finisher in results),

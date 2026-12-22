@@ -1,0 +1,81 @@
+/* Choosing a weekend */
+.picker {
+  width: min(920px, calc(100% - 32px));
+  border: 1px solid var(--ink);
+  border-radius: var(--corner);
+  padding: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+.picker::backdrop {
+  background: rgb(21 24 26 / 35%);
+}
+.picker-inside {
+  padding: 16px 18px 18px;
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 17px;
+}
+.weekends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: 7px;
+}
+.weekend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--corner);
+  padding: 7px 10px;
+  background: var(--surface);
+}
+.weekend:hover {
+  outline: 1px solid var(--ink);
+  text-decoration: none;
+}
+.podium {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.podium li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.podium li:first-child {
+  font-weight: 700;
+}
+.podium-team {
+  width: 4px;
+  height: 12px;
+}
+.weekend b {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.weekend-when {
+  display: flex;
+  justify-content: space-between;
+  color: var(--quiet-ink);
+  font-size: 12px;
+}
+.weekend[aria-current] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.weekend[aria-current] .weekend-when {
+  color: var(--on-ink);
+}
+.weekend-missing {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--quiet-ink);
+}

@@ -6,6 +6,7 @@ import { createClock } from '../playback'
 import { GapPicture } from '../timeline'
 import { Catch, coloursOf, namesOf, paceText } from '../ui'
 import { rememberWelcome } from './seen'
+import './welcome.css'
 
 export { SharedNote } from './SharedNote'
 export { wasWelcomed } from './seen'
@@ -121,7 +122,7 @@ function Cars({ season, session, replay }: RaceProps & { replay: Promise<Replay>
     const atMs = session.lightsOutMs + 4 * 60_000
     return createClock(atMs, atMs, atMs, 1)
   })
-  return <TrackMap {...{ session, clock }} {...look} replay={use(replay)} height={270} />
+  return <TrackMap {...{ session, clock }} {...look} chosen={look.pair} replay={use(replay)} />
 }
 
 function Gap({ season, session }: RaceProps) {

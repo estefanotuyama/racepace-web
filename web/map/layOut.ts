@@ -42,16 +42,21 @@ export function layOut(track: Track, width: number, height: number, padding: num
     ]
   }
 
-  /** Beside the corner, on the side with the most room. */
-  function labelAt(xM: number, yM: number, distance: number): Point {
-    const [x, y] = place(turn([xM, yM]))
-    const candidates = Array.from({ length: 24 }, (_, i): Point => {
-      const direction = (i / 24) * 2 * Math.PI
-      return [x + distance * Math.cos(direction), y + distance * Math.sin(direction)]
-    })
-    const room = (p: Point) => Math.min(...line.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))
-    return candidates.reduce((best, p) => (room(p) > room(best) ? p : best))
+  /** Beside each corner, on the side with the most room between the track and the labels before. */
+  function labelsAt(corners: Track['corners'], distance: number): Point[] {
+    const placed: Point[] = []
+    const room = (p: Point) =>
+      Math.min(...[...line, ...placed].map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))
+    for (const { xM, yM } of corners) {
+      const [x, y] = place(turn([xM, yM]))
+      const candidates = Array.from({ length: 24 }, (_, i): Point => {
+        const direction = (i / 24) * 2 * Math.PI
+        return [x + distance * Math.cos(direction), y + distance * Math.sin(direction)]
+      })
+      placed.push(candidates.reduce((best, p) => (room(p) > room(best) ? p : best)))
+    }
+    return placed
   }
 
-  return { line, pointAt, labelAt }
+  return { line, pointAt, labelsAt }
 }

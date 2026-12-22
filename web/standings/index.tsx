@@ -10,6 +10,7 @@ import type { Command } from '@racepace/core/view'
 import { type ReactNode, useMemo, useState } from 'react'
 import { gapText, lapTimeText, Tyre } from '../ui'
 import type { RaceView } from '../view'
+import './standings.css'
 
 export { QualifyingList } from './QualifyingList'
 export { SeasonList } from './SeasonList'
@@ -20,6 +21,9 @@ type Props = {
   view: RaceView
   /** The lap the replay is on. */
   lap: number
+  /** The compared drivers. One of them can still be missing. */
+  chosen: readonly string[]
+  onPress: (driver: string) => void
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
   send: (command: Command) => void
@@ -27,7 +31,7 @@ type Props = {
 
 const TABS = { result: 'Result', order: 'Order', pace: 'Pace', points: 'Points' } as const
 
-/** Everyone in the race. Pressing a driver compares them with the first one. */
+/** Everyone in the race. Pressing a driver adds them to the comparison, or takes them out. */
 export function Standings(props: Props) {
   const { view, send } = props
   return (
@@ -52,7 +56,7 @@ export function Standings(props: Props) {
   )
 }
 
-type RowProps = Pick<Props, 'view' | 'colourOf' | 'nameOf' | 'send'> & {
+type RowProps = Pick<Props, 'chosen' | 'colourOf' | 'nameOf' | 'onPress'> & {
   place: ReactNode
   driver: string
   note?: ReactNode
@@ -60,18 +64,15 @@ type RowProps = Pick<Props, 'view' | 'colourOf' | 'nameOf' | 'send'> & {
   children: ReactNode
 }
 
-function Row({ view, colourOf, nameOf, send, place, driver, note, isOut, children }: RowProps) {
-  const [first] = view.pair
-  const isCompared = view.pair.includes(driver)
+function Row(props: RowProps) {
+  const { chosen, colourOf, nameOf, onPress, place, driver, note, isOut, children } = props
   return (
     <li>
       <button
         type="button"
         className={isOut ? 'row row-out' : 'row'}
-        aria-pressed={isCompared}
-        onClick={() => {
-          if (!isCompared) send({ do: 'compare-drivers', drivers: [first, driver] })
-        }}
+        aria-pressed={chosen.includes(driver)}
+        onClick={() => onPress(driver)}
       >
         <span className="row-place">{place}</span>
         <span className="row-team" style={{ background: colourOf(driver) }} />
@@ -170,12 +171,14 @@ function Pace(props: Props) {
             {i === 0 ? lapTimeText(row.medianMs) : `+${(row.behindMs / 1000).toFixed(2)}`}
           </Row>
         ))}
+        {missing > 0 && (
+          <li>
+            <p className="list-note">
+              {missing} driver{missing === 1 ? '' : 's'} with fewer than 5 laps that count
+            </p>
+          </li>
+        )}
       </ol>
-      {missing > 0 && (
-        <p className="list-note">
-          {missing} driver{missing === 1 ? '' : 's'} with fewer than 5 laps that count
-        </p>
-      )}
     </>
   )
 }

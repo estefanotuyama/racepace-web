@@ -12,8 +12,28 @@ Approved by Estéfano, 2026-12-21. Screens: [RacePace design](https://claude.ai/
 
 ## Navigation
 - The bare address opens the season page. Any session is at most two presses away.
-- Addresses: `/2026`, `/2026/abu-dhabi`, `/2026/abu-dhabi/qualifying`, plus a view part that carries drivers, laps, rules and moment. "Copy link" is on every session screen.
+- Addresses: `/2026`, `/2026/abu-dhabi`, `/2026/abu-dhabi/qualifying`, plus a view part that carries drivers, laps, rules and moment. The address always describes what is on screen, so it is the link to share.
 - First visit home: three-step welcome, once, can be skipped and reopened from "Quick tour". A shared link shows a small "New here?" note instead.
+
+## Layout, agreed after the first look on 2026-12-22
+- The page fills the window and never scrolls. Charts grow with the height, the picture gets what is left, and a list that does not fit scrolls inside itself. Only a window lower than 560 px scrolls.
+- The engineer can be folded away. Then its headline stays as a strip over the picture, with the button that opens it again. A conversation survives folding.
+
+| Window | Engineer | Open, it |
+|---|---|---|
+| from 1100 px | open | has its own column |
+| 960 to 1099 px | folded | has its own column |
+| 760 to 959 px | folded | lies over the picture |
+| under 760 px | one of three views | fills the view |
+
+- Going from one session to another never empties the screen: the header changes at once, the old page stays until the new one is ready, and then fades over. Something that loads says so in the place where it will stand.
+- Nothing a visitor chooses changes the size of a chart or moves its neighbours.
+- **Every chart says its exact values** in one line above it, always in the same place, so nothing covers the chart or runs along with the mouse. Where somebody points there is only a thin line with a dot on every curve. Otherwise the values belong to the current lap or round. On two qualifying laps the same place is marked on the track.
+- **Lap times are two lines, filled between them with the colour of whoever was faster**, like the gap and the qualifying chart. Laps that do not count are faint dots and interrupt the lines. The second of two teammates is dashed and striped.
+- **Pressing a driver in a list adds them, and pressing them again takes them out.** A race and a qualifying compare exactly two. With one place free, the old comparison fades and the page asks for a driver. With both taken, another driver replaces the second.
+- A weekend is called by its city, with the first three of the race.
+- Another weekend opens the same kind of session as the one on screen.
+- The year becomes a choice when there is a second season. Until then it is not a button.
 
 ## Look
 - Day only for now. Colours are named by role so a night theme can be added later.

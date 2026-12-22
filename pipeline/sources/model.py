@@ -129,6 +129,7 @@ class OfficialRound:
     name: str
     date: str
     circuit: str
+    city: str
     country: str
     starts: dict[SessionId, datetime | None]
     race: tuple[OfficialRaceRow, ...]

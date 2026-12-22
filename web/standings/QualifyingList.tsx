@@ -5,18 +5,18 @@ import { lapTimeText } from '../ui'
 
 type Props = {
   session: QualifyingSession
-  /** The drivers whose laps are on screen. */
-  compared: readonly string[]
+  /** The drivers whose laps are compared. One of them can still be missing. */
+  chosen: readonly string[]
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
-  onChoose: (driver: string) => void
+  onPress: (driver: string) => void
 }
 
 const TABS = ['Result', 'Q1', 'Q2', 'Q3'] as const
 const PARTS = { Q1: 1, Q2: 2, Q3: 3 } as const
 
-/** Who qualified where, or the order of one part. Pressing a driver compares their lap. */
-export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }: Props) {
+/** Who qualified where, or the order of one part. Pressing a driver adds or takes out their lap. */
+export function QualifyingList({ session, chosen, colourOf, nameOf, onPress }: Props) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Result')
   const rows =
     tab === 'Result'
@@ -54,9 +54,9 @@ export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }
               <button
                 type="button"
                 className={timeMs === null ? 'row row-out' : 'row'}
-                aria-pressed={compared.includes(driver)}
+                aria-pressed={chosen.includes(driver)}
                 disabled={timeMs === null}
-                onClick={() => onChoose(driver)}
+                onClick={() => onPress(driver)}
               >
                 <span className="row-place">{i + 1}</span>
                 <span className="row-team" style={{ background: colourOf(driver) }} />

@@ -26,3 +26,20 @@ test('a view that cannot exist never reaches the page, and the model hears why',
   expect(told).toEqual([])
   expect(desk.view).toEqual(view)
 })
+
+test('one lap twice is no comparison, so the qualifying page never gets it', () => {
+  const lap = { driver: 'NOR', lap: 23 }
+  const qualifying: View = {
+    page: 'qualifying',
+    year: 2026,
+    weekend: 'sao-paulo',
+    session: 'qualifying',
+    first: lap,
+    second: { driver: 'RUS', lap: 21 },
+  }
+  const told: EngineerEvent[] = []
+  const desk = openDesk(qualifying, new Map(), (event) => told.push(event))
+
+  expect(desk.show([{ do: 'compare-laps', first: lap, second: lap }])).toContain('itself')
+  expect(told).toEqual([])
+})

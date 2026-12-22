@@ -1,6 +1,8 @@
 import {
   type Answer,
   answerSchema,
+  type Claim,
+  claimsSoFar,
   type EngineerEvent,
   type EvidenceByRef,
 } from '@racepace/core/protocol'
@@ -11,6 +13,8 @@ import {
   type LanguageModelUsage,
   type ModelMessage,
   Output,
+  parsePartialJson,
+  type TextStreamPart,
   ToolLoopAgent,
   type ToolSet,
 } from 'ai'
@@ -72,20 +76,46 @@ export async function askEngineer(input: Input): Promise<Reply> {
     ],
   }
   const messages = [...history, asked]
-  const result = await agent.generate({
-    messages,
-    abortSignal: AbortSignal.any([
-      AbortSignal.timeout(MAX_DURATION_MS),
-      ...(input.signal ? [input.signal] : []),
-    ]),
-  })
+  const signal = AbortSignal.any([
+    AbortSignal.timeout(MAX_DURATION_MS),
+    ...(input.signal ? [input.signal] : []),
+  ])
+  const result = await agent.stream({ messages, abortSignal: signal })
+  await tellWriting(result.stream, input.tell)
+  signal.throwIfAborted()
+  const [answer, messagesOfAllSteps, steps, usage] = await Promise.all([
+    result.output,
+    result.responseMessages,
+    result.steps,
+    result.totalUsage,
+  ])
   return {
-    answer: result.output,
+    answer,
     desk,
-    history: [...messages, ...result.response.messages],
-    calls: result.steps.flatMap((step) =>
+    history: [...messages, ...messagesOfAllSteps],
+    calls: steps.flatMap((step) =>
       step.toolCalls.map(({ toolName, input }) => ({ tool: toolName, input })),
     ),
-    usage: result.totalUsage,
+    usage,
+  }
+}
+
+/** Passes on each claim while it is written, and fails when the stream does. */
+async function tellWriting(
+  stream: AsyncIterable<TextStreamPart<ToolSet>>,
+  tell: Input['tell'],
+): Promise<void> {
+  let written = ''
+  let told: readonly Claim[] = []
+  for await (const part of stream) {
+    if (part.type === 'error') throw part.error
+    if (part.type === 'start-step') written = ''
+    if (part.type !== 'text-delta') continue
+    written += part.text
+    const claims = claimsSoFar((await parsePartialJson(written)).value)
+    for (const [at, claim] of claims.entries()) {
+      if (claim.text !== told[at]?.text) tell?.({ type: 'writing', at, claim })
+    }
+    told = claims
   }
 }

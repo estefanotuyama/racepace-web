@@ -1,0 +1,156 @@
+/* Lists. The rows share the height there is, and scroll once they would be too close to read. */
+.standings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+.standings > ol {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(min-content, 25px);
+  align-content: start;
+  min-height: 0;
+}
+.standings > ol > li:not(.row) {
+  display: flex;
+  flex-direction: column;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 10px 12px 6px;
+}
+.tabs button {
+  border: 0;
+  border-radius: var(--corner);
+  padding: 5px 10px;
+  background: none;
+  color: var(--quiet-ink);
+  font-weight: 500;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 650;
+}
+.tabs-small {
+  padding-top: 0;
+}
+.list-note {
+  padding: 0 12px 6px;
+  color: var(--quiet-ink);
+  font-size: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  flex: 1;
+  min-height: 20px;
+  border: 0;
+  padding: 0 12px;
+  background: none;
+  text-align: left;
+}
+button.row:not(:disabled):hover {
+  background: var(--surface);
+}
+.row[aria-pressed="true"],
+button.row[aria-pressed="true"]:hover {
+  background: var(--raised);
+}
+.row[aria-pressed="true"] .row-code {
+  font-weight: 700;
+}
+.row-out {
+  color: var(--quiet-ink);
+}
+.row-place {
+  width: 18px;
+  color: var(--quiet-ink);
+  text-align: right;
+}
+.row-team {
+  flex: none;
+  width: 5px;
+  height: 15px;
+}
+.row-code {
+  width: 34px;
+  font-weight: 550;
+}
+.row-name {
+  display: none;
+}
+.row-team-name {
+  font-weight: 550;
+}
+.row-note {
+  white-space: nowrap;
+  color: var(--quiet-ink);
+  font-size: 12px;
+}
+.row-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.list-cut {
+  margin-top: 3px;
+  border-top: 1px solid var(--line);
+  padding: 4px 12px 2px;
+}
+.row:disabled {
+  cursor: default;
+}
+.row-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Pressing again takes the driver out, so the number turns into a cross. */
+@media (hover: hover) {
+  button.row[aria-pressed="true"]:hover .row-place {
+    font-size: 0;
+  }
+  button.row[aria-pressed="true"]:hover .row-place::before {
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1;
+    content: "×" / "";
+  }
+}
+
+/* On a phone, everything is big enough to press */
+@media (max-width: 759px) {
+  .standings {
+    overflow-y: visible;
+  }
+  .standings > ol {
+    grid-auto-rows: auto;
+  }
+  .tabs button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .row {
+    gap: 11px;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  .row-code {
+    display: none;
+  }
+  .row-name {
+    display: inline;
+    font-weight: 550;
+  }
+}

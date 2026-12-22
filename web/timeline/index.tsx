@@ -1,42 +1,49 @@
 import { comparePace, endOfLapMs, explainGap, lapAt } from '@racepace/core/analysis'
 import type { RaceSession } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
-import { type ReactNode, useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { type Clock, useClock } from '../playback'
-import { gapText, useWidth } from '../ui'
+import { useSize } from '../ui'
 import type { RaceView } from '../view'
 import { Controls } from './Controls'
 import { GapChart, lapsDone, leadersEnds } from './GapChart'
+import { LAP_COLUMNS, LapReading } from './LapReading'
 import { OnePhase } from './OnePhase'
 import { PaceChart } from './PaceChart'
 import { PaceVerdict } from './PaceVerdict'
-import { Phases, phasesIn } from './Phases'
+import { gainedText, lapsText, Phases, phasesIn } from './Phases'
+import { Guide, Reading } from './Reading'
 import { Stints } from './Stints'
-import { lapScale } from './scale'
+import { lapScale, SMALL_PX } from './scale'
+import { usePointed } from './usePointed'
+import './timeline.css'
 
+export { ChooseNote } from './ChooseNote'
 export { GapPicture } from './GapPicture'
 export { PlayButtons } from './PlayButtons'
 export { PointsChart } from './PointsChart'
 export { type Run, RunsChart } from './RunsChart'
+export { FasterBy, Sectors } from './Sectors'
 export { SpeedChart, type Trace } from './SpeedChart'
 
 type Props = {
   session: RaceSession
   view: RaceView
+  /** The compared drivers. One of them can still be missing. */
+  chosen: readonly string[]
   clock: Clock
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
   send: (command: Command) => void
-  /** Takes the place of the lead, when there is something more important to say. */
+  /** What stands at the right of the controls. */
   children: ReactNode
 }
 
 /** The chart is the timeline: press it, drag it or use the arrow keys to move through the race. */
 export function Timeline(props: Props) {
-  const { session, view, clock, colourOf, nameOf, send, children } = props
-  const [box, width] = useWidth<HTMLDivElement>()
-  const isSmall = width > 0 && width < 700
-  const height = isSmall ? 150 : view.chart === 'gap' ? 172 : 200
+  const { session, view, chosen, clock, colourOf, nameOf, send, children } = props
+  const [box, { width, height }] = useSize<HTMLDivElement>()
+  const isSmall = width > 0 && width < SMALL_PX
   const { pair, laps, rules, others } = view
   const [first, second] = pair
   const scale = lapScale(width, session.lapsPlanned, isSmall)
@@ -49,14 +56,54 @@ export function Timeline(props: Props) {
     [session, first, second, nameOf],
   )
   const lap = useClock(clock, (c) => lapAt(session, c.now()))
-  const chart = { session, pair, others, laps, scale, height, isSmall, colourOf, nameOf }
+  // Gaps and lap times are known when a lap is over. The replay stops a moment before the end of a
+  // lap, which already counts as its end.
+  const lapDone = useClock(clock, (c) => {
+    const current = lapAt(session, c.now())
+    const isAtEnd = (endOfLapMs(session, current) ?? Number.POSITIVE_INFINITY) <= c.now() + 1
+    return isAtEnd ? current : current - 1
+  })
+  const isMoving = useClock(clock, (c) => c.isPlaying())
+  const isGap = view.chart === 'gap'
+  // The gap is known where a lap ends, and a lap time belongs to the whole lap.
+  const pointed = usePointed((x) => {
+    const laps = scale.lapsAt(x)
+    return isGap ? Math.round(laps) : Math.max(1, Math.ceil(laps))
+  })
+  // Only its first lap is kept, because another pair of drivers changes what happened in it.
+  const [phaseFrom, setPhaseFrom] = useState<number | null>(null)
+  const phase =
+    isGap && pointed.step === null ? phases.find(({ from }) => from === phaseFrom) : undefined
+  const line = { width, left: scale.left, isSmall, isMoving }
+  const chart = {
+    ...{ session, pair, others, laps, scale, height, isSmall, colourOf, nameOf },
+    pointed: pointed.step,
+  }
 
   return (
-    <section className="timeline" aria-label="Timeline">
-      <Controls {...{ session, view, clock, colourOf, nameOf, send }}>
-        {children || (view.chart === 'gap' && <Lead {...{ session, pair, clock, nameOf }} />)}
-      </Controls>
-      <div className="chart" ref={box}>
+    <section
+      className="timeline"
+      aria-label="Timeline"
+      data-waiting={chosen.length < 2 || undefined}
+    >
+      <Controls {...{ session, view, chosen, clock, colourOf, nameOf, send }}>{children}</Controls>
+      {phase ? (
+        <Reading
+          {...line}
+          columns={LAP_COLUMNS}
+          place={lapsText(phase)}
+          says={<b>{gainedText(phase, nameOf)}</b>}
+          lines={[]}
+          note={phase.name}
+        />
+      ) : (
+        <LapReading
+          {...{ ...line, session, pair, others, colourOf, nameOf }}
+          lap={pointed.step ?? (isGap ? lapDone : Math.max(1, lapDone))}
+          pace={isGap ? null : pace}
+        />
+      )}
+      <div className={isGap ? 'chart' : 'chart chart-pace'} ref={box} {...pointed.handlers}>
         {width > 0 && (
           <>
             <svg
@@ -64,16 +111,12 @@ export function Timeline(props: Props) {
               height={height}
               role="img"
               aria-label={
-                view.chart === 'gap'
+                isGap
                   ? `Gap between ${nameOf(first)} and ${nameOf(second)}, lap by lap`
                   : `Lap times of ${nameOf(first)} and ${nameOf(second)}`
               }
             >
-              {view.chart === 'gap' ? (
-                <GapChart {...chart} />
-              ) : (
-                <PaceChart {...chart} counted={pace.lapsUsed} />
-              )}
+              {isGap ? <GapChart {...chart} /> : <PaceChart {...chart} counted={pace.lapsUsed} />}
               <LapNumbers laps={session.lapsPlanned} {...{ scale, height, isSmall }} />
             </svg>
             <Playhead {...{ session, clock, scale, height }} />
@@ -85,19 +128,38 @@ export function Timeline(props: Props) {
               value={lap}
               aria-label="Lap"
               aria-valuetext={`Lap ${lap} of ${session.lapsPlanned}`}
-              style={{ left: scale.left, right: scale.right, height: height - 24 }}
+              // A gap stands where its lap ends, so lap 1 is not at the left edge.
+              style={
+                isGap
+                  ? {
+                      left: scale.x(1),
+                      width: scale.x(session.lapsPlanned) - scale.x(1) + 2,
+                      height: height - 24,
+                    }
+                  : { left: scale.left, right: scale.right, height: height - 24 }
+              }
               onChange={(event) => {
                 clock.pause()
                 send({ do: 'go-to-lap', lap: Number(event.target.value) })
               }}
             />
+            {pointed.step !== null && (
+              <Guide
+                x={scale.x(isGap ? pointed.step : pointed.step - 0.5)}
+                {...{ width }}
+                height={height - 24}
+              >
+                {pointed.step === 0 ? 'Start' : `Lap ${pointed.step}`}
+              </Guide>
+            )}
           </>
         )}
       </div>
-      {view.chart === 'gap' && width > 0 && !isSmall && (
+      {isGap && width > 0 && !isSmall && (
         <>
           <Phases
             {...{ phases, laps, scale, colourOf, nameOf }}
+            onRead={setPhaseFrom}
             onChoose={(chosen) => send({ do: 'choose-laps', laps: chosen })}
           />
           <div>
@@ -107,41 +169,10 @@ export function Timeline(props: Props) {
           </div>
         </>
       )}
-      {view.chart === 'gap' && isSmall && (
-        <OnePhase {...{ phases, laps, lap, colourOf, nameOf, send }} />
-      )}
-      {view.chart === 'pace' && <PaceVerdict {...{ pace, view, nameOf, send }} />}
+      {isGap && isSmall && <OnePhase {...{ phases, laps, lap, colourOf, nameOf, send }} />}
+      {!isGap && <PaceVerdict {...{ pace, view, nameOf, send }} />}
     </section>
   )
-}
-
-function Lead(props: {
-  session: RaceSession
-  pair: readonly [string, string]
-  clock: Clock
-  nameOf: (driver: string) => string
-}) {
-  const { session, pair, clock, nameOf } = props
-  const [first, second] = pair
-  // Known only when cars cross the line. The replay stops a moment before the end of a lap, which
-  // already counts as its end.
-  const lap = useClock(clock, (c) => {
-    const current = lapAt(session, c.now())
-    const isAtEnd = (endOfLapMs(session, current) ?? Number.POSITIVE_INFINITY) <= c.now() + 1
-    return isAtEnd ? current : current - 1
-  })
-  const lead = useMemo(() => {
-    if (lap < 1) return null
-    const { outcome } = explainGap(session, first, second, [1, lap])
-    if (!outcome.found || outcome.values.lead?.is !== 'time') return null
-    const ahead = outcome.values.ahead
-    return {
-      who: ahead?.is === 'driver' ? ahead.driver : null,
-      ms: outcome.values.lead.ms,
-    }
-  }, [session, first, second, lap])
-  if (!lead) return null
-  return <b>{lead.who ? `${nameOf(lead.who)} ahead by ${gapText(lead.ms)}` : 'Level'}</b>
 }
 
 function LapNumbers(props: {

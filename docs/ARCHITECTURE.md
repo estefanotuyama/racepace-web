@@ -148,6 +148,8 @@ question + view
 
 Only the tools that fit the page are offered: `compare_laps` does not exist in a race, and the season page gets its own two.
 
+**It is shown while it is made.** The server sends each step in plain words, each result, and each claim while it is written, in the order it happens. A reference that is not whole yet is left out. The finished answer replaces what was streamed, and only that one is checked and kept.
+
 **The answer is structured.** It is a list of claims. Each has a tag (measured, inferred, can't tell), a sentence, and the evidence behind it. Figures are written as references such as `{e1.delta}`, and the page fills them in. Measured and inferred claims both need evidence: an inference has to rest on something.
 
 **The conversation is kept on the server**, one small stateful object each, deleted after a day. The browser sends only the new question and the view, so nobody can forge what the engineer said earlier. The server hands out the conversation id and ties it to that browser. One question runs at a time, with at most 10 per conversation.
@@ -251,7 +253,9 @@ The free plan allows 10 alerts across the whole account, checked every 10 minute
 | State | Lives in |
 |---|---|
 | The view | One store, changed by commands, mirrored in the address |
-| Session data | Loaded once, never changed |
+| Session data | Loaded once, never changed. Pointing at a link already fetches its session |
+| Where you are | The address. A link inside the site swaps the page without loading it again |
+| What is folded away | The page's frame, which outlives a change of session |
 | Replay clock | `playback/`, outside React, because it changes 60 times a second |
 | Conversation | What the server streams |
 

@@ -1,23 +1,22 @@
 import { behindFirst, type SteadyRun, steadyRuns } from '@racepace/core/analysis'
-import type { PracticeSession, Season, Weekend } from '@racepace/core/session'
+import type { PracticeSession, Season } from '@racepace/core/session'
 import { useCallback, useMemo, useState } from 'react'
 import { EngineerPanel, practiceOpening } from '../engineer'
-import { SessionTabs, WeekendPicker } from '../picker'
 import { type Run, RunsChart } from '../timeline'
 import { coloursOf, lapTimeText, namesOf, sessionName, Tyre } from '../ui'
 import { type PracticeView, practiceAddress, practiceViewIn } from '../view'
-import { BackToMine, Brand, CopyLink, Shell } from './Shell'
+import { BackToMine, Shell } from './Shell'
 import { useScreen } from './useScreen'
 
-type Props = { season: Season; weekend: Weekend; session: PracticeSession }
+type Props = { season: Season; session: PracticeSession }
 
-export function PracticePage({ season, weekend, session }: Props) {
+export function PracticePage({ season, session }: Props) {
   const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => practiceOpening(session, nameOf), [session, nameOf])
   const found = useMemo(() => steadyRuns(session, null), [session])
   const start = useMemo(() => startOf(session, found), [session, found])
-  const { view, part, setPart, send, goBack, engineer } = useScreen<PracticeView>({
+  const { view, send, goBack, engineer } = useScreen<PracticeView>({
     first: () => practiceViewIn(window.location.search, start, session),
     addressOf: useCallback((next: PracticeView) => practiceAddress(next, start), [start]),
   })
@@ -54,25 +53,11 @@ export function PracticePage({ season, weekend, session }: Props) {
       : session.result.map(({ driver, bestMs }) => ({
           key: driver,
           driver,
-          note: null,
+          note: runs.some((run) => run.driver === driver) ? null : 'No long run',
           value: bestMs === null ? 'No time' : lapTimeText(bestMs),
         }))
   return (
-    <Shell
-      {...{ part, setPart }}
-      names={{ picture: 'Long runs', list: 'Times', engineer: 'Engineer' }}
-      header={
-        <>
-          <Brand year={season.year} />
-          <WeekendPicker {...{ season, weekend }} />
-          <SessionTabs {...{ season, weekend }} session={session.session} />
-          <span className="header-right">
-            <CopyLink />
-          </span>
-        </>
-      }
-      timeline={<BestLaps {...{ session, colourOf }} />}
-    >
+    <Shell names={{ picture: 'Long runs', list: 'Times', engineer: 'Engineer' }}>
       <section className="standings" aria-label="Times">
         <div className="tabs">
           <button type="button" aria-pressed={list === 'runs'} onClick={() => setList('runs')}>
@@ -94,6 +79,7 @@ export function PracticePage({ season, weekend, session }: Props) {
                 type="button"
                 className="row"
                 aria-pressed={view.drivers.includes(driver)}
+                disabled={!runs.some((run) => run.driver === driver)}
                 onClick={() => toggle(driver)}
               >
                 <span className="row-place">{i + 1}</span>
@@ -118,7 +104,7 @@ export function PracticePage({ season, weekend, session }: Props) {
           )}
         </p>
         {runs.length ? (
-          <RunsChart runs={runs} />
+          <RunsChart {...{ runs, nameOf }} />
         ) : (
           <p className="stage-note">
             Nobody drove enough steady laps in a row to call it a long run.
@@ -130,6 +116,7 @@ export function PracticePage({ season, weekend, session }: Props) {
         {...engineer}
         hint={`Ask about ${sessionName(session.session)}`}
       />
+      <BestLaps {...{ session, colourOf }} />
     </Shell>
   )
 }

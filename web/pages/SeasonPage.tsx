@@ -4,13 +4,13 @@ import type { View } from '@racepace/core/view'
 import { Suspense, use, useCallback, useMemo, useState } from 'react'
 import { EngineerPanel, openingOf, seasonOpening } from '../engineer'
 import { loadReplay, loadSession } from '../files'
-import { WeekendLink } from '../picker'
+import { Weekends } from '../picker'
 import { SeasonList } from '../standings'
 import { PointsChart } from '../timeline'
-import { Catch, namesOf, seasonColours, weekendName } from '../ui'
+import { Catch, Loading, namesOf, seasonColours, weekendName } from '../ui'
 import { seasonAddress, seasonViewIn } from '../view'
 import { Welcome, wasWelcomed } from '../welcome'
-import { BackToMine, Brand, CopyLink, Shell } from './Shell'
+import { BackToMine, Shell } from './Shell'
 import { useScreen } from './useScreen'
 
 type SeasonView = Extract<View, { page: 'season' }>
@@ -20,7 +20,7 @@ export function SeasonPage({ season }: { season: Season }) {
   const colourOf = useMemo(() => seasonColours(season), [season])
   const opening = useMemo(() => seasonOpening(season, nameOf), [season, nameOf])
   const start = useMemo(() => startOf(season), [season])
-  const { view, part, setPart, send, goBack, engineer } = useScreen<SeasonView>({
+  const { view, send, goBack, engineer } = useScreen<SeasonView>({
     first: () => seasonViewIn(window.location.search, start, season),
     addressOf: useCallback((next: SeasonView) => seasonAddress(next, start), [start]),
   })
@@ -39,47 +39,24 @@ export function SeasonPage({ season }: { season: Season }) {
   const latest = season.weekends.findLast((weekend) => raceOf(weekend)?.files)
   return (
     <Shell
-      {...{ part, setPart }}
       names={{ picture: 'Season', list: 'Standings', engineer: 'Engineer' }}
-      header={
-        <>
-          <Brand year={season.year} />
-          <p className="motto quiet">See where a race was won, and argue with it.</p>
-          <span className="header-right">
-            <button type="button" className="button button-tour" onClick={() => setIsTouring(true)}>
-              Quick tour
-            </button>
-            <CopyLink />
-          </span>
-        </>
-      }
-      timeline={
-        <PointsChart
-          {...{ season, lines, nameOf }}
-          round={view.round}
-          onRound={(round) => send({ do: 'go-to-round', round })}
-        >
-          {lines.map(({ name, colour }) => (
-            <span key={name} className="legend">
-              <span className="swatch" style={{ background: colour }} />
-              {nameOf(name)}
-            </span>
-          ))}
-          <span className="controls-status">
-            {goBack ? (
-              <BackToMine goBack={goBack} />
-            ) : (
-              <span className="quiet">Points after each round</span>
-            )}
-          </span>
-        </PointsChart>
+      status={
+        <button type="button" className="button button-tour" onClick={() => setIsTouring(true)}>
+          Quick tour
+        </button>
       }
     >
       <SeasonList {...{ season, view, colourOf, nameOf, send }} />
       <section className="stage season-stage" aria-label="Weekends">
         {latest && (
           <Catch instead={() => <p className="featured quiet">The latest race didn’t load</p>}>
-            <Suspense fallback={<p className="featured quiet">Loading the latest race</p>}>
+            <Suspense
+              fallback={
+                <div className="featured featured-empty">
+                  <Loading what="Loading the latest race" />
+                </div>
+              }
+            >
               <Featured
                 {...{ season, isTouring }}
                 weekend={latest}
@@ -88,15 +65,18 @@ export function SeasonPage({ season }: { season: Season }) {
             </Suspense>
           </Catch>
         )}
-        <ul className="weekends">
-          {season.weekends.map((weekend) => (
-            <li key={weekend.id}>
-              <WeekendLink {...{ season, weekend }} isOpen={false} />
-            </li>
-          ))}
-        </ul>
+        <Weekends season={season} session="race" open={null} />
       </section>
       <EngineerPanel {...{ opening, nameOf }} {...engineer} hint="Ask about this season" />
+      <PointsChart
+        {...{ season, lines, nameOf }}
+        round={view.round}
+        onRound={(round) => send({ do: 'go-to-round', round })}
+      >
+        <b>Points after each round</b>
+        <span className="quiet">Press a name in the list to add or remove a line</span>
+        <span className="controls-status">{goBack && <BackToMine goBack={goBack} />}</span>
+      </PointsChart>
     </Shell>
   )
 }
@@ -123,8 +103,10 @@ function Featured(props: {
         />
       )}
       <a className="featured" href={href}>
-        <span className="quiet">Latest race, {weekendName(weekend.name)}</span>
-        <b>{openingOf(session, namesOf(season, session)).title}</b>
+        <span>
+          <span className="quiet">Latest race, {weekendName(weekend)}</span>
+          <b>{openingOf(session, namesOf(season, session)).title}</b>
+        </span>
         <span className="button button-ask">Open the race</span>
       </a>
     </>

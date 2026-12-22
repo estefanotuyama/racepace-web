@@ -41,3 +41,6 @@ export const loadSession = kept(
 export const loadReplay = kept(
   async (path): Promise<Replay> => replaySchema.parse(await read(path)),
 )
+
+/** Fetches a session somebody is about to open. If that fails, the page says so when it is opened. */
+export const prepareSession = (path: string): void => void loadSession(path).catch(() => {})

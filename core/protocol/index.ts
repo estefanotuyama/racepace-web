@@ -2,6 +2,7 @@ export {
   type Answer,
   answerSchema,
   type Claim,
+  claimsSoFar,
   type EvidenceByRef,
   fillIn,
   rowNames,

@@ -206,6 +206,15 @@ def test_a_wrong_official_figure_is_caught(downloads, tmp_path, page, right, wro
     assert check in [c.name for checks in report.checks.values() for c in checks if not c.passed]
 
 
+def test_every_race_has_its_city_and_the_official_podium(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["abu-dhabi/race"])
+    weekends = json.loads((tmp_path / "2026.json").read_text())["weekends"]
+
+    # In Monaco third place changed months after the race.
+    found = {w["city"]: w["podium"] for w in weekends if w["id"] in {"monaco", "abu-dhabi"}}
+    assert found == {"Monte Carlo": ["ANT", "HAM", "HAD"], "Abu Dhabi": ["VER", "PIA", "ANT"]}
+
+
 def test_a_season_without_its_last_round_is_refused(downloads, tmp_path):
     (weekends,) = downloads.folder.glob("api.github.com/repos/TracingInsights/2026/git/trees/main")
     weekends.write_text(weekends.read_text().replace("Abu Dhabi Grand Prix", "Abu Dhabi"))

@@ -1,24 +1,26 @@
 import type { Replay } from '@racepace/core/session'
+import { useMemo } from 'react'
 import type { layOut } from './layOut'
 
 type Props = { drawing: ReturnType<typeof layOut>; replay: Replay; hasLabels: boolean }
 
 /** The track itself, with its finish line and the numbers of the corners. */
 export function Track({ drawing, replay, hasLabels }: Props) {
+  const { corners } = replay.track
+  const labels = useMemo(
+    () => (hasLabels ? drawing.labelsAt(corners, 21) : []),
+    [drawing, corners, hasLabels],
+  )
   return (
     <>
       <polygon className="track-edge" points={drawing.line.join(' ')} />
       <polygon className="track" points={drawing.line.join(' ')} />
       <FinishLine line={drawing.line} />
-      {hasLabels &&
-        replay.track.corners.map(({ label, xM, yM }) => {
-          const [x, y] = drawing.labelAt(xM, yM, 21)
-          return (
-            <text key={label} className="corner" x={x} y={y + 4}>
-              {label}
-            </text>
-          )
-        })}
+      {labels.map(([x, y], i) => (
+        <text key={corners[i]?.label} className="corner" x={x} y={y + 4}>
+          {corners[i]?.label}
+        </text>
+      ))}
     </>
   )
 }

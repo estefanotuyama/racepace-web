@@ -1,12 +1,16 @@
 import type { Season } from '@racepace/core/session'
 import type { ReactNode } from 'react'
-import { useWidth } from '../ui'
-import { roundStep } from './scale'
+import { useSize, weekendName } from '../ui'
+import { type Columns, Guide, Mark, Reading } from './Reading'
+import { roundStep, SMALL_PX, spread } from './scale'
+import { usePointed } from './usePointed'
+
+type Line = { name: string; colour: string; isDashed: boolean; points: readonly number[] }
 
 type Props = {
   season: Season
   round: number
-  lines: readonly { name: string; colour: string; isDashed: boolean; points: readonly number[] }[]
+  lines: readonly Line[]
   nameOf: (name: string) => string
   onRound: (round: number) => void
   /** What stands above the chart. */
@@ -15,12 +19,13 @@ type Props = {
 
 const TOP = 26
 const BOTTOM = 24
+/** Wide enough for `Round 16, Kuala Lumpur` and for `Red Bull Racing 442`. */
+const COLUMNS: Columns = { place: 184, named: 162, coded: 90, beside: 418, rows: 1 }
 
 /** Points after every round. Press it, drag it or use the arrow keys to go to a round. */
 export function PointsChart({ season, round, lines, nameOf, onRound, children }: Props) {
-  const [box, width] = useWidth<HTMLDivElement>()
-  const isSmall = width > 0 && width < 700
-  const height = isSmall ? 200 : 230
+  const [box, { width, height }] = useSize<HTMLDivElement>()
+  const isSmall = width > 0 && width < SMALL_PX
   const rounds = season.weekends.length
   const [left, right] = isSmall ? [36, 44] : [46, 110]
   const bottom = height - BOTTOM
@@ -29,10 +34,28 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
   const y = (points: number) => bottom - (points / most) * (bottom - TOP)
   const step = roundStep((bottom - TOP) / most, [10, 25, 50, 100, 200], 30)
   const ticks = Array.from({ length: Math.floor(most / step) }, (_, i) => (i + 1) * step)
+  const pointed = usePointed((at) => {
+    const nearest = Math.round(((at - left) / (width - left - right)) * rounds)
+    return Math.min(rounds, Math.max(1, nearest))
+  })
+  const read = pointed.step ?? round
+  const weekend = season.weekends[read - 1]
   return (
     <section className="timeline" aria-label="Points after every round">
       <div className="controls">{children}</div>
-      <div className="chart" ref={box}>
+      <Reading
+        {...{ width, left, isSmall }}
+        columns={COLUMNS}
+        place={`Round ${read}${weekend ? `, ${weekendName(weekend)}` : ''}`}
+        lines={lines.map((line) => ({
+          key: line.name,
+          colour: line.colour,
+          name: nameOf(line.name),
+          code: codeOf(line.name),
+          value: <b>{line.points[read - 1] ?? 0}</b>,
+        }))}
+      />
+      <div className="chart chart-points" ref={box} {...pointed.handlers}>
         {width > 0 && (
           <>
             <svg
@@ -74,13 +97,19 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
                     .join('')}`}
                 />
               ))}
-              {endLabels(lines.map((line) => ({ ...line, y: y(line.points.at(-1) ?? 0) }))).map(
-                (label) => (
-                  <text key={label.name} className="label-end" x={x(rounds) + 10} y={label.y + 4}>
-                    {isSmall ? label.name.slice(0, 3).toUpperCase() : nameOf(label.name)}
-                  </text>
-                ),
-              )}
+              {spread(
+                lines.map((line) => ({ ...line, y: y(line.points.at(-1) ?? 0) })),
+                TOP,
+                bottom,
+              ).map((label) => (
+                <text key={label.name} className="label-end" x={x(rounds) + 10} y={label.y + 4}>
+                  {isSmall ? codeOf(label.name) : nameOf(label.name)}
+                </text>
+              ))}
+              {pointed.step !== null &&
+                lines.map(({ name, colour, points }) => (
+                  <Mark key={name} x={x(read)} y={y(points[read - 1] ?? 0)} {...{ colour }} />
+                ))}
               <g className="round-mark" transform={`translate(${x(round)}, 0)`}>
                 <line x1="0" x2="0" y1="18" y2={bottom + 4} />
                 <rect x="-36" y="0" width="72" height="19" rx="3" />
@@ -100,6 +129,11 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
               style={{ left: x(1), width: x(rounds) - x(1), height: height - BOTTOM }}
               onChange={(event) => onRound(Number(event.target.value))}
             />
+            {pointed.step !== null && (
+              <Guide x={x(pointed.step)} {...{ width }} height={bottom}>
+                {`Round ${pointed.step}`}
+              </Guide>
+            )}
           </>
         )}
       </div>
@@ -107,13 +141,5 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
   )
 }
 
-/** Moves names apart that would lie on each other, from the top down. */
-function endLabels<T extends { y: number }>(labels: readonly T[]): T[] {
-  let last = Number.NEGATIVE_INFINITY
-  return [...labels]
-    .sort((a, b) => a.y - b.y)
-    .map((label) => {
-      last = Math.max(label.y, last + 15)
-      return { ...label, y: last }
-    })
-}
+/** A driver already is a code, and a team is known by its first letters. */
+const codeOf = (name: string) => name.slice(0, 3).toUpperCase()

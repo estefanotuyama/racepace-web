@@ -57,35 +57,54 @@ export function Phases(props: {
   scale: LapScale
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
+  /** Hears the first lap of the part somebody points at. */
+  onRead: (from: number | null) => void
   onChoose: (laps: LapRange | null) => void
 }) {
-  const { phases, laps, scale, colourOf, nameOf, onChoose } = props
+  const { phases, laps, scale, colourOf, nameOf, onRead, onChoose } = props
   return (
     <div className="phases">
       {phases.map((phase) => {
         const { name, shortName, from, to, gainedBy, gainedMs } = phase
         const [x, width] = [scale.x(from - 1), scale.x(to) - scale.x(from - 1) - 2]
         const isChosen = laps?.[0] === from && laps[1] === to
-        const who = gainedBy ? nameOf(gainedBy) : 'Nobody'
-        const text = `${who} gained ${gapText(gainedMs)}`
         return (
           <button
             key={from}
             type="button"
             className="phase"
             aria-pressed={isChosen}
-            aria-label={`Laps ${from} to ${to}, ${name}: ${text}`}
-            title={`Laps ${from} to ${to}, ${name}: ${text}`}
+            aria-label={`${lapsText(phase)}, ${name}: ${gainedText(phase, nameOf)}`}
             style={{ left: x, width, borderTopColor: gainedBy ? colourOf(gainedBy) : undefined }}
+            onPointerEnter={() => onRead(from)}
+            onPointerLeave={() => onRead(null)}
+            onFocus={() => onRead(from)}
+            onBlur={() => onRead(null)}
             onClick={() => onChoose(isChosen ? null : [from, to])}
           >
-            <b>{width > 90 && gainedBy ? `${gainedBy} ${gapText(gainedMs)}` : short(gainedMs)}</b>
-            <span className="phase-name">{width > 90 ? name : shortName}</span>
+            {width > 90 ? (
+              <>
+                <b>{gainedBy ? `${gainedBy} ${gapText(gainedMs)}` : short(gainedMs)}</b>
+                <span className="phase-name">{name}</span>
+              </>
+            ) : (
+              // What does not fit is in the line above the chart, because half a word helps nobody.
+              <>
+                {width > short(gainedMs).length * 8 + 6 && <b>{short(gainedMs)}</b>}
+                {width > 38 && <span className="phase-name">{shortName}</span>}
+              </>
+            )}
           </button>
         )
       })}
     </div>
   )
 }
+
+export const lapsText = ({ from, to }: Phase) =>
+  from === to ? `Lap ${from}` : `Laps ${from} to ${to}`
+
+export const gainedText = ({ gainedBy, gainedMs }: Phase, nameOf: (driver: string) => string) =>
+  `${gainedBy ? nameOf(gainedBy) : 'Nobody'} gained ${gapText(gainedMs)}`
 
 const short = (ms: number) => gapText(ms).replace(' s', '')

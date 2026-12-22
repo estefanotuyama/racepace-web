@@ -1,14 +1,27 @@
 import type { Season, Weekend } from '@racepace/core/session'
-import { useEffect, useRef } from 'react'
-import { Chevron, sessionName, weekendName } from '../ui'
+import { useEffect, useMemo, useRef } from 'react'
+import { prepareSession } from '../files'
+import { Chevron, namesOf, seasonColours, sessionName, weekendName } from '../ui'
+import './picker.css'
+
+type Files = Weekend['sessions'][number]['files']
+
+/** Somebody who points at a link is likely to press it, so its file is fetched already. */
+const prepare = (files: Files) => {
+  if (files) prepareSession(files.session)
+}
+
+type PickerProps = { season: Season; weekend: Weekend; session: string }
 
 /** The weekend's name, which opens every weekend of the season. */
-export function WeekendPicker({ season, weekend }: { season: Season; weekend: Weekend }) {
+export function WeekendPicker({ season, weekend, session }: PickerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current
-    // A press on the backdrop lands on the dialog itself, not on what is in it.
-    const close = (event: MouseEvent) => event.target === element && element?.close()
+    // A press on the backdrop lands on the dialog itself, and a press on a link leaves.
+    const close = ({ target }: MouseEvent) => {
+      if (target === element || (target instanceof Element && target.closest('a'))) element?.close()
+    }
     element?.addEventListener('click', close)
     return () => element?.removeEventListener('click', close)
   }, [])
@@ -16,7 +29,7 @@ export function WeekendPicker({ season, weekend }: { season: Season; weekend: We
     <>
       <h1 className="weekend-choice">
         <button type="button" className="button choice" onClick={() => dialog.current?.showModal()}>
-          {weekendName(weekend.name)} <Chevron />
+          {weekendName(weekend)} <Chevron />
         </button>
       </h1>
       <dialog ref={dialog} className="picker" aria-label="Choose a weekend">
@@ -27,32 +40,68 @@ export function WeekendPicker({ season, weekend }: { season: Season; weekend: We
               Close
             </button>
           </p>
-          <ul className="weekends">
-            {season.weekends.map((one) => (
-              <li key={one.id}>
-                <WeekendLink season={season} weekend={one} isOpen={one.id === weekend.id} />
-              </li>
-            ))}
-          </ul>
+          <Weekends {...{ season, session }} open={weekend.id} />
         </div>
       </dialog>
     </>
   )
 }
 
-/** Opens the race of a weekend, or whatever else of it is here. */
-export function WeekendLink(props: { season: Season; weekend: Weekend; isOpen: boolean }) {
-  const { season, weekend, isOpen } = props
-  const here = weekend.sessions.filter((session) => session.files)
-  const target = here.find((session) => session.id === 'race') ?? here.at(-1)
+/** Every weekend of a season, each with who came first, second and third. */
+export function Weekends(props: { season: Season; session: string; open: string | null }) {
+  const { season, session, open } = props
+  const colourOf = useMemo(() => seasonColours(season), [season])
+  const nameOf = useMemo(() => namesOf(season), [season])
+  return (
+    <ul className="weekends">
+      {season.weekends.map((weekend) => (
+        <li key={weekend.id}>
+          <WeekendLink
+            {...{ season, weekend, session, colourOf, nameOf }}
+            isOpen={weekend.id === open}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Opens the same kind of session as the one on screen, or else the race. */
+function WeekendLink(props: {
+  season: Season
+  weekend: Weekend
+  session: string
+  isOpen: boolean
+  colourOf: (name: string) => string
+  nameOf: (name: string) => string
+}) {
+  const { season, weekend, session, isOpen, colourOf, nameOf } = props
+  const here = weekend.sessions.filter(({ files }) => files)
+  const target =
+    here.find(({ id }) => id === session) ?? here.find(({ id }) => id === 'race') ?? here.at(-1)
   const day = weekend.sessions.at(-1)?.startsAt
   const inside = (
     <>
       <span className="weekend-when">
         <span>{weekend.round}</span>
+        {/* Another kind of session than the one asked for is said before it opens. */}
+        {target && target.id !== session && <span>{sessionName(target.id)}</span>}
         <span>{day ? dayText(day) : ''}</span>
       </span>
-      <b>{weekendName(weekend.name)}</b>
+      <b>{weekendName(weekend)}</b>
+      {weekend.podium && (
+        <ol className="podium" aria-label="First, second and third">
+          {weekend.podium.map((driver) => {
+            const team = weekend.drivers.find((row) => row.driver === driver)?.team
+            return (
+              <li key={driver} title={nameOf(driver)}>
+                <span className="podium-team" style={{ background: colourOf(team ?? driver) }} />
+                {driver}
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </>
   )
   if (!target) {
@@ -67,28 +116,36 @@ export function WeekendLink(props: { season: Season; weekend: Weekend; isOpen: b
       className="weekend"
       aria-current={isOpen ? 'page' : undefined}
       href={`/${season.year}/${weekend.id}/${target.id}`}
+      onPointerEnter={() => prepare(target.files)}
     >
       {inside}
     </a>
   )
 }
 
-export function SessionTabs(props: { season: Season; weekend: Weekend; session: string }) {
-  const { season, weekend, session } = props
+export function SessionTabs({ season, weekend, session }: PickerProps) {
   const tabs = useRef<HTMLElement>(null)
   // On a phone the tabs scroll, and the open one can be outside.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another open tab is what moves them
   useEffect(() => {
     const open = tabs.current?.querySelector<HTMLElement>('[aria-current]')
-    if (open) tabs.current?.scrollTo({ left: open.offsetLeft - tabs.current.offsetLeft })
-  }, [])
+    if (open) tabs.current?.scrollTo({ left: open.offsetLeft - tabs.current.offsetLeft - 24 })
+    if (tabs.current) markHidden(tabs.current)
+  }, [weekend, session])
   return (
-    <nav ref={tabs} className="sessions" aria-label="Session">
+    <nav
+      ref={tabs}
+      className="sessions"
+      aria-label="Session"
+      onScroll={(event) => markHidden(event.currentTarget)}
+    >
       {weekend.sessions.map(({ id, files }) =>
         files ? (
           <a
             key={id}
             aria-current={id === session ? 'page' : undefined}
             href={`/${season.year}/${weekend.id}/${id}`}
+            onPointerEnter={() => prepare(files)}
           >
             {sessionName(id)}
           </a>
@@ -102,5 +159,14 @@ export function SessionTabs(props: { season: Season; weekend: Weekend; session: 
   )
 }
 
+/** A tab that is half out of sight fades, so it looks like more and not like a mistake. */
+function markHidden(tabs: HTMLElement) {
+  tabs.toggleAttribute('data-before', tabs.scrollLeft > 1)
+  tabs.toggleAttribute('data-after', tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1)
+}
+
+/** 6 Sep. Browsers disagree on whether September has three letters or four. */
 const dayText = (date: string) =>
-  new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  new Date(date)
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .replace('Sept', 'Sep')

@@ -45,13 +45,19 @@ const raceView = z
   })
 /** Null when the driver has no timed lap. */
 const chosenLap = z.strictObject({ driver: driverCode, lap: position.nullable() })
-const qualifyingView = z.strictObject({
-  page: z.literal('qualifying'),
-  ...place,
-  session: z.enum(['qualifying', 'sprint-qualifying']),
-  first: chosenLap,
-  second: chosenLap,
-})
+type Laps = Record<'first' | 'second', z.infer<typeof chosenLap>>
+const areTwoLaps = ({ first, second }: Laps) =>
+  first.driver !== second.driver || first.lap !== second.lap
+const SAME_LAP = 'A lap cannot be compared with itself'
+const qualifyingView = z
+  .strictObject({
+    page: z.literal('qualifying'),
+    ...place,
+    session: z.enum(['qualifying', 'sprint-qualifying']),
+    first: chosenLap,
+    second: chosenLap,
+  })
+  .refine(areTwoLaps, SAME_LAP)
 const practiceView = z.strictObject({
   page: z.literal('practice'),
   ...place,
@@ -85,7 +91,9 @@ export const commandSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('show-chart'), chart: raceView.shape.chart }),
   z.strictObject({ do: z.literal('show-tab'), tab: raceView.shape.tab }),
   z.strictObject({ do: z.literal('go-to-lap'), lap: position }),
-  z.strictObject({ do: z.literal('compare-laps'), first: driverLap, second: driverLap }),
+  z
+    .strictObject({ do: z.literal('compare-laps'), first: driverLap, second: driverLap })
+    .refine(areTwoLaps, SAME_LAP),
   z.strictObject({ do: z.literal('show-runs'), drivers }),
   z.strictObject({ do: z.literal('go-to-round'), round: position }),
   z.strictObject({ do: z.literal('show-standings'), standings }),

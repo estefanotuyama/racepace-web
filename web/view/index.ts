@@ -13,4 +13,5 @@ export {
   seasonAddress,
   seasonViewIn,
 } from './address'
+export { usePlace } from './place'
 export { createViewStore, useView, useYours, type ViewStore } from './store'

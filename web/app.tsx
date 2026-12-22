@@ -1,43 +1,102 @@
-import { Suspense, use } from 'react'
+import type { Season } from '@racepace/core/session'
+import { Suspense, use, useState, ViewTransition } from 'react'
 import { loadReplay, loadSeason, loadSession, NotHere } from './files'
-import { PracticePage, QualifyingPage, RacePage, SeasonPage } from './pages'
-import { Catch } from './ui'
-import { placeIn } from './view'
+import {
+  FrameContext,
+  Header,
+  Opening,
+  PracticePage,
+  QualifyingPage,
+  RacePage,
+  SeasonPage,
+  useNewFrame,
+} from './pages'
+import { Catch, sessionName, weekendName } from './ui'
+import { type Place, usePlace } from './view'
 import { SharedNote } from './welcome'
 
 export function App() {
   return (
     <Catch instead={(error) => <Failure error={error} />}>
-      <Suspense fallback={<p className="whole-page quiet">Loading</p>}>
+      <Suspense fallback={<Opening />}>
         <Page />
-        {placeIn(window.location.pathname).weekend && (
-          <SharedNote year={placeIn(window.location.pathname).year} />
-        )}
       </Suspense>
     </Catch>
   )
 }
 
+/** The header stays, and what is under it changes with the address. */
 function Page() {
-  const { year, weekend: weekendId, session: sessionId } = placeIn(window.location.pathname)
-  const season = use(loadSeason(`${year}`))
-  if (!weekendId) return <SeasonPage season={season} />
-  const weekend = season.weekends.find((one) => one.id === weekendId)
-  const here = weekend?.sessions.find((one) => one.id === (sessionId ?? 'race'))
+  const { visit, heading, isMoving, follow } = usePlace()
+  const frame = useNewFrame()
+  const season = use(loadSeason(`${visit.place.year}`))
+  // Somebody who came through a link is offered the tour once, wherever they go next.
+  const [cameToSession] = useState(visit.place.weekend !== null)
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only hears the links inside it
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard presses a link as a click
+    <div
+      className="page"
+      data-part={frame.part}
+      data-engineer={frame.isEngineerOpen ? 'open' : 'closed'}
+      data-moving={isMoving}
+      onClick={follow}
+    >
+      <Header
+        season={season}
+        weekend={season.weekends.find((one) => one.id === heading.weekend)}
+        session={heading.session ?? 'race'}
+      />
+      <FrameContext value={frame}>
+        <ViewTransition key={visit.id}>
+          <Catch instead={(error) => <Failure error={error} />}>
+            <Body season={season} place={visit.place} />
+          </Catch>
+        </ViewTransition>
+      </FrameContext>
+      {cameToSession && visit.place.weekend && <SharedNote year={season.year} />}
+    </div>
+  )
+}
+
+function Body({ season, place }: { season: Season; place: Place }) {
+  if (!place.weekend) {
+    return (
+      <>
+        <title>{`${season.year} season, RacePace`}</title>
+        <SeasonPage season={season} />
+      </>
+    )
+  }
+  const weekend = season.weekends.find((one) => one.id === place.weekend)
+  const here = weekend?.sessions.find((one) => one.id === (place.session ?? 'race'))
   if (!weekend || !here?.files) throw new NotHere(window.location.pathname)
-  const session = use(loadSession(here.files.session))
+  return (
+    <>
+      <title>{`${weekendName(weekend)} ${sessionName(here.id)} ${season.year}, RacePace`}</title>
+      <SessionPage season={season} files={here.files} />
+    </>
+  )
+}
+
+type SessionProps = {
+  season: Season
+  files: { session: string; replay: string | null }
+}
+
+function SessionPage({ season, files }: SessionProps) {
+  const session = use(loadSession(files.session))
   // Practice has no map, so its biggest file is not fetched.
-  const replay =
-    here.files.replay && session.kind !== 'practice' ? loadReplay(here.files.replay) : null
+  const replay = files.replay && session.kind !== 'practice' ? loadReplay(files.replay) : null
   switch (session.kind) {
     case 'race':
     case 'sprint':
-      return <RacePage {...{ season, weekend, session, replay }} />
+      return <RacePage {...{ season, session, replay }} />
     case 'qualifying':
     case 'sprint-qualifying':
-      return <QualifyingPage {...{ season, weekend, session, replay }} />
+      return <QualifyingPage {...{ season, session, replay }} />
     case 'practice':
-      return <PracticePage {...{ season, weekend, session }} />
+      return <PracticePage {...{ season, session }} />
   }
 }
 
