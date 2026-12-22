@@ -84,7 +84,7 @@ The answer gives who led at the end of the range and by how much, who gained ove
 
 ## Facts: `getFacts(session, drivers)`
 
-- **Race and sprint:** place, grid, laps, outcome, official gap to the winner, gap to the winner on the road, penalty after the finish, points, tyres in order, and stops. The winner has neither gap. Also what the race was won by: the official gap of second place, unknown when second place was lapped.
+- **Race and sprint:** place, grid, laps, outcome, official gap to the winner, gap to the winner on the road, penalty after the finish, points, tyres in order, and stops. The winner has neither gap. Also who won, over whom, and by how much: the official gap of second place, unknown when second place was lapped.
 - A **stop** is a lap with `pitInMs`, not driven under a red flag, after which the driver has another lap on another set of tyres. It is the same set only when the compound is the same and the tyre age is exactly one more than before. So a drive-through is not a stop. Neither is retiring into the pits, changing tyres during a red flag, or being sent through the pit lane behind the safety car. With an age unknown, a visit to the pits counts as a stop.
 - **Tyres** are the compound the driver started on, and then the compound after each change of set. Skip laps without a known compound. Between one lap and the next that has one, the set changed when the compound differs, or when both ages are known and the age did not grow by exactly the number of laps between them.
 - **Qualifying:** place and the best time in Q1, Q2 and Q3. **Practice:** place and best time.

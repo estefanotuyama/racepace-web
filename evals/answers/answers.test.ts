@@ -164,7 +164,8 @@ function gapAnswer(evidence: Evidence) {
       to: bare(row, 'to'),
       gainedBy: bare(row, 'gainedBy'),
       gainedMs: bare(row, 'gained'),
-      inPits: [bare(row, 'firstInPits'), bare(row, 'secondInPits')].filter(Boolean),
+      inPits:
+        row.inPits?.is === 'name' ? evidence.asked.names : [bare(row, 'inPits')].filter(Boolean),
     })),
   }
 }

@@ -28,25 +28,39 @@ export function fillIn(
 ): { text: string; unknown: string[] } {
   const unknown: string[] = []
   const filled = text.replace(REFERENCE, (reference, path: string) => {
-    const [ref = '', key = '', row, column] = path.split('.')
-    const value = lookUp(evidence.get(ref), key, row, column)
+    const parts = path.split('.')
+    const [ref = '', key = '', row, column] = parts
+    const isWhole = parts.length === 2 || parts.length === 4
+    const value = isWhole ? lookUp(evidence.get(ref), key, row, column) : null
     if (value) return write(value, nameOf)
     unknown.push(reference)
     return reference
   })
-  return { text: filled, unknown }
+  const leftOver = /[{}]/.exec(text.replace(REFERENCE, ''))
+  return { text: filled, unknown: leftOver ? [...unknown, leftOver[0]] : unknown }
 }
 
 /**
  * How each row of a table is called: by what it is about, such as VER or same-tyre, by its laps,
- * such as 31-32, or by its number when neither tells the rows apart.
+ * such as 31-32, or by its first two columns, such as VER-34. Never by a number, because a
+ * miscounted row would quietly give the figure of another one.
  */
 export function rowNames(rows: readonly Row[]): string[] {
   const about = rows.map((row) => codeOf(Object.values(row)[0]))
   const laps = rows.map(({ from, to }) => (from && to ? `${codeOf(from)}-${codeOf(to)}` : null))
   const tellsApart = (names: (string | null)[]): names is string[] =>
     !names.includes(null) && new Set(names).size === rows.length
-  return [about, laps].find(tellsApart) ?? rows.map((_, i) => `${i + 1}`)
+  return [about, laps].find(tellsApart) ?? numberRepeats(rows.map(firstTwo))
+}
+
+const firstTwo = (row: Row) => Object.values(row).slice(0, 2).map(codeOf).join('-')
+
+/** The second VER-soft becomes VER-soft-2. */
+function numberRepeats(names: string[]): string[] {
+  return names.map((name, i) => {
+    const before = names.slice(0, i).filter((other) => other === name).length
+    return before ? `${name}-${before + 1}` : name
+  })
 }
 
 function codeOf(value: Value | null | undefined): string | null {

@@ -1,7 +1,9 @@
-import { explainGap, getFacts } from '@racepace/core/analysis'
+import { comparePace, explainGap, getFacts } from '@racepace/core/analysis'
 import { fillIn } from '@racepace/core/protocol'
+import { openDesk } from '@racepace/engineer/tools'
 import { expect, test } from 'vitest'
 import { sessionFixture } from '../fixtures'
+import { placeOf } from '../places'
 
 /** The page writes answers with this, so a wrong cell is a wrong figure in front of a visitor. */
 
@@ -24,10 +26,27 @@ test('references become the official figures, by name, by driver and by laps', (
 
 test('a reference to nothing is reported, never filled with something else', () => {
   const missing = [
+    '{e1.wonBy.NOR}',
     '{e1.result.VER.place}',
     '{e1.result.1.place}',
     '{e9.by}',
     '{e2.phases.1-99.gained}',
   ]
   expect(fill(missing.join(' ')).unknown).toEqual(missing)
+})
+
+test('half a reference is reported too', () => {
+  expect(fill('Won by {e1.wonBy').unknown).toEqual(['{'])
+})
+
+test('evidence keeps its name in the next question, so old answers still read right', () => {
+  const pace = (rules: ('same-tyre' | 'clear-air')[]) =>
+    comparePace(race, 'VER', 'PIA', { laps: null, rules })
+  const first = openDesk(placeOf('abu-dhabi-race').view)
+  first.keep(pace([]))
+  const second = openDesk(first.view, first.evidence)
+  second.keep(pace(['same-tyre']))
+  expect(fillIn('{e1.by}, then {e2.by}', second.evidence, (code) => code).text).toBe(
+    '0.257 s, then 0.057 s',
+  )
 })

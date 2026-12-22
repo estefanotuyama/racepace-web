@@ -1,4 +1,4 @@
-import { type Answer, answerSchema } from '@racepace/core/protocol'
+import { type Answer, answerSchema, type EvidenceByRef } from '@racepace/core/protocol'
 import type { View } from '@racepace/core/view'
 import {
   isStepCount,
@@ -25,6 +25,8 @@ type Input = {
   view: View
   /** What was said before, as an earlier result returned it. */
   history: readonly ModelMessage[]
+  /** The evidence behind it, which the history refers to. */
+  earlier: EvidenceByRef
   question: string
   /** Evals swap a tool here to see what it is worth. */
   tools?: (data: Data, desk: Desk) => ToolSet
@@ -40,8 +42,8 @@ export type Reply = {
 
 /** One question, from the first look at the data to a finished answer. */
 export async function askEngineer(input: Input): Promise<Reply> {
-  const { model, instructions, data, view, history, question, tools = toolsFor } = input
-  const desk = openDesk(view)
+  const { model, instructions, data, view, history, earlier, question, tools = toolsFor } = input
+  const desk = openDesk(view, earlier)
   const agent = new ToolLoopAgent({
     model,
     instructions: `${instructions}\n\n${brief(data)}`,

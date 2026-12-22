@@ -12,8 +12,9 @@ export type Desk = {
   show(commands: readonly Command[]): string
 }
 
-export function openDesk(start: View): Desk {
-  const kept = new Map<string, Evidence>()
+/** `earlier` is the evidence of the turns before, so e1 means the same thing all along. */
+export function openDesk(start: View, earlier: ReadonlyMap<string, Evidence> = new Map()): Desk {
+  const kept = new Map(earlier)
   let view = start
   return {
     evidence: kept,
