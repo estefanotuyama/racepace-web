@@ -13,11 +13,13 @@ const evidence = new Map([
 ])
 const fill = (text: string) => fillIn(text, evidence, (code) => code)
 
-test('references become the official figures, by name, by driver and by row', () => {
+test('references become the official figures, by name, by driver and by laps', () => {
   expect(fill('Won by {e1.wonBy}, with Norris {e1.result.NOR.place}.').text).toBe(
     'Won by 1.672 s, with Norris 5th.',
   )
-  expect(fill('It began with the {e2.phases.1.phase}.').text).toBe('It began with the start.')
+  expect(fill('The extra stop cost {e2.phases.14-15.gained}.').text).toBe(
+    'The extra stop cost 20.594 s.',
+  )
 })
 
 test('a reference to nothing is reported, never filled with something else', () => {
@@ -25,7 +27,7 @@ test('a reference to nothing is reported, never filled with something else', () 
     '{e1.result.VER.place}',
     '{e1.result.1.place}',
     '{e9.by}',
-    '{e2.phases.99.gained}',
+    '{e2.phases.1-99.gained}',
   ]
   expect(fill(missing.join(' ')).unknown).toEqual(missing)
 })

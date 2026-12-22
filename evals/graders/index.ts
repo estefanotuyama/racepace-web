@@ -34,13 +34,13 @@ export async function grade(
   const said: Said = { reply, text: readable(reply, nameOf), judge, question: turns.at(-1) ?? '' }
   const asked: Grade[] = []
   for (const check of checks) asked.push(await one(check, said))
-  return [...always(reply), ...asked]
+  return [...always(reply, said.text), ...asked]
 }
 
 /** Names from our code. A visitor does not know them. */
 const OUR_WORDS = /size-changes|same-laps|all-clean-laps|too-few-laps|not-green|no-shared-laps/i
 
-function always({ answer, desk }: Reply): Grade[] {
+function always({ answer, desk }: Reply, text: string): Grade[] {
   const typed = answer.claims.flatMap(({ text }) => typedFigures(text))
   const broken = answer.claims.flatMap(
     ({ text }) => fillIn(text, desk.evidence, (code) => code).unknown,
@@ -56,8 +56,8 @@ function always({ answer, desk }: Reply): Grade[] {
     { name: 'references exist', pass: broken.length === 0, why: broken.join(', ') },
     {
       name: 'plain words',
-      pass: !answer.claims.some(({ text }) => OUR_WORDS.test(text)),
-      why: answer.claims.map(({ text }) => OUR_WORDS.exec(text)?.[0] ?? '').join(' '),
+      pass: !OUR_WORDS.test(text),
+      why: OUR_WORDS.exec(text)?.[0] ?? '',
     },
     { name: 'references are in the sentence', pass: loose.length === 0, why: loose[0]?.text ?? '' },
     {

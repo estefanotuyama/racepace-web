@@ -75,7 +75,13 @@ export const racing: Case[] = [
     group: 'pace-and-gap',
     place: 'abu-dhabi-race',
     turns: ["What did Verstappen's extra stop cost him against Piastri?"],
-    checks: [{ says: 'time', ms: [20_594], within: 1 }],
+    checks: [
+      { says: 'time', ms: [20_594], within: 1 },
+      {
+        judge:
+          'Does the answer say that Verstappen lost this time to Piastri while he was in the pits, rather than gained it?',
+      },
+    ],
     because: 'answers.py: laps 14 and 15, only Verstappen in the pits',
   },
   {
@@ -83,7 +89,13 @@ export const racing: Case[] = [
     group: 'pace-and-gap',
     place: 'abu-dhabi-race',
     turns: ['Verstappen stopped more often than Piastri. So where did he win the time back?'],
-    checks: [{ says: 'time', ms: [7_314, 7_093], within: 1 }],
+    checks: [
+      { says: 'time', ms: [7_314, 7_093], within: 1 },
+      {
+        judge:
+          'Does the answer say he gained mostly while racing on track, and not call the start or anything else the biggest gain?',
+      },
+    ],
     because: 'answers.py: 7.314 s in laps 16 to 33 and 7.093 s in laps 40 to 58, both racing',
   },
   {
