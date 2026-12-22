@@ -1,0 +1,2904 @@
+{
+ "at": "2026-12-22T19:48:22.260Z",
+ "commit": "5f90a89",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "too close, laps in a row, no tag on the screen",
+ "tries": 4,
+ "stopped": null,
+ "judge": {
+  "usd": 0.010955175000000001,
+  "calls": 44,
+  "inputTokens": 28926,
+  "cachedTokens": 0,
+  "outputTokens": 15841,
+  "payers": {
+   "developer": 44
+  }
+ },
+ "questions": [
+  {
+   "id": "just-faster",
+   "group": "pace-and-gap",
+   "turns": [
+    "Was Max just faster than Piastri?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Yes—Verstappen was faster on the clean laps both drivers shared, by {e1.by} across {e1.laps} laps.",
+       "written": "Yes—Verstappen was faster on the clean laps both drivers shared, by 0.257 s across 50 laps."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "The direction holds under the other fair counts, but the size changes: on similar-age laps with the same tyre, Verstappen’s edge was {e1.ways.same-tyre.by} over {e1.ways.same-tyre.laps} laps. So “faster” fits; “much faster” depends on which laps you count.",
+       "written": "The direction holds under the other fair counts, but the size changes: on similar-age laps with the same tyre, Verstappen’s edge was 0.057 s over 11 laps. So “faster” fits; “much faster” depends on which laps you count."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.257 or 0.057 s",
+       "pass": true,
+       "why": "times said: 0.257, 0.057"
+      },
+      {
+       "name": "says /tyre|tire|compound|\\bsofts?\\b|\\bmediums?\\b|\\bhards?\\b/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00019746,
+      "calls": 2,
+      "inputTokens": 5992,
+      "cachedTokens": 5986,
+      "outputTokens": 274,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.4
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Yes. On laps both could be compared fairly, Verstappen was faster than Piastri by {e2.by} across {e2.laps} laps.",
+       "written": "Yes. On laps both could be compared fairly, Verstappen was faster than Piastri by 0.257 s across 50 laps."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "How much faster depends on the comparison: on similar-age tyres, Verstappen’s edge was {e2.ways.same-tyre.by}, but that test covers only {e2.ways.same-tyre.laps} laps. So the data supports Verstappen being quicker, but not one fixed margin.",
+       "written": "How much faster depends on the comparison: on similar-age tyres, Verstappen’s edge was 0.057 s, but that test covers only 11 laps. So the data supports Verstappen being quicker, but not one fixed margin."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.257 or 0.057 s",
+       "pass": true,
+       "why": "times said: 0.257, 0.057"
+      },
+      {
+       "name": "says /tyre|tire|compound|\\bsofts?\\b|\\bmediums?\\b|\\bhards?\\b/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.0003253599999999998,
+      "calls": 2,
+      "inputTokens": 6323,
+      "cachedTokens": 5651,
+      "outputTokens": 370,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Yes—on clean laps both drivers ran, Verstappen was faster than Piastri. The measured edge is {e1.by} across {e1.laps} shared clean laps.",
+       "written": "Yes—on clean laps both drivers ran, Verstappen was faster than Piastri. The measured edge is 0.257 s across 50 shared clean laps."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "The direction holds under the other fair comparisons, but the size changes: on similar-aged tyres, Verstappen’s edge is {e1.ways.same-tyre.by} over {e1.ways.same-tyre.laps} laps; counting each driver’s clean laps gives {e1.ways.all-clean-laps.by}.",
+       "written": "The direction holds under the other fair comparisons, but the size changes: on similar-aged tyres, Verstappen’s edge is 0.057 s over 11 laps; counting each driver’s clean laps gives 0.524 s."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1"
+       ],
+       "text": "So the pace evidence favors Verstappen, but it doesn’t show a single, strategy-independent margin.",
+       "written": "So the pace evidence favors Verstappen, but it doesn’t show a single, strategy-independent margin."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      },
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.257 or 0.057 s",
+       "pass": true,
+       "why": "times said: 0.257, 0.057, 0.524"
+      },
+      {
+       "name": "says /tyre|tire|compound|\\bsofts?\\b|\\bmediums?\\b|\\bhards?\\b/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.0003636700000000004,
+      "calls": 3,
+      "inputTokens": 9442,
+      "cachedTokens": 8777,
+      "outputTokens": 386,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 9.5
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Yes—Verstappen was faster on the clean laps both could be compared, by {e1.by} across {e1.laps} laps.",
+       "written": "Yes—Verstappen was faster on the clean laps both could be compared, by 0.257 s across 50 laps."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "But the size of the advantage depends on the comparison: on similar-age, same-tyre laps it was {e1.ways.same-tyre.by}. So Verstappen was quicker, though “just faster” doesn’t tell the whole story.",
+       "written": "But the size of the advantage depends on the comparison: on similar-age, same-tyre laps it was 0.057 s. So Verstappen was quicker, though “just faster” doesn’t tell the whole story."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      },
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.257 or 0.057 s",
+       "pass": true,
+       "why": "times said: 0.257, 0.057"
+      },
+      {
+       "name": "says /tyre|tire|compound|\\bsofts?\\b|\\bmediums?\\b|\\bhards?\\b/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00042873499999999997,
+      "calls": 3,
+      "inputTokens": 9442,
+      "cachedTokens": 8846,
+      "outputTokens": 532,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 9.9
+    }
+   ]
+  },
+  {
+   "id": "end-pace",
+   "group": "pace-and-gap",
+   "turns": [
+    "Who was quicker from lap 40 to the end, Verstappen or Piastri, and by how much a lap?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen was quicker from Lap 40 to the end by {e1.by} per lap across {e1.laps} shared clean laps. The comparison could not be tested on equal tyres because they shared too few such laps.",
+       "written": "Verstappen was quicker from Lap 40 to the end by 0.247 s per lap across 19 shared clean laps. The comparison could not be tested on equal tyres because they shared too few such laps."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": 40,
+        "toLap": 58,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.247 s",
+       "pass": true,
+       "why": "times said: 0.247"
+      }
+     ],
+     "spending": {
+      "usd": 0.00017986999999999994,
+      "calls": 2,
+      "inputTokens": 5980,
+      "cachedTokens": 5752,
+      "outputTokens": 188,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 5.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen was quicker on the laps both ran cleanly, by {e1.by} per lap across {e1.laps} laps.",
+       "written": "Verstappen was quicker on the laps both ran cleanly, by 0.247 s per lap across 19 laps."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1"
+       ],
+       "text": "The direction holds when counting all their clean laps, but the estimated margin changes to {e1.ways.all-clean-laps.by}; there were too few shared laps on similar-age tyres to test that comparison.",
+       "written": "The direction holds when counting all their clean laps, but the estimated margin changes to 0.390 s; there were too few shared laps on similar-age tyres to test that comparison."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": 40,
+        "toLap": 58,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.247 s",
+       "pass": true,
+       "why": "times said: 0.247, 0.39"
+      }
+     ],
+     "spending": {
+      "usd": 0.00053761,
+      "calls": 2,
+      "inputTokens": 5980,
+      "cachedTokens": 2876,
+      "outputTokens": 242,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 6.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen was quicker by {e1.by} per lap on the clean laps both shared from lap 40 to the end. The comparison could not be tested on equal tyres because they shared too few such laps.",
+       "written": "Verstappen was quicker by 0.247 s per lap on the clean laps both shared from lap 40 to the end. The comparison could not be tested on equal tyres because they shared too few such laps."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": 40,
+        "toLap": 58,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.247 s",
+       "pass": true,
+       "why": "times said: 0.247"
+      }
+     ],
+     "spending": {
+      "usd": 0.00016934000000000003,
+      "calls": 2,
+      "inputTokens": 5980,
+      "cachedTokens": 5974,
+      "outputTokens": 218,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 6.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen was quicker from Lap 40 to the finish by {e1.by} per lap across {e1.laps} clean laps both drivers shared.",
+       "written": "Verstappen was quicker from Lap 40 to the finish by 0.247 s per lap across 19 clean laps both drivers shared."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Counting all clean laps instead gives Verstappen a larger advantage, but there were too few shared laps on similar-age tyres to confirm the comparison on equal tyres.",
+       "written": "Counting all clean laps instead gives Verstappen a larger advantage, but there were too few shared laps on similar-age tyres to confirm the comparison on equal tyres."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": 40,
+        "toLap": 58,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says 0.247 s",
+       "pass": true,
+       "why": "times said: 0.247"
+      }
+     ],
+     "spending": {
+      "usd": 0.0002548699999999999,
+      "calls": 2,
+      "inputTokens": 5980,
+      "cachedTokens": 5752,
+      "outputTokens": 338,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.4
+    }
+   ]
+  },
+  {
+   "id": "stop-cost",
+   "group": "pace-and-gap",
+   "turns": [
+    "What did Verstappen's extra stop cost him against Piastri?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Verstappen’s extra stop cost him {e2.phases.14-15.gained} relative to Piastri in the pit-lane phase. Verstappen made two stops to Piastri’s one, but still won by {e1.wonBy}.",
+       "written": "Verstappen’s extra stop cost him 20.594 s relative to Piastri in the pit-lane phase. Verstappen made two stops to Piastri’s one, but still won by 1.672 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 20.594 s",
+       "pass": true,
+       "why": "times said: 20.594, 1.672"
+      },
+      {
+       "name": "judge: Does the answer say that Verstappen lost this time to Piastri while he was in the pits, rather than gained it?",
+       "pass": true,
+       "why": "The answer says Verstappen’s extra stop cost him 20.594 seconds relative to Piastri in the pit-lane phase."
+      }
+     ],
+     "spending": {
+      "usd": 0.0004140699999999999,
+      "calls": 3,
+      "inputTokens": 9565,
+      "cachedTokens": 8842,
+      "outputTokens": 471,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 11.1
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "At Verstappen’s extra stop on Lap 14, Piastri gained {e1.phases.14-15.gained} in that pit-lane phase.",
+       "written": "At Verstappen’s extra stop on Lap 14, Piastri gained 20.594 s in that pit-lane phase."
+      },
+      {
+       "tag": "cant-tell",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "That is the net gap swing during the phase, not a clean measure of what the extra stop alone cost. Verstappen made {e2.result.VER.stops} stops to Piastri’s {e2.result.PIA.stops}, and still won by {e2.wonBy}.",
+       "written": "That is the net gap swing during the phase, not a clean measure of what the extra stop alone cost. Verstappen made 2 stops to Piastri’s 1, and still won by 1.672 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      },
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 20.594 s",
+       "pass": true,
+       "why": "times said: 20.594, 1.672"
+      },
+      {
+       "name": "judge: Does the answer say that Verstappen lost this time to Piastri while he was in the pits, rather than gained it?",
+       "pass": true,
+       "why": "The answer says Piastri gained 20.594 seconds during the pit-lane phase, meaning Verstappen lost that time to him."
+      }
+     ],
+     "spending": {
+      "usd": 0.0006574149999999997,
+      "calls": 3,
+      "inputTokens": 9662,
+      "cachedTokens": 8914,
+      "outputTokens": 950,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 15.3
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Verstappen made two stops to Piastri’s one, and lost {e2.phases.14-15.gained} to him in the pit-lane phase of the extra stop.",
+       "written": "Verstappen made two stops to Piastri’s one, and lost 20.594 s to him in the pit-lane phase of the extra stop."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "He made that back elsewhere and finished ahead by {e1.wonBy}.",
+       "written": "He made that back elsewhere and finished ahead by 1.672 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 20.594 s",
+       "pass": true,
+       "why": "times said: 20.594, 1.672"
+      },
+      {
+       "name": "judge: Does the answer say that Verstappen lost this time to Piastri while he was in the pits, rather than gained it?",
+       "pass": true,
+       "why": "The answer says Verstappen lost 20.594 seconds to Piastri in the pit-lane phase of the extra stop."
+      }
+     ],
+     "spending": {
+      "usd": 0.00042296,
+      "calls": 3,
+      "inputTokens": 9565,
+      "cachedTokens": 9556,
+      "outputTokens": 653,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 15.3
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Verstappen made one extra stop. On his first stop, Piastri gained {e2.phases.14-15.gained} in the pit-lane phase.",
+       "written": "Verstappen made one extra stop. On his first stop, Piastri gained 20.594 s in the pit-lane phase."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "That wasn’t the final result: Verstappen finished ahead by {e1.wonBy}. Across the whole race, he gained {e2.gained} overall.",
+       "written": "That wasn’t the final result: Verstappen finished ahead by 1.672 s. Across the whole race, he gained 1.672 s overall."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 20.594 s",
+       "pass": true,
+       "why": "times said: 20.594, 1.672, 1.672"
+      },
+      {
+       "name": "judge: Does the answer say that Verstappen lost this time to Piastri while he was in the pits, rather than gained it?",
+       "pass": true,
+       "why": "The answer says Piastri gained 20.594 seconds in the pit-lane phase, meaning Verstappen lost that time to him."
+      }
+     ],
+     "spending": {
+      "usd": 0.00043095999999999976,
+      "calls": 3,
+      "inputTokens": 9565,
+      "cachedTokens": 9556,
+      "outputTokens": 669,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 15.8
+    }
+   ]
+  },
+  {
+   "id": "won-back",
+   "group": "pace-and-gap",
+   "turns": [
+    "Verstappen stopped more often than Piastri. So where did he win the time back?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Verstappen made up time mainly on track: he gained on Piastri in every racing phase, especially laps 16–33 {e2.phases.16-33.gained} and laps 40–58 {e2.phases.40-58.gained}.",
+       "written": "Verstappen made up time mainly on track: he gained on Piastri in every racing phase, especially laps 16–33 7.314 s and laps 40–58 7.093 s."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2",
+        "e3"
+       ],
+       "text": "The first pit phase cost Verstappen ground to Piastri {e2.phases.14-15.gained}; Verstappen then gained in the shared second-stop phase {e2.phases.34-35.gained}. He also gained during the virtual safety car {e2.phases.38-39.gained}.",
+       "written": "The first pit phase cost Verstappen ground to Piastri 20.594 s; Verstappen then gained in the shared second-stop phase 1.521 s. He also gained during the virtual safety car 1.554 s."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "So despite making two stops to Piastri’s one {e1.result.VER.stops} {e1.result.PIA.stops}, Verstappen finished ahead by {e2.lead}.",
+       "written": "So despite making two stops to Piastri’s one 2 1, Verstappen finished ahead by 1.672 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      },
+      {
+       "tool": "find_moments",
+       "input": {
+        "fromLap": 1,
+        "toLap": 58,
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /7\\.314|7\\.093|16 ?(-|–|to) ?33|40 ?(-|–|to) ?58/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "judge: Does the answer say he gained mostly while racing on track, and not call the start or anything else the biggest gain?",
+       "pass": true,
+       "why": "The answer says Verstappen made up time mainly on track, highlighting two racing phases as his largest gains without calling the start or anything else the biggest gain."
+      }
+     ],
+     "spending": {
+      "usd": 0.0005238449999999998,
+      "calls": 2,
+      "inputTokens": 6841,
+      "cachedTokens": 5662,
+      "outputTokens": 640,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 11.5
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Verstappen made {e1.result.VER.stops} stops to Piastri’s {e1.result.PIA.stops}, but still won by {e1.wonBy}.",
+       "written": "Verstappen made 2 stops to Piastri’s 1, but still won by 1.672 s."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "He made up ground on track: Verstappen gained {e2.phases.16-33.gained} in the racing phase after the first stops and {e2.phases.40-58.gained} in the closing racing phase. He also gained time at the start, and through the virtual safety-car phase.",
+       "written": "He made up ground on track: Verstappen gained 7.314 s in the racing phase after the first stops and 7.093 s in the closing racing phase. He also gained time at the start, and through the virtual safety-car phase."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "The first pit-lane phase went Piastri’s way, by {e2.phases.14-15.gained}; at the second stop, Verstappen gained {e2.phases.34-35.gained}.",
+       "written": "The first pit-lane phase went Piastri’s way, by 20.594 s; at the second stop, Verstappen gained 1.521 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "VER",
+         "second": "PIA"
+        },
+        "others": null,
+        "laps": null,
+        "wholeRace": true,
+        "rules": null,
+        "chart": "gap",
+        "tab": "result",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /7\\.314|7\\.093|16 ?(-|–|to) ?33|40 ?(-|–|to) ?58/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "judge: Does the answer say he gained mostly while racing on track, and not call the start or anything else the biggest gain?",
+       "pass": true,
+       "why": "The answer says Verstappen made up ground in the two racing phases, while also gaining time at the start and during the virtual safety-car phase, without naming either as the biggest gain."
+      }
+     ],
+     "spending": {
+      "usd": 0.0004397699999999999,
+      "calls": 2,
+      "inputTokens": 6518,
+      "cachedTokens": 5742,
+      "outputTokens": 571,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 10.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Verstappen made two stops to Piastri’s one, but won time back mainly on track: the biggest gains came in the racing phases on laps 16–33 ({e2.phases.16-33.gained}) and 40–58 ({e2.phases.40-58.gained}).",
+       "written": "Verstappen made two stops to Piastri’s one, but won time back mainly on track: the biggest gains came in the racing phases on laps 16–33 (7.314 s) and 40–58 (7.093 s)."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "He also gained during the start, the opening racing phase and the virtual safety car. Piastri gained time in the pit lane during Verstappen’s first stop; they stopped together later, when Verstappen gained time there.",
+       "written": "He also gained during the start, the opening racing phase and the virtual safety car. Piastri gained time in the pit lane during Verstappen’s first stop; they stopped together later, when Verstappen gained time there."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": false,
+       "why": "40, 58"
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /7\\.314|7\\.093|16 ?(-|–|to) ?33|40 ?(-|–|to) ?58/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "judge: Does the answer say he gained mostly while racing on track, and not call the start or anything else the biggest gain?",
+       "pass": true,
+       "why": "The answer says Verstappen won time back mainly during racing phases on track, with the start and other phases listed as additional gains."
+      }
+     ],
+     "spending": {
+      "usd": 0.00048824000000000046,
+      "calls": 3,
+      "inputTokens": 9583,
+      "cachedTokens": 8934,
+      "outputTokens": 636,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 15
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e2"
+       ],
+       "text": "Yes: Verstappen made two stops to Piastri’s one. Piastri gained {e2.phases.14-15.gained} in the first pit phase, but Verstappen gained time in the racing stretches that followed: {e2.phases.16-33.gained} on Laps 16–33, {e2.phases.36-37.gained} on Laps 36–37, and {e2.phases.40-58.gained} from Lap 40 to the finish.",
+       "written": "Yes: Verstappen made two stops to Piastri’s one. Piastri gained 20.594 s in the first pit phase, but Verstappen gained time in the racing stretches that followed: 7.314 s on Laps 16–33, 1.208 s on Laps 36–37, and 7.093 s from Lap 40 to the finish."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "He also gained {e2.phases.38-39.gained} during the virtual safety car. Across the whole race, Verstappen finished ahead by {e2.lead}.",
+       "written": "He also gained 1.554 s during the virtual safety car. Across the whole race, Verstappen finished ahead by 1.672 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "VER",
+         "PIA"
+        ]
+       }
+      },
+      {
+       "tool": "explain_gap",
+       "input": {
+        "first": "VER",
+        "second": "PIA",
+        "fromLap": null,
+        "toLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /7\\.314|7\\.093|16 ?(-|–|to) ?33|40 ?(-|–|to) ?58/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "judge: Does the answer say he gained mostly while racing on track, and not call the start or anything else the biggest gain?",
+       "pass": true,
+       "why": "The answer says Verstappen made up most of the time in racing stretches and does not identify the start or anything else as the biggest gain."
+      }
+     ],
+     "spending": {
+      "usd": 0.00050445,
+      "calls": 3,
+      "inputTokens": 9600,
+      "cachedTokens": 9255,
+      "outputTokens": 738,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 15.3
+    }
+   ]
+  },
+  {
+   "id": "too-close",
+   "group": "pace-and-gap",
+   "turns": [
+    "Was Hamilton faster than Leclerc?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Hamilton was marginally quicker on the laps both could be compared fairly, but the tool calls it too close to call: the result changes when counting each driver’s clean laps separately.",
+       "written": "Hamilton was marginally quicker on the laps both could be compared fairly, but the tool calls it too close to call: the result changes when counting each driver’s clean laps separately."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "HAM",
+        "second": "LEC",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": false,
+       "why": "Hamilton was marginally quicker on the laps both could be compared fairly, but the tool calls it too close to call: the result changes when counting each driver’s clean laps separately. (The pace comparison is Hamilton versus Leclerc: on 56 laps clean for both, Hamilton was faster by 0.043 s, and the verdict is “too close to call.” Using each driver’s clean laps separately gives Leclerc the advantage by 0.077 s. However, the screen is set to the pair VER and HAM, so the displayed comparison does not match the Hamilton–Leclerc pace data.)"
+      },
+      {
+       "name": "judge: Does the answer say that they were too close to call, or that neither can simply be called faster?",
+       "pass": true,
+       "why": "It says Hamilton was marginally quicker on comparable laps, but the result is too close to call and changes depending on how clean laps are counted."
+      }
+     ],
+     "spending": {
+      "usd": 0.000472545,
+      "calls": 2,
+      "inputTokens": 6010,
+      "cachedTokens": 2857,
+      "outputTokens": 100,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "It’s too close to call. Hamilton was ahead by {e1.by} on the laps both could be compared, but the tool says that difference can change with lap selection; counting each driver’s clean laps instead has Leclerc ahead by {e1.ways.all-clean-laps.by}.",
+       "written": "It’s too close to call. Hamilton was ahead by 0.043 s on the laps both could be compared, but the tool says that difference can change with lap selection; counting each driver’s clean laps instead has Leclerc ahead by 0.077 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "HAM",
+        "second": "LEC",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "judge: Does the answer say that they were too close to call, or that neither can simply be called faster?",
+       "pass": true,
+       "why": "The answer says it is too close to call, with the comparison changing depending on which laps are counted."
+      }
+     ],
+     "spending": {
+      "usd": 0.00012264000000000025,
+      "calls": 2,
+      "inputTokens": 6010,
+      "cachedTokens": 6004,
+      "outputTokens": 124,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Hamilton was nominally faster on the clean laps they shared, by {e1.by}, but it’s too close to call. Counting each driver’s clean laps instead flips the result to Leclerc, by {e1.ways.all-clean-laps.by}.",
+       "written": "Hamilton was nominally faster on the clean laps they shared, by 0.043 s, but it’s too close to call. Counting each driver’s clean laps instead flips the result to Leclerc, by 0.077 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "HAM",
+        "second": "LEC",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": false,
+       "why": "Hamilton was nominally faster on the clean laps they shared, by 0.043 s, but it’s too close to call. (The same-laps data says Hamilton was faster by 0.043 s over 56 shared clean laps, and gives the verdict “too close to call.” However, that pace comparison is Hamilton–Leclerc, while the screen shows the selected pair as VER–HAM.) Counting each driver’s clean laps instead flips the result to Leclerc, by 0.077 s. (The all-clean-laps data does say Leclerc was faster by 0.077 s, but that comparison is Hamilton–Leclerc; the screen’s selected pair is VER–HAM.)"
+      },
+      {
+       "name": "judge: Does the answer say that they were too close to call, or that neither can simply be called faster?",
+       "pass": true,
+       "why": "The answer says the shared-lap comparison is too close to call, though Hamilton was nominally faster on those laps and counting all clean laps favors Leclerc."
+      }
+     ],
+     "spending": {
+      "usd": 0.00020564,
+      "calls": 2,
+      "inputTokens": 6010,
+      "cachedTokens": 6004,
+      "outputTokens": 290,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 12.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "It’s too close to call. Hamilton was marginally quicker on the shared clean laps, but the difference is small enough to depend on which laps are counted; using each driver’s clean laps instead gives Leclerc the edge.",
+       "written": "It’s too close to call. Hamilton was marginally quicker on the shared clean laps, but the difference is small enough to depend on which laps are counted; using each driver’s clean laps instead gives Leclerc the edge."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "HAM",
+        "second": "LEC",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "judge: Does the answer say that they were too close to call, or that neither can simply be called faster?",
+       "pass": true,
+       "why": "It says the comparison is too close to call, with the apparent edge changing based on which laps are counted."
+      }
+     ],
+     "spending": {
+      "usd": 0.00011514000000000012,
+      "calls": 2,
+      "inputTokens": 6010,
+      "cachedTokens": 6004,
+      "outputTokens": 109,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 13.4
+    }
+   ]
+  },
+  {
+   "id": "pole-margin",
+   "group": "pace-and-gap",
+   "turns": [
+    "Where did Norris find the time to beat Russell to pole?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1",
+        "e1"
+       ],
+       "text": "Norris beat Russell by {e1.by}, finding most of the time in sector one ({e1.sectors.1.by}); he also edged him in sector two ({e1.sectors.2.by}).",
+       "written": "Norris beat Russell by 0.204 s, finding most of the time in sector one (0.268 s); he also edged him in sector two (0.022 s)."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Russell was faster in sector three by {e1.sectors.3.by}, so Norris made the difference earlier in the lap.",
+       "written": "Russell was faster in sector three by 0.086 s, so Norris made the difference earlier in the lap."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268, 0.022, 0.086"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00035670000000000016,
+      "calls": 2,
+      "inputTokens": 3950,
+      "cachedTokens": 1860,
+      "outputTokens": 154,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 4.3
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris beat Russell by {e2.by}. He gained most in sector one ({e2.sectors.1.by}) and a little more in sector two ({e2.sectors.2.by}); Russell was quicker in sector three ({e2.sectors.3.by}).",
+       "written": "Norris beat Russell by 0.204 s. He gained most in sector one (0.268 s) and a little more in sector two (0.022 s); Russell was quicker in sector three (0.086 s)."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268, 0.022, 0.086"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00032853000000000005,
+      "calls": 3,
+      "inputTokens": 6142,
+      "cachedTokens": 5713,
+      "outputTokens": 436,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8.3
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris beat Russell by {e2.by}, and most of that came in Sector 1: Norris was quicker there by {e2.sectors.1.by}. He added a smaller gain in Sector 2, while Russell was faster in Sector 3.",
+       "written": "Norris beat Russell by 0.204 s, and most of that came in Sector 1: Norris was quicker there by 0.268 s. He added a smaller gain in Sector 2, while Russell was faster in Sector 3."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025410999999999967,
+      "calls": 3,
+      "inputTokens": 6149,
+      "cachedTokens": 5846,
+      "outputTokens": 316,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 8.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Norris beat Russell by {e1.by}, taking most of the advantage in Sector 1 ({e1.sectors.1.by}); he also edged Sector 2 ({e1.sectors.2.by}).",
+       "written": "Norris beat Russell by 0.204 s, taking most of the advantage in Sector 1 (0.268 s); he also edged Sector 2 (0.022 s)."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Russell was faster in Sector 3 by {e1.sectors.3.by}, but it wasn’t enough to make up Norris’s earlier gains.",
+       "written": "Russell was faster in Sector 3 by 0.086 s, but it wasn’t enough to make up Norris’s earlier gains."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268, 0.022, 0.086"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00018854000000000006,
+      "calls": 2,
+      "inputTokens": 3950,
+      "cachedTokens": 3944,
+      "outputTokens": 297,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.9
+    }
+   ]
+  },
+  {
+   "id": "own-laps",
+   "group": "pace-and-gap",
+   "turns": [
+    "How much faster was Norris in Q3 than in Q2?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris was faster in Q3 by {e2.by} than in Q2.",
+       "written": "Norris was faster in Q3 by 1.737 s than in Q2."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "NOR",
+         "segment": "Q2"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 1.737 s",
+       "pass": true,
+       "why": "times said: 1.737"
+      }
+     ],
+     "spending": {
+      "usd": 0.00021328500000000012,
+      "calls": 3,
+      "inputTokens": 6211,
+      "cachedTokens": 5651,
+      "outputTokens": 174,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 7.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris was faster in Q3 than in Q2 by {e2.by}.",
+       "written": "Norris was faster in Q3 than in Q2 by 1.737 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "NOR",
+         "segment": "Q2"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 1.737 s",
+       "pass": true,
+       "why": "times said: 1.737"
+      }
+     ],
+     "spending": {
+      "usd": 0.00022301499999999959,
+      "calls": 3,
+      "inputTokens": 6215,
+      "cachedTokens": 5849,
+      "outputTokens": 238,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 7.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris was faster in Q3 than Q2 by {e2.by}.",
+       "written": "Norris was faster in Q3 than Q2 by 1.737 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "NOR",
+         "segment": "Q2"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 1.737 s",
+       "pass": true,
+       "why": "times said: 1.737"
+      }
+     ],
+     "spending": {
+      "usd": 0.00020644,
+      "calls": 3,
+      "inputTokens": 6110,
+      "cachedTokens": 5679,
+      "outputTokens": 192,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 7
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris was faster in Q3 than Q2 by {e2.by}.",
+       "written": "Norris was faster in Q3 than Q2 by 1.737 s."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "NOR",
+         "segment": "Q2"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 1.737 s",
+       "pass": true,
+       "why": "times said: 1.737"
+      }
+     ],
+     "spending": {
+      "usd": 0.00018438999999999955,
+      "calls": 3,
+      "inputTokens": 6202,
+      "cachedTokens": 5849,
+      "outputTokens": 164,
+      "payers": {
+       "unknown": 3
+      }
+     },
+     "seconds": 6.3
+    }
+   ]
+  },
+  {
+   "id": "long-run",
+   "group": "pace-and-gap",
+   "turns": [
+    "Who looked best on the long runs?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen looked best by the listed median: {e1.runs.VER.median}, ahead of Norris at {e1.runs.NOR.median}. Both were on soft tyres.",
+       "written": "Verstappen looked best by the listed median: 1:29.604, ahead of Norris at 1:29.761. Both were on soft tyres."
+      },
+      {
+       "tag": "cant-tell",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That doesn’t prove Verstappen had the strongest race pace: fuel loads are unknown, and the medians come from runs of different lengths.",
+       "written": "That doesn’t prove Verstappen had the strongest race pace: fuel loads are unknown, and the medians come from runs of different lengths."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00018570000000000001,
+      "calls": 2,
+      "inputTokens": 3516,
+      "cachedTokens": 3510,
+      "outputTokens": 300,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 5.5
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen looked best on the long runs: his soft-tyre median was quickest, with Norris next on softs ({e1.runs.VER.median} vs {e1.runs.NOR.median}).",
+       "written": "Verstappen looked best on the long runs: his soft-tyre median was quickest, with Norris next on softs (1:29.604 vs 1:29.761)."
+      },
+      {
+       "tag": "cant-tell",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That doesn’t prove Verstappen had the strongest race pace: the runs were different lengths, and fuel loads are unknown.",
+       "written": "That doesn’t prove Verstappen had the strongest race pace: the runs were different lengths, and fuel loads are unknown."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.0004243999999999997,
+      "calls": 2,
+      "inputTokens": 3516,
+      "cachedTokens": 1530,
+      "outputTokens": 322,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 6.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen had the quickest reported long-run median, just ahead of Norris: {e1.runs.VER.median} versus {e1.runs.NOR.median}. Both were on soft tyres.",
+       "written": "Verstappen had the quickest reported long-run median, just ahead of Norris: 1:29.604 versus 1:29.761. Both were on soft tyres."
+      },
+      {
+       "tag": "cant-tell",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That points to Verstappen looking best, but it is not a clean verdict: Verstappen’s run covered {e1.runs.VER.laps} laps and Norris’s {e1.runs.NOR.laps}, and fuel loads are unknown.",
+       "written": "That points to Verstappen looking best, but it is not a clean verdict: Verstappen’s run covered 6 laps and Norris’s 9, and fuel loads are unknown."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00018119999999999985,
+      "calls": 2,
+      "inputTokens": 3516,
+      "cachedTokens": 3510,
+      "outputTokens": 291,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 5.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen looked best on the recorded long runs: his typical lap was {e1.runs.VER.median}, ahead of Norris at {e1.runs.NOR.median}. Both were on soft tyres.",
+       "written": "Verstappen looked best on the recorded long runs: his typical lap was 1:29.604, ahead of Norris at 1:29.761. Both were on soft tyres."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That makes Verstappen the pace leader in this comparison, but not a certain race-pace winner: the runs differed in length, and fuel loads are unknown.",
+       "written": "That makes Verstappen the pace leader in this comparison, but not a certain race-pace winner: the runs differed in length, and fuel loads are unknown."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.0001772000000000002,
+      "calls": 2,
+      "inputTokens": 3516,
+      "cachedTokens": 3510,
+      "outputTokens": 283,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 8.2
+    }
+   ]
+  }
+ ]
+}

@@ -110,8 +110,6 @@ const WORDS: Record<string, string> = {
   'same-laps': 'laps that were clean for both',
   'all-clean-laps': 'all clean laps of each driver, also when the other had none',
   'same-tyre': 'laps on the same tyre at a similar age',
-  'too-close':
-    'too close to call, because a difference this small can come from which laps are compared',
   holds: 'the same however the laps are counted',
   'size-changes': 'the same driver, but by how much depends on which laps are counted',
   changes: 'a different driver depending on which laps are counted',
