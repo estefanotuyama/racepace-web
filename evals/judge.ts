@@ -50,7 +50,7 @@ desk.keep(getFacts(data.session, ['VER', 'PIA']))
 desk.keep(comparePace(data.session, 'VER', 'PIA', { laps: null, rules: [] }))
 desk.keep(explainGap(data.session, 'VER', 'PIA', null))
 
-const meter = openMeter('gpt-6-luna', budgetOf('0.03'))
+const meter = openMeter('gpt-6-luna', budgetOf('0.05'))
 const judge = openJudge(meter.metered(openaiModel('gpt-6-luna', apiKey)))
 const known = [
   ...RIGHT.map((text) => ({ text, isRight: true })),

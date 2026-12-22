@@ -102,13 +102,15 @@ const fits = (usd: number, limit: number) => usd <= limit + 1e-9
 function whyNot(day: Day, visitor: string): Refusal | null {
   const { questions, spentUsd } = visitorIn(day, visitor)
   const open = Object.values(day.open)
-  const own = open.filter((one) => one.visitor === visitor).length
+  const own = open.filter((one) => one.visitor === visitor)
+  // A dead one still costs its cent, but it does not keep its visitor waiting.
+  const answering = own.filter((one) => Date.now() - one.atMs < DEAD_AFTER_MS)
   if (questions >= QUESTIONS_A_DAY || !fits(spentUsd + QUESTION_USD, VISITOR_USD))
     return 'visitor-limit'
   if (!fits(day.spentUsd + QUESTION_USD, DAY_USD)) return 'budget-used'
   const hasRoom = fits(day.spentUsd + (open.length + 1) * QUESTION_USD, DAY_USD)
-  const hasOwnRoom = fits(spentUsd + (own + 1) * QUESTION_USD, VISITOR_USD)
-  return hasRoom && hasOwnRoom && own < OPEN_QUESTIONS ? null : 'crowded'
+  const hasOwnRoom = fits(spentUsd + (own.length + 1) * QUESTION_USD, VISITOR_USD)
+  return hasRoom && hasOwnRoom && answering.length < OPEN_QUESTIONS ? null : 'crowded'
 }
 
 /** One connection has billions of IPv6 addresses, which all start with the same four groups. */

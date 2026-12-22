@@ -49,6 +49,16 @@ test('midnight does not hand out money that is still being spent', async () => {
   expect(reservations(await everybody(20, 35))).toHaveLength(15)
 })
 
+test('answers that died do not lock their visitor out', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-22T08:00:00Z'), toFake: ['Date'] })
+  await limits.admit(visitor(1))
+  await limits.admit(visitor(1))
+  expect(await limits.admit(visitor(1))).toEqual({ isAdmitted: false, because: 'crowded' })
+
+  vi.setSystemTime(new Date('2026-12-22T08:06:00Z'))
+  expect((await limits.admit(visitor(1))).isAdmitted).toBe(true)
+})
+
 test('one visitor cannot use up the day for the others', async () => {
   const together = await Promise.all(Array.from({ length: 5 }, () => limits.admit(visitor(1))))
   expect(reservations(together)).toHaveLength(2)

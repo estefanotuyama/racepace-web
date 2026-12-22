@@ -32,7 +32,7 @@ export function EngineerPanel(props: Props) {
   const { exchanges, isBusy, ask, stop } = useEngineer(onView)
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
-  const isFull = exchanges.length >= MAX_QUESTIONS
+  const isFull = exchanges.filter((one) => !isRefused(one)).length >= MAX_QUESTIONS
 
   useEffect(() => {
     if (exchanges.length) end.current?.scrollIntoView({ block: 'nearest' })
@@ -103,6 +103,10 @@ export function EngineerPanel(props: Props) {
     </section>
   )
 }
+
+/** The server did not take the question, so it does not count. */
+const isRefused = ({ ended }: Exchange) =>
+  ended === 'busy' || ended === 'crowded' || ended === 'visitor-limit' || ended === 'budget-used'
 
 const ENDINGS: Record<NonNullable<Exchange['ended']>, string> = {
   stopped: 'Stopped.',
