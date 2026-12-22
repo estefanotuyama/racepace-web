@@ -2,12 +2,16 @@ import { Component, type ReactNode, Suspense, use } from 'react'
 import { loadReplay, loadSeason, loadSession, NotHere } from './files'
 import { PracticePage, QualifyingPage, RacePage, SeasonPage } from './pages'
 import { placeIn } from './view'
+import { SharedNote } from './welcome'
 
 export function App() {
   return (
     <Failure>
       <Suspense fallback={<p className="whole-page quiet">Loading</p>}>
         <Page />
+        {placeIn(window.location.pathname).weekend && (
+          <SharedNote year={placeIn(window.location.pathname).year} />
+        )}
       </Suspense>
     </Failure>
   )

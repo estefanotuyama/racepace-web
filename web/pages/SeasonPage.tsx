@@ -1,13 +1,14 @@
 import type { Season, Session, Weekend } from '@racepace/core/session'
 import type { View } from '@racepace/core/view'
-import { Suspense, use, useCallback, useMemo } from 'react'
+import { Suspense, use, useCallback, useMemo, useState } from 'react'
 import { EngineerPanel, openingOf, seasonOpening } from '../engineer'
-import { loadSession } from '../files'
+import { loadReplay, loadSession } from '../files'
 import { WeekendLink } from '../picker'
 import { SeasonList, standingsOf } from '../standings'
 import { PointsChart } from '../timeline'
 import { namesOf, seasonColours, seasonNames, weekendName } from '../ui'
 import { seasonAddress, seasonViewIn } from '../view'
+import { Welcome, wasWelcomed } from '../welcome'
 import { BackToMine, Brand, CopyLink, Shell } from './Shell'
 import { useScreen } from './useScreen'
 
@@ -32,6 +33,7 @@ export function SeasonPage({ season }: { season: Season }) {
       (_, at) => standingsOf(season, of, at).find((row) => row.name === name)?.points ?? 0,
     ),
   }))
+  const [isTouring, setIsTouring] = useState(() => !wasWelcomed())
   const latest = season.weekends.findLast((weekend) => raceOf(weekend)?.files)
   return (
     <Shell
@@ -42,6 +44,9 @@ export function SeasonPage({ season }: { season: Season }) {
           <Brand year={season.year} />
           <p className="motto quiet">See where a race was won, and argue with it.</p>
           <span className="header-right">
+            <button type="button" className="button button-tour" onClick={() => setIsTouring(true)}>
+              Quick tour
+            </button>
             <CopyLink />
           </span>
         </>
@@ -72,7 +77,11 @@ export function SeasonPage({ season }: { season: Season }) {
       <section className="stage season-stage" aria-label="Weekends">
         {latest && (
           <Suspense fallback={<p className="featured quiet">Loading the latest race</p>}>
-            <Featured {...{ season }} weekend={latest} />
+            <Featured
+              {...{ season, isTouring }}
+              weekend={latest}
+              onTourEnd={() => setIsTouring(false)}
+            />
           </Suspense>
         )}
         <ul className="weekends">
@@ -88,17 +97,33 @@ export function SeasonPage({ season }: { season: Season }) {
   )
 }
 
-/** The latest race, in one sentence. */
-function Featured({ season, weekend }: { season: Season; weekend: Weekend }) {
-  const file = raceOf(weekend)?.files?.session
-  const session: Session | null = file ? use(loadSession(file)) : null
-  if (session?.kind !== 'race') return null
+/** The latest race, in one sentence. The tour shows its pictures. */
+function Featured(props: {
+  season: Season
+  weekend: Weekend
+  isTouring: boolean
+  onTourEnd: () => void
+}) {
+  const { season, weekend, isTouring, onTourEnd } = props
+  const files = raceOf(weekend)?.files
+  const session: Session | null = files ? use(loadSession(files.session)) : null
+  if (!files || session?.kind !== 'race') return null
+  const href = `/${season.year}/${weekend.id}/race`
   return (
-    <a className="featured" href={`/${season.year}/${weekend.id}/race`}>
-      <span className="quiet">Latest race, {weekendName(weekend.name)}</span>
-      <b>{openingOf(session, namesOf(session)).title}</b>
-      <span className="button button-ask">Open the race</span>
-    </a>
+    <>
+      {isTouring && (
+        <Welcome
+          {...{ season, session, href }}
+          replay={files.replay ? loadReplay(files.replay) : null}
+          onClose={onTourEnd}
+        />
+      )}
+      <a className="featured" href={href}>
+        <span className="quiet">Latest race, {weekendName(weekend.name)}</span>
+        <b>{openingOf(session, namesOf(session)).title}</b>
+        <span className="button button-ask">Open the race</span>
+      </a>
+    </>
   )
 }
 

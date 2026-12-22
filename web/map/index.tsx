@@ -14,16 +14,19 @@ type Props = {
   pair: readonly [string, string]
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
+  /** Smaller than usual, and without the speeds under it. */
+  height?: number
 }
 
 const HEIGHT = 440
 const PHONE_HEIGHT = 222
 
 /** The track with every car on it. Cars are moved directly on every frame, not through React. */
-export function TrackMap({ session, replay, clock, pair, colourOf, nameOf }: Props) {
+export function TrackMap(props: Props) {
+  const { session, replay, clock, pair, colourOf, nameOf } = props
   const [box, width] = useWidth<HTMLDivElement>()
   const isSmall = width < 500
-  const height = isSmall ? PHONE_HEIGHT : HEIGHT
+  const height = props.height ?? (isSmall ? PHONE_HEIGHT : HEIGHT)
   const drawing = useMemo(
     () => (width ? layOut(replay.track, width, height, isSmall ? 26 : 40) : null),
     [replay, width, height, isSmall],
@@ -87,28 +90,30 @@ export function TrackMap({ session, replay, clock, pair, colourOf, nameOf }: Pro
           </div>
         ))}
       </div>
-      <div className="readouts">
-        {pair.map((driver) => (
-          <div
-            key={driver}
-            className="readout"
-            style={{ borderColor: colourOf(driver) }}
-            ref={(element) => {
-              if (element) readouts.current.set(driver, element)
-              return () => void readouts.current.delete(driver)
-            }}
-          >
-            <span className="readout-name">{nameOf(driver)}</span>
-            <span className="quiet" data-value="gear" />
-            <span className="readout-speed" data-value="speed" />
-            <span className="quiet">km/h</span>
-            <span className="readout-bar">
-              <span data-value="bar" />
-            </span>
-            <span className="quiet readout-pedal" data-value="pedal" />
-          </div>
-        ))}
-      </div>
+      {!props.height && (
+        <div className="readouts">
+          {pair.map((driver) => (
+            <div
+              key={driver}
+              className="readout"
+              style={{ borderColor: colourOf(driver) }}
+              ref={(element) => {
+                if (element) readouts.current.set(driver, element)
+                return () => void readouts.current.delete(driver)
+              }}
+            >
+              <span className="readout-name">{nameOf(driver)}</span>
+              <span className="quiet" data-value="gear" />
+              <span className="readout-speed" data-value="speed" />
+              <span className="quiet">km/h</span>
+              <span className="readout-bar">
+                <span data-value="bar" />
+              </span>
+              <span className="quiet readout-pedal" data-value="pedal" />
+            </div>
+          ))}
+        </div>
+      )}
     </>
   )
 }

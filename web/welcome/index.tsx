@@ -1,0 +1,151 @@
+import { comparePace, ledToTheEndFrom } from '@racepace/core/analysis'
+import type { RaceSession, Replay, Season } from '@racepace/core/session'
+import { type ReactNode, Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
+import { TrackMap } from '../map'
+import { createClock } from '../playback'
+import { GapPicture } from '../timeline'
+import { coloursOf, namesOf, paceText } from '../ui'
+import { rememberWelcome } from './seen'
+
+export { SharedNote } from './SharedNote'
+export { wasWelcomed } from './seen'
+
+type Props = {
+  season: Season
+  /** The latest race, which the pictures show. */
+  session: RaceSession
+  replay: Promise<Replay> | null
+  href: string
+  onClose: () => void
+}
+
+const STEPS = [
+  {
+    title: 'Watch a race again',
+    text: 'Pick a race and every car moves on the track, from lights to flag.',
+  },
+  {
+    title: 'See who was ahead, and why',
+    text: 'The colour shows which driver is in front. Drag along the chart and the cars follow.',
+  },
+  {
+    title: 'Bring a theory',
+    text: 'Ask the engineer anything about the race. It tests your idea on the real laps, and says so when the data can’t tell.',
+  },
+]
+
+/** Three steps, once, on the first visit. "Quick tour" opens them again. */
+export function Welcome({ season, session, replay, href, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [at, setAt] = useState(0)
+  const step = STEPS[at] ?? STEPS[0]
+  const isLast = at === STEPS.length - 1
+  useEffect(() => {
+    dialog.current?.showModal()
+    rememberWelcome()
+  }, [])
+  const race = { season, session }
+  return (
+    <dialog ref={dialog} className="welcome" aria-labelledby="welcome-title" onClose={onClose}>
+      <div className="welcome-picture">
+        {at === 0 && replay && (
+          <Suspense fallback={<p className="quiet">Loading the cars</p>}>
+            <Cars {...race} replay={replay} />
+          </Suspense>
+        )}
+        {at === 1 && <Gap {...race} />}
+        {at === 2 && <Theory session={session} />}
+      </div>
+      <div className="welcome-words">
+        <h2 id="welcome-title">{step?.title}</h2>
+        <p>{step?.text}</p>
+        <div className="welcome-steps">
+          <span className="dots" aria-hidden="true">
+            {STEPS.map(({ title }, i) => (
+              <span key={title} data-on={i === at} />
+            ))}
+          </span>
+          <span className="quiet">
+            {at + 1} of {STEPS.length}
+          </span>
+          <button type="button" className="button" onClick={() => dialog.current?.close()}>
+            {isLast ? 'Look around first' : 'Skip'}
+          </button>
+          {at > 0 && (
+            <button type="button" className="button" onClick={() => setAt(at - 1)}>
+              Back
+            </button>
+          )}
+          {isLast ? (
+            <a className="button button-ask" href={href}>
+              Open the latest race
+            </a>
+          ) : (
+            <button type="button" className="button button-ask" onClick={() => setAt(at + 1)}>
+              Next
+            </button>
+          )}
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+type RaceProps = { season: Season; session: RaceSession }
+
+/** The first two, and how the page writes and colours them. */
+function useFirstTwo({ season, session }: RaceProps) {
+  return useMemo(() => {
+    const [first, second] = session.result
+    if (!first || !second) throw new Error('A race needs two drivers')
+    return {
+      pair: [first.driver, second.driver] as const,
+      nameOf: namesOf(session),
+      colourOf: coloursOf(season, session),
+    }
+  }, [season, session])
+}
+
+function Cars({ season, session, replay }: RaceProps & { replay: Promise<Replay> }) {
+  const look = useFirstTwo({ season, session })
+  const [clock] = useState(() => {
+    // A few laps in, when the field is still close together.
+    const atMs = session.lightsOutMs + 4 * 60_000
+    return createClock(atMs, atMs, atMs, 1)
+  })
+  return <TrackMap {...{ session, clock }} {...look} replay={use(replay)} height={270} />
+}
+
+function Gap({ season, session }: RaceProps) {
+  const look = useFirstTwo({ season, session })
+  return <GapPicture session={session} {...look} atLap={ledToTheEndFrom(session)} />
+}
+
+/** A theory about this race, with the figures that answer it. */
+function Theory({ session }: { session: RaceSession }) {
+  const [first, second] = session.result
+  const said = useMemo((): ReactNode => {
+    if (!first || !second) return null
+    const nameOf = namesOf(session)
+    const pace = (rules: 'same-tyre'[]) =>
+      comparePace(session, first.driver, second.driver, { laps: null, rules }).outcome.values
+    const inWords = ({ by, faster }: ReturnType<typeof pace>) =>
+      by?.is === 'time' && faster?.is === 'driver'
+        ? `${nameOf(faster.driver)} was ${paceText(by.ms)} a lap faster`
+        : 'there were too few laps to say'
+    return `Over the whole race, ${inWords(pace([]))}. On the same tyre, ${inWords(pace(['same-tyre']))}.`
+  }, [session, first, second])
+  return (
+    <div className="talk welcome-talk">
+      <p className="asked">
+        {first ? namesOf(session)(first.driver) : ''} only won because of the tyres
+      </p>
+      <div className="claim">
+        <span className="claim-tag" data-tag="measured">
+          Measured
+        </span>
+        <p>{said}</p>
+      </div>
+    </div>
+  )
+}

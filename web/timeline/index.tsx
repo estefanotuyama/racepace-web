@@ -14,6 +14,7 @@ import { Phases, phasesIn } from './Phases'
 import { Stints } from './Stints'
 import { lapScale } from './scale'
 
+export { GapPicture } from './GapPicture'
 export { PlayButtons } from './PlayButtons'
 export { PointsChart } from './PointsChart'
 export { type Run, RunsChart } from './RunsChart'
