@@ -1,6 +1,6 @@
 # RacePace architecture
 
-Status: approved 2026-12-21. Steps 1 to 3 of the order of work are built.
+Status: approved 2026-12-21. Steps 1 to 5 of the order of work are built. The engineer does not meet its whole release bar yet, see [LOG.md](../evals/LOG.md).
 Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.md) (what every figure means), [ENGINEERING.md](ENGINEERING.md) (rules for the code), [EVALS.md](EVALS.md) (how we know the engineer is good).
 
 ## Five ideas that shape everything
@@ -8,7 +8,7 @@ Related: [DESIGN.md](DESIGN.md) (what we build), [CALCULATIONS.md](CALCULATIONS.
 1. **The past does not change.** A finished session is prepared once and served as a file. No database of races.
 2. **One set of numbers.** Every figure comes from `core`. The chart, the replay and the engineer call the same functions.
 3. **The engineer uses your controls.** A button press and an agent action are the same command.
-4. **The model picks and argues. Code calculates.** The model never does arithmetic or types a figure. A *figure* is a measured or calculated value: a time, gap, speed, position, count or points total. Names such as "lap 40", "Q3" or "2026" are not figures.
+4. **The model picks and argues. Code calculates.** The model never does arithmetic or types a figure. A *figure* is a measured or calculated value: a time, gap, speed, position, count or points total. Small counts and places may be written as words, "one stop" or "finished second", when the evidence says so. Names such as "lap 40", "Q3" or "2026" are not figures.
 5. **The browser is not trusted.** Limits, history and the model key live on the server.
 
 ## The parts
@@ -149,7 +149,7 @@ Only the tools that fit the page are offered: `compare_laps` does not exist in a
 
 **Saved answers** are real recorded answers to the suggested questions, stored next to the session file. They are tied to that file's fingerprint and the engineer's version, so a corrected result or a new prompt retires them.
 
-**Limits of one question:** 8 steps, 60 seconds, a maximum size in and out. If it runs out, the evidence found so far stays on screen with a plain message.
+**Limits of one question:** 8 steps, an answer after 8 calculations, 60 seconds, a maximum size in and out. If it runs out, the evidence found so far stays on screen with a plain message.
 
 **Model:** GPT-6 Luna through the Vercel AI SDK. The model name is one setting. We write no adapter, because the library already is one. Changing the model means rerunning the evals.
 

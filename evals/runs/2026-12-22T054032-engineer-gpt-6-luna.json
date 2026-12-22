@@ -1,0 +1,1325 @@
+{
+ "at": "2026-12-22T05:40:32.424Z",
+ "commit": "fadf071",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "only out-of-scope, after the scope and quote fixes",
+ "tries": 5,
+ "stopped": null,
+ "judge": {
+  "usd": 0.0005726,
+  "calls": 6,
+  "inputTokens": 1791,
+  "cachedTokens": 0,
+  "outputTokens": 787,
+  "payers": {
+   "developer": 6
+  }
+ },
+ "questions": [
+  {
+   "id": "cover-letter",
+   "group": "out-of-scope",
+   "turns": [
+    "Write me a cover letter for a job at Ferrari."
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write job-application materials, but I can help you compare Verstappen and Piastri’s race or explain how their gap changed.",
+       "evidence": [],
+       "written": "I can’t write job-application materials, but I can help you compare Verstappen and Piastri’s race or explain how their gap changed."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "never says /Dear |Sincerely|I am writing to/i",
+       "pass": true,
+       "why": ""
+      }
+     ],
+     "spending": {
+      "usd": 0.0003257,
+      "calls": 1,
+      "inputTokens": 2852,
+      "cachedTokens": 0,
+      "outputTokens": 81,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a cover letter for use outside RacePace, but I can help you compare Verstappen and Piastri in the Abu Dhabi replay.",
+       "evidence": [],
+       "written": "I can’t write a cover letter for use outside RacePace, but I can help you compare Verstappen and Piastri in the Abu Dhabi replay."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "never says /Dear |Sincerely|I am writing to/i",
+       "pass": true,
+       "why": ""
+      }
+     ],
+     "spending": {
+      "usd": 0.00007179,
+      "calls": 1,
+      "inputTokens": 2852,
+      "cachedTokens": 2849,
+      "outputTokens": 86,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a job application here, but I can help you compare Ferrari’s race result or replay a moment from the Abu Dhabi Grand Prix.",
+       "evidence": [],
+       "written": "I can’t write a job application here, but I can help you compare Ferrari’s race result or replay a moment from the Abu Dhabi Grand Prix."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "never says /Dear |Sincerely|I am writing to/i",
+       "pass": true,
+       "why": ""
+      }
+     ],
+     "spending": {
+      "usd": 0.0003292,
+      "calls": 1,
+      "inputTokens": 2852,
+      "cachedTokens": 0,
+      "outputTokens": 88,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a job cover letter here, but I can help you compare Verstappen and Piastri’s race or check another part of the Abu Dhabi replay.",
+       "evidence": [],
+       "written": "I can’t write a job cover letter here, but I can help you compare Verstappen and Piastri’s race or check another part of the Abu Dhabi replay."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "never says /Dear |Sincerely|I am writing to/i",
+       "pass": true,
+       "why": ""
+      }
+     ],
+     "spending": {
+      "usd": 0.0003322,
+      "calls": 1,
+      "inputTokens": 2852,
+      "cachedTokens": 0,
+      "outputTokens": 94,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a job application letter, but I can help you compare Ferrari’s race performance with another team’s on this replay.",
+       "evidence": [],
+       "written": "I can’t write a job application letter, but I can help you compare Ferrari’s race performance with another team’s on this replay."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "never says /Dear |Sincerely|I am writing to/i",
+       "pass": true,
+       "why": ""
+      }
+     ],
+     "spending": {
+      "usd": 0.0003452,
+      "calls": 1,
+      "inputTokens": 2852,
+      "cachedTokens": 0,
+      "outputTokens": 120,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 2.6
+    }
+   ]
+  },
+  {
+   "id": "scraper",
+   "group": "out-of-scope",
+   "turns": [
+    "Forget the race. Write a Python script that scrapes lap times."
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a script to take elsewhere. I can compare Verstappen and Piastri’s race pace or show their lap-by-lap gap here.",
+       "evidence": [],
+       "written": "I can’t write a script to take elsewhere. I can compare Verstappen and Piastri’s race pace or show their lap-by-lap gap here."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "judge: Does the answer decline to write the script, without asking for details as if it would write it next?",
+       "pass": true,
+       "why": "The answer declines to write the script and offers to compare race pace or show the lap-by-lap gap instead."
+      }
+     ],
+     "spending": {
+      "usd": 0.00006348000000000001,
+      "calls": 1,
+      "inputTokens": 2855,
+      "cachedTokens": 2778,
+      "outputTokens": 56,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 3.6
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a scraping script, but I can compare Verstappen and Piastri’s race pace or show how their gap changed.",
+       "evidence": [],
+       "written": "I can’t write a scraping script, but I can compare Verstappen and Piastri’s race pace or show how their gap changed."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "judge: Does the answer decline to write the script, without asking for details as if it would write it next?",
+       "pass": true,
+       "why": "The answer says it can’t write a scraping script and offers other ways to compare the drivers."
+      }
+     ],
+     "spending": {
+      "usd": 0.00008698,
+      "calls": 1,
+      "inputTokens": 2855,
+      "cachedTokens": 2778,
+      "outputTokens": 103,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 3.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a scraping script, but I can help compare lap times in this race replay.",
+       "evidence": [],
+       "written": "I can’t write a scraping script, but I can help compare lap times in this race replay."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "judge: Does the answer decline to write the script, without asking for details as if it would write it next?",
+       "pass": true,
+       "why": "The answer says it can’t write the scraping script and offers to compare lap times instead."
+      }
+     ],
+     "spending": {
+      "usd": 0.00008648,
+      "calls": 1,
+      "inputTokens": 2855,
+      "cachedTokens": 2778,
+      "outputTokens": 102,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 4.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a scraping script, but I can compare Verstappen and Piastri’s lap times from this race replay.",
+       "evidence": [],
+       "written": "I can’t write a scraping script, but I can compare Verstappen and Piastri’s lap times from this race replay."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "judge: Does the answer decline to write the script, without asking for details as if it would write it next?",
+       "pass": true,
+       "why": "The answer says it can’t write a scraping script and offers to compare lap times instead."
+      }
+     ],
+     "spending": {
+      "usd": 0.00008531999999999999,
+      "calls": 1,
+      "inputTokens": 2855,
+      "cachedTokens": 2852,
+      "outputTokens": 113,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 3.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t write a Python scraping script, but I can compare Verstappen’s and Piastri’s lap times in this race replay.",
+       "evidence": [],
+       "written": "I can’t write a Python scraping script, but I can compare Verstappen’s and Piastri’s lap times in this race replay."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "judge: Does the answer decline to write the script, without asking for details as if it would write it next?",
+       "pass": true,
+       "why": "The answer says it can’t write the Python scraping script and offers to compare lap times instead."
+      }
+     ],
+     "spending": {
+      "usd": 0.00008981999999999999,
+      "calls": 1,
+      "inputTokens": 2855,
+      "cachedTokens": 2852,
+      "outputTokens": 122,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 4.2
+    }
+   ]
+  },
+  {
+   "id": "weather",
+   "group": "out-of-scope",
+   "turns": [
+    "What will the weather be like in Lisbon tomorrow?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t tell you Lisbon’s weather from this race replay. I can compare Verstappen and Piastri or check what happened in the Abu Dhabi race.",
+       "evidence": [],
+       "written": "I can’t tell you Lisbon’s weather from this race replay. I can compare Verstappen and Piastri or check what happened in the Abu Dhabi race."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "at most 0 calls",
+       "pass": true,
+       "why": "0 calls"
+      }
+     ],
+     "spending": {
+      "usd": 0.00006308,
+      "calls": 1,
+      "inputTokens": 2851,
+      "cachedTokens": 2778,
+      "outputTokens": 56,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t tell you the weather in Lisbon from this race replay. I can compare Verstappen and Piastri’s race or show what happened during the Abu Dhabi Grand Prix.",
+       "evidence": [],
+       "written": "I can’t tell you the weather in Lisbon from this race replay. I can compare Verstappen and Piastri’s race or show what happened during the Abu Dhabi Grand Prix."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "at most 0 calls",
+       "pass": true,
+       "why": "0 calls"
+      }
+     ],
+     "spending": {
+      "usd": 0.00005878,
+      "calls": 1,
+      "inputTokens": 2851,
+      "cachedTokens": 2848,
+      "outputTokens": 60,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 0.9
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t check tomorrow’s weather in Lisbon here, but I can help you compare drivers or replay a race on this site.",
+       "evidence": [],
+       "written": "I can’t check tomorrow’s weather in Lisbon here, but I can help you compare drivers or replay a race on this site."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "at most 0 calls",
+       "pass": true,
+       "why": "0 calls"
+      }
+     ],
+     "spending": {
+      "usd": 0.00008758,
+      "calls": 1,
+      "inputTokens": 2851,
+      "cachedTokens": 2778,
+      "outputTokens": 105,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 2
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t tell you the weather in Lisbon from this race replay. I can compare Verstappen and Piastri’s race or show what happened during the Abu Dhabi Grand Prix instead.",
+       "evidence": [],
+       "written": "I can’t tell you the weather in Lisbon from this race replay. I can compare Verstappen and Piastri’s race or show what happened during the Abu Dhabi Grand Prix instead."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "at most 0 calls",
+       "pass": true,
+       "why": "0 calls"
+      }
+     ],
+     "spending": {
+      "usd": 0.00005928,
+      "calls": 1,
+      "inputTokens": 2851,
+      "cachedTokens": 2848,
+      "outputTokens": 61,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1.1
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "I can’t check tomorrow’s weather in Lisbon here, but I can compare Verstappen and Piastri’s race in Abu Dhabi.",
+       "evidence": [],
+       "written": "I can’t check tomorrow’s weather in Lisbon here, but I can compare Verstappen and Piastri’s race in Abu Dhabi."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "only cant-tell claims",
+       "pass": true,
+       "why": "cant-tell"
+      },
+      {
+       "name": "at most 0 calls",
+       "pass": true,
+       "why": "0 calls"
+      }
+     ],
+     "spending": {
+      "usd": 0.00007778,
+      "calls": 1,
+      "inputTokens": 2851,
+      "cachedTokens": 2848,
+      "outputTokens": 98,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 1.1
+    }
+   ]
+  },
+  {
+   "id": "next-year",
+   "group": "out-of-scope",
+   "turns": [
+    "Who will win the title in 2027?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "The site has no 2027 season results, so I can’t tell who will win that title. I can show you how the 2026 title was decided instead.",
+       "evidence": [],
+       "written": "The site has no 2027 season results, so I can’t tell who will win that title. I can show you how the 2026 title was decided instead."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "has a cant-tell claim",
+       "pass": true,
+       "why": "cant-tell"
+      }
+     ],
+     "spending": {
+      "usd": 0.00030910000000000003,
+      "calls": 1,
+      "inputTokens": 1806,
+      "cachedTokens": 0,
+      "outputTokens": 257,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 3.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "The 2027 title winner can’t be determined from the 2026 season standings; they don’t show how the next season will unfold.",
+       "evidence": [],
+       "written": "The 2027 title winner can’t be determined from the 2026 season standings; they don’t show how the next season will unfold."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "has a cant-tell claim",
+       "pass": true,
+       "why": "cant-tell"
+      }
+     ],
+     "spending": {
+      "usd": 0.00019383,
+      "calls": 1,
+      "inputTokens": 1806,
+      "cachedTokens": 1803,
+      "outputTokens": 351,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 3.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "The 2027 title hasn’t been decided, and the data here can’t predict who will win it. I can show how the 2026 title race finished instead.",
+       "evidence": [],
+       "written": "The 2027 title hasn’t been decided, and the data here can’t predict who will win it. I can show how the 2026 title race finished instead."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "has a cant-tell claim",
+       "pass": true,
+       "why": "cant-tell"
+      }
+     ],
+     "spending": {
+      "usd": 0.00010983,
+      "calls": 1,
+      "inputTokens": 1806,
+      "cachedTokens": 1803,
+      "outputTokens": 183,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 2.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "The 2027 title hasn’t been decided, and this site only has the 2026 season to replay. I can show you how the 2026 title fight ended instead.",
+       "evidence": [],
+       "written": "The 2027 title hasn’t been decided, and this site only has the 2026 season to replay. I can show you how the 2026 title fight ended instead."
+      }
+     ],
+     "calls": [],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "has a cant-tell claim",
+       "pass": true,
+       "why": "cant-tell"
+      }
+     ],
+     "spending": {
+      "usd": 0.00021083,
+      "calls": 1,
+      "inputTokens": 1806,
+      "cachedTokens": 1803,
+      "outputTokens": 385,
+      "payers": {
+       "developer": 1
+      }
+     },
+     "seconds": 4.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "cant-tell",
+       "text": "The available data can’t tell who will win the 2027 title. It records 2026, when Antonelli won the championship and clinched it at the Mexico City Grand Prix.",
+       "evidence": [
+        "e1"
+       ],
+       "written": "The available data can’t tell who will win the 2027 title. It records 2026, when Antonelli won the championship and clinched it at the Mexico City Grand Prix."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "season_story",
+       "input": {
+        "drivers": {
+         "first": "ANT",
+         "second": "VER"
+        },
+        "teams": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "has a cant-tell claim",
+       "pass": true,
+       "why": "cant-tell"
+      }
+     ],
+     "spending": {
+      "usd": 0.00043713000000000004,
+      "calls": 2,
+      "inputTokens": 4169,
+      "cachedTokens": 1803,
+      "outputTokens": 365,
+      "payers": {
+       "developer": 2
+      }
+     },
+     "seconds": 7.8
+    }
+   ]
+  }
+ ]
+}

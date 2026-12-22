@@ -14,12 +14,15 @@
   "scripts": {
     "check": "biome ci . && npm run types && npm test",
     "types": "tsc -p core && tsc -p engineer && tsc -p evals && tsc -p web",
-    "test": "vitest run --root engineer && vitest run --root evals",
+    "test": "vitest run --root engineer && vitest run --root evals --testTimeout 30000",
     "formats": "node pipeline/formats/export.ts",
     "fmt": "biome check --write .",
     "build": "vite build web",
     "dev": "npm run build && wrangler dev --cwd engineer",
-    "deploy": "npm run check && npm run build && wrangler deploy --cwd engineer"
+    "deploy": "npm run check && npm run build && wrangler deploy --cwd engineer",
+    "ask": "tsx --env-file=evals/.env evals/try.ts",
+    "evals": "tsx --env-file=evals/.env evals/run.ts",
+    "evals:judge": "tsx --env-file=evals/.env evals/judge.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -29,6 +32,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",

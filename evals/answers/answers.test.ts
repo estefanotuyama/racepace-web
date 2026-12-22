@@ -164,13 +164,14 @@ function gapAnswer(evidence: Evidence) {
       to: bare(row, 'to'),
       gainedBy: bare(row, 'gainedBy'),
       gainedMs: bare(row, 'gained'),
-      inPits: [bare(row, 'firstInPits'), bare(row, 'secondInPits')].filter(Boolean),
+      inPits:
+        row.inPits?.is === 'name' ? evidence.asked.names : [bare(row, 'inPits')].filter(Boolean),
     })),
   }
 }
 
 function factsAnswer(evidence: Evidence) {
-  const tables = found(evidence)?.tables ?? {}
+  const { values = {}, tables = {} } = found(evidence) ?? {}
   const listed = (table: string, key: string, driver: unknown) =>
     (tables[table] ?? []).filter((row) => bare(row, 'driver') === driver).map((r) => bare(r, key))
   return {
@@ -186,14 +187,15 @@ function factsAnswer(evidence: Evidence) {
         grid: bare(row, 'grid'),
         laps: bare(row, 'laps'),
         outcome: bare(row, 'outcome'),
-        gapMs: bare(row, 'gap'),
-        roadGapMs: bare(row, 'roadGap'),
+        gapMs: bare(row, 'gapToWinner'),
+        roadGapMs: bare(row, 'roadGapToWinner'),
         penaltyMs: bare(row, 'penalty'),
         points: bare(row, 'points'),
         tyres: listed('tyres', 'tyre', driver),
         stops: listed('stops', 'lap', driver),
       }
     }),
+    ...('wonBy' in values && { wonByMs: bare(values, 'wonBy') }),
   }
 }
 
@@ -282,7 +284,14 @@ function seasonAnswer(evidence: Evidence) {
       leader: bare(row, 'leader'),
     })),
     changes: (result?.tables.changes ?? []).map((row) => round(row)),
-    settled: settled === null ? null : { round: settled, name: bare(result?.values, 'champion') },
+    settled:
+      settled === null
+        ? null
+        : {
+            round: settled,
+            at: bare(result?.values, 'settledAt'),
+            name: bare(result?.values, 'champion'),
+          },
   }
 }
 

@@ -317,10 +317,15 @@ def get_facts(session, drivers):
             row |= {
                 key: result[key] for key in ("grid", "outcome", "gapMs", "roadGapMs", "penaltyMs")
             }
+            if result["position"] == 1:
+                row |= {"gapMs": None, "roadGapMs": None}
             row |= {"laps": result["lapsCompleted"], "points": plain(result["points"])}
             row |= {"tyres": tyres(session, driver), "stops": stops(session, driver)}
         rows.append(row)
-    return {"rows": rows}
+    if session["kind"] not in ("race", "sprint"):
+        return {"rows": rows}
+    second = next((r for r in session["result"] if r["position"] == 2), None)
+    return {"rows": rows, "wonByMs": second and second["gapMs"]}
 
 
 def standings_change(rows, name_key, extra):
@@ -553,7 +558,7 @@ def season_story(season, kind, names):
         left = race * to_come.count("race") + sprint * to_come.count("sprint")
         (best, top), (_, second) = sorted(points.items(), key=lambda item: -item[1])[:2]
         if settled is None and top - second > left:
-            settled = {"round": weekend["round"], "name": best}
+            settled = {"round": weekend["round"], "at": weekend["name"], "name": best}
     return {"rounds": rounds, "changes": changes, "settled": settled}
 
 

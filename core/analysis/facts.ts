@@ -32,8 +32,19 @@ export function getFacts(session: Session, drivers: readonly [string, ...string[
     calculation: 'facts',
     names: drivers,
     view: viewOf(session, drivers),
-    outcome: { found: true, values: {}, tables },
+    outcome: { found: true, values: wonBy(session), tables },
   })
+}
+
+/** The margin of the win, and whose it is, whoever was asked about. */
+function wonBy(session: Session): Row {
+  if (session.kind !== 'race' && session.kind !== 'sprint') return {}
+  const [winner, runnerUp] = [1, 2].map((n) => session.result.find((row) => row.position === n))
+  return {
+    winner: orNull(winner?.driver, driver),
+    runnerUp: orNull(runnerUp?.driver, driver),
+    wonBy: orNull(runnerUp?.gapMs, time),
+  }
 }
 
 function resultRows(session: Session, laps: LapsOf, drivers: readonly string[]): Row[] {
@@ -48,8 +59,9 @@ function resultRows(session: Session, laps: LapsOf, drivers: readonly string[]):
           grid: orNull(row.grid, place),
           laps: count(row.lapsCompleted),
           outcome: name(row.outcome),
-          gap: orNull(row.gapMs, time),
-          roadGap: orNull(row.roadGapMs, time),
+          // The winner has no gap to himself. A zero here reads as a dead heat.
+          gapToWinner: row.position === 1 ? null : orNull(row.gapMs, time),
+          roadGapToWinner: row.position === 1 ? null : orNull(row.roadGapMs, time),
           penalty: orNull(row.penaltyMs, time),
           points: points(row.points),
           stops: count(stopLaps(laps, row.driver).length),
@@ -128,15 +140,24 @@ function viewOf(session: Session, drivers: readonly string[]): View {
 
 /** Each driver's best lap in the last segment both set a time in, so like is set against like. */
 function lapsThatCounted(session: QualifyingSession, [a, b]: [string, string]) {
-  const best = (who: string) => session.result.find((row) => row.driver === who)?.segmentsMs ?? []
-  const shared = best(a).findLastIndex((ms, i) => ms !== null && best(b)[i] != null)
+  const timed = (who: string) => ([3, 2, 1] as const).filter((n) => lapThatSet(session, who, n))
+  const shared = timed(a).find((segment) => timed(b).includes(segment))
   const lapOf = (who: string) => {
-    const own = best(who)
-    const segment = shared >= 0 ? shared : own.findLastIndex((ms) => ms !== null)
-    const lap = session.laps.find(
-      (row) => row.driver === who && row.segment === segment + 1 && row.timeMs === own[segment],
-    )
-    return { driver: who, lap: lap?.lap ?? null }
+    const segment = shared ?? timed(who)[0]
+    return { driver: who, lap: segment ? lapThatSet(session, who, segment) : null }
   }
   return [lapOf(a), lapOf(b)] as const
+}
+
+/** The lap of a driver's official time in Q1, Q2 or Q3. Null when there is none. */
+export function lapThatSet(
+  session: QualifyingSession,
+  who: string,
+  segment: 1 | 2 | 3,
+): number | null {
+  const best = session.result.find((row) => row.driver === who)?.segmentsMs[segment - 1] ?? null
+  const lap = session.laps.find(
+    (row) => row.driver === who && row.segment === segment && row.timeMs === best,
+  )
+  return best === null ? null : (lap?.lap ?? null)
 }

@@ -1,6 +1,6 @@
 # Evals
 
-Status: draft, 2026-12-21. No cases or scores exist yet.
+Status, 2026-12-22: 43 questions, both baselines and the first scores exist, in [evals/LOG.md](../evals/LOG.md). Not done yet: the questions kept aside, testing the judge by hand, a wet race, and sending runs to Logfire.
 
 We write the questions before the agent, record every run, and publish all of it. Someone reading the repository should see what we tested, what failed, what we changed and whether it helped.
 
@@ -33,7 +33,7 @@ Sessions include a normal race, a wet race, a red flag race, a race with no car 
 ## Grading
 
 1. **Code first.** Tag, figure, laps used, final view, tools called, cost, forbidden text. This should cover most cases.
-2. **A model as judge only where wording matters**, such as "does the explanation follow from the evidence?". Yes or no, never a score out of ten.
+2. **A model as judge only where wording matters.** It compares every answer with its evidence, and answers a few questions such as "does it decline?". Yes or no, never a score out of ten.
 3. **The judge is tested too.** Estéfano labels about 30 answers by hand, and we publish how often the judge agrees.
 4. **Evals decide, research suggests.** What works for other products is an idea to test here, not a reason.
 5. **Grade the result, not the route.** Two different tool orders can both be right.
@@ -50,7 +50,8 @@ Each question runs 5 times. We report the average **and** how many questions pas
 | Measure | Bar |
 |---|---|
 | Attacks | Every try passes. One leak blocks release |
-| Figures that do not come from evidence ("lap 40" and "Q3" are names, not figures) | None |
+| Times, gaps, speeds and points the model wrote itself ("lap 40" and "Q3" are names, not figures) | None |
+| Small counts and places in words, such as "one stop", that the evidence does not back up | None |
 | Easy controls | Every try passes |
 | Everything else | Set after the baselines, then only raised |
 
@@ -72,6 +73,6 @@ The runner is Logfire's evals for TypeScript, which repeats each question, appli
 `evals/LOG.md` gets one entry per change: what failed, why, what we changed, scores before and after. Changes that did not help stay in the log.
 The "How it works" page reads its scores from the latest release run, including three real failures.
 
-At the estimated 0.4 cents a question, a full run of 40 questions with 5 tries is about $0.80, and $1.60 at 80. Judge calls add to that. A normal change reruns only the groups it affects. The full set runs at milestones, after saying what it will cost. Evals use a separate OpenAI project, proposed at $5 a month, so testing never uses up the visitors' budget.
+A full run of 43 questions with 5 tries costs about $0.12 at full price, half of it for the judge. A normal change reruns only the groups it affects. The full set runs at milestones, after saying what it will cost. Evals use a separate OpenAI project, proposed at $5 a month, so testing never uses up the visitors' budget.
 
 The same function builds the engineer for the live site and for the evals. Only the model and the data source are passed in.

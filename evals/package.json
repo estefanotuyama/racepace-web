@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@racepace/core": "^0.0.0"
+    "@racepace/core": "^0.0.0",
+    "@racepace/engineer": "^0.0.0",
+    "ai": "^7.1.17",
+    "logfire": "^0.28.2",
+    "zod": "^4.6.7"
   }
 }

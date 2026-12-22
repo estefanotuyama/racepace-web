@@ -73,21 +73,20 @@ export function explainGap(
         lead: time(end.by),
         gainedBy: total.who,
         gained: time(total.by),
-        from: lapValue(from),
-        to: lapValue(to),
       },
       tables: {
         phases: phases.map(({ phase, from: first, to: last }) => {
           const gain = favours(change(first, last), driver(a), driver(b))
-          const pits = phase === 'pit-lane'
+          const stopped = [a, b].filter((who) => inPits(who, first, last))
+          const [one] = stopped
           return {
             phase: name(phase),
             from: lapValue(first),
             to: lapValue(last),
             gainedBy: gain.who,
             gained: time(gain.by),
-            firstInPits: pits && inPits(a, first, last) ? driver(a) : null,
-            secondInPits: pits && inPits(b, first, last) ? driver(b) : null,
+            inPits:
+              phase !== 'pit-lane' || !one ? null : stopped.length > 1 ? name('both') : driver(one),
           }
         }),
       },
