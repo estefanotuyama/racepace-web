@@ -95,7 +95,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
     }),
     show_view: tool({
       description:
-        'Changes what the visitor sees, with the same controls they have. Use it when they ask to see something, or when a view makes your answer easy to check.',
+        'Changes what the visitor sees, with the same controls they have. Use it when they ask to see something, or when a view makes your answer easy to check. Look up any lap they did not name.',
       inputSchema: z.strictObject({
         compare: z.strictObject({ first: driver, second: driver }).nullable(),
         others: z.array(driver).nullable().describe('More drivers, as thin lines for context'),

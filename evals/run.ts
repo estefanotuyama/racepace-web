@@ -99,7 +99,7 @@ export type Run = typeof run
 
 const folder = new URL('./runs/', import.meta.url)
 mkdirSync(folder, { recursive: true })
-const name = `${at.toISOString().slice(0, 16).replace(':', '')}-${who}-${model}.json`
+const name = `${at.toISOString().slice(0, 19).replaceAll(':', '')}-${who}-${model}.json`
 writeFileSync(new URL(name, folder), `${JSON.stringify(run, null, 1)}\n`)
 console.log(summarise(run))
 console.log(`\nevals/runs/${name}`)
