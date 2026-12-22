@@ -1,0 +1,5 @@
+language js
+
+or { `Math.random`, `const { $names } = Math`, `Math[$key]` } where {
+  register_diagnostic(span=$match, message="core has no randomness (rule 1).", severity="error")
+}

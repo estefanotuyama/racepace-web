@@ -1,0 +1,67 @@
+/* Colours by role. A night theme is a second set of these values. */
+:root {
+  --ground: #e4e7e4;
+  --surface: #f4f6f3;
+  --line: #b9c0bb;
+  --ink: #15181a;
+  --quiet-ink: #4c5458;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    16px / 1.5 Archivo,
+    system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 20px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+input,
+button {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+}
+
+button {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 650;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+.quiet {
+  color: var(--quiet-ink);
+}
