@@ -57,7 +57,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
     get_facts: factsTool(session, desk),
     compare_pace: tool({
       description:
-        'Who was faster, measured fairly: laps where both ran freely, side by side. Also says whether the answer holds when the laps are counted in other fair ways. Use it for any question about speed or pace. It says nothing about why they were faster, or about time lost in the pits.',
+        'Who was faster, measured fairly: laps where both ran freely, side by side. Also says whether the answer holds when the laps are counted in other fair ways. Race laps are noisy: under about 0.1 s a lap is too small to call one driver faster. Use it for any question about speed or pace. It says nothing about why they were faster, or about time lost in the pits.',
       inputSchema: z.strictObject({
         ...pair,
         rules: z
@@ -186,7 +186,7 @@ function seasonTools(season: Season, desk: Desk): ToolSet {
   return {
     season_story: tool({
       description:
-        'The championship between two drivers or two teams: points after every round, when the lead between them changed, and when the title was settled.',
+        'The championship through two drivers or two teams: points after every round, when the lead between them changed, who won the title and when it was settled. Use it for any question about points or the title. For a question about one of them, take the champion or the closest rival as the other.',
       inputSchema: z.strictObject({
         drivers: z.strictObject({ first: driver, second: driver }).nullable(),
         teams: z.strictObject({ first: team, second: team }).nullable(),

@@ -28,10 +28,13 @@ function about(session: Session): string[] {
 }
 
 function seasonBrief(season: Season): string {
+  const standings = season.weekends.at(-1)?.drivers ?? []
+  const placeOf = (code: string) => standings.findIndex((row) => row.driver === code)
+  const drivers = [...season.drivers].sort((x, y) => placeOf(x.code) - placeOf(y.code))
   return [
     '# The season',
     `${season.year}, ${season.weekends.length} rounds: ${season.weekends.map((w) => `${w.round} ${w.name}`).join(', ')}.`,
-    `Drivers: ${season.drivers.map((d) => `${d.code} ${d.lastName}`).join(', ')}.`,
+    `Drivers, in the order of the final standings: ${drivers.map((d) => `${d.code} ${d.lastName}`).join(', ')}.`,
     `Teams: ${season.teams.map((t) => `${t.id} ${t.name}`).join(', ')}.`,
   ].join('\n')
 }

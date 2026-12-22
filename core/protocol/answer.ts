@@ -6,8 +6,8 @@ export const claimSchema = z.strictObject({
   tag: z.enum(['measured', 'inferred', 'cant-tell']),
   /** Figures are written as references such as {e1.by}. The page fills them in. */
   text: z.string().min(1).max(500),
-  /** The evidence behind it, such as e1. */
-  evidence: z.array(z.string()),
+  /** The evidence behind it, by its short name alone. */
+  evidence: z.array(z.string().regex(/^e\d+$/)),
 })
 export type Claim = z.infer<typeof claimSchema>
 
@@ -43,6 +43,14 @@ function lookUp(evidence: Evidence | undefined, key: string, row?: string, colum
   return outcome.found ? (outcome.tables[key]?.[Number(row) - 1]?.[column] ?? null) : null
 }
 
+/** Names that need more than their hyphens removed. */
+const WORDS: Record<string, string> = {
+  holds: 'the same however the laps are counted',
+  'size-changes': 'the same driver, but by how much depends on which laps are counted',
+  changes: 'a different driver depending on which laps are counted',
+  unknown: 'untested on equal tyres, because they shared too few such laps',
+}
+
 /** A value the way people read it. */
 export function write(value: Value, nameOf: (code: string) => string = (code) => code): string {
   switch (value.is) {
@@ -65,7 +73,7 @@ export function write(value: Value, nameOf: (code: string) => string = (code) =>
     case 'driver-lap':
       return `${nameOf(value.driver)}, lap ${value.lap}`
     case 'name':
-      return value.name
+      return WORDS[value.name] ?? value.name.replaceAll('-', ' ')
     case 'quote':
       return value.text
   }

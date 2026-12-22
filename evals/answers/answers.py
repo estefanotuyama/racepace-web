@@ -317,6 +317,8 @@ def get_facts(session, drivers):
             row |= {
                 key: result[key] for key in ("grid", "outcome", "gapMs", "roadGapMs", "penaltyMs")
             }
+            if result["position"] == 1:
+                row |= {"gapMs": None, "roadGapMs": None}
             row |= {"laps": result["lapsCompleted"], "points": plain(result["points"])}
             row |= {"tyres": tyres(session, driver), "stops": stops(session, driver)}
         rows.append(row)

@@ -49,11 +49,13 @@ function describe(ref: string, { asked, lapsUsed, lapsLeftOut, outcome }: Eviden
     const reasons = [...new Set(lapsLeftOut.map(({ reason }) => reason))]
     const listed = reasons.map((reason) => {
       const laps = lapsLeftOut.filter((left) => left.reason === reason).map(({ lap }) => lap)
-      return `${reason} ${ranges(laps)}`
+      return `${write({ is: 'name', name: reason })} ${ranges(laps)}`
     })
     lines.push(`laps left out: ${listed.join('; ')}`)
   }
-  if (!outcome.found) lines.push(`CAN'T TELL: ${outcome.reason}`)
+  if (!outcome.found) {
+    lines.push(`CAN'T TELL: ${write({ is: 'name', name: outcome.reason })}`)
+  }
   for (const [key, value] of Object.entries(outcome.values)) {
     lines.push(`{${ref}.${key}} = ${value ? write(value) : 'unknown or nobody'}`)
   }

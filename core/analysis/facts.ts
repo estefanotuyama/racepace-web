@@ -48,8 +48,9 @@ function resultRows(session: Session, laps: LapsOf, drivers: readonly string[]):
           grid: orNull(row.grid, place),
           laps: count(row.lapsCompleted),
           outcome: name(row.outcome),
-          gap: orNull(row.gapMs, time),
-          roadGap: orNull(row.roadGapMs, time),
+          // The winner has no gap to himself. A zero here reads as a dead heat.
+          gapToWinner: row.position === 1 ? null : orNull(row.gapMs, time),
+          roadGapToWinner: row.position === 1 ? null : orNull(row.roadGapMs, time),
           penalty: orNull(row.penaltyMs, time),
           points: points(row.points),
           stops: count(stopLaps(laps, row.driver).length),
