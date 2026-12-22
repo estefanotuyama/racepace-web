@@ -13,7 +13,7 @@
   align-content: start;
   min-height: 0;
 }
-.standings > ol > li {
+.standings > ol > li:not(.row) {
   display: flex;
   flex-direction: column;
 }

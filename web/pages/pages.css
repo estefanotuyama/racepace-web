@@ -48,6 +48,24 @@ header h1 .button {
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* Names that are cut off fade out, so they read as more and not as a mistake. */
+.sessions {
+  --before: 0px;
+  --after: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--before),
+    #000 calc(100% - var(--after)),
+    transparent
+  );
+}
+.sessions[data-before] {
+  --before: 28px;
+}
+.sessions[data-after] {
+  --after: 28px;
+}
 .sessions > * {
   border-radius: var(--corner);
   padding: 7px 13px;
@@ -313,6 +331,7 @@ header::after {
   }
   .season-link span,
   .motto,
+  .lap-of,
   .button-link span {
     display: none;
   }

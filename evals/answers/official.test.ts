@@ -1,4 +1,10 @@
-import { behindFirst, orderInPart, partReached } from '@racepace/core/analysis'
+import {
+  behindFirst,
+  compareLaps,
+  lapThatSet,
+  orderInPart,
+  partReached,
+} from '@racepace/core/analysis'
 import { expect, test } from 'vitest'
 import { sessionFixture } from '../fixtures'
 
@@ -37,4 +43,20 @@ test('a driver who lost every time does not push others into the wrong part', ()
   // Hülkenberg is 10th now, but his last official time is from Q2. Lindblad is 16th, with one from Q1.
   expect(partReached(session, 'HUL')).toBe(2)
   expect(partReached(session, 'LIN')).toBe(1)
+})
+
+test('two laps can be compared by sector when nobody recorded where the cars were', () => {
+  const session = sessionFixture('2026-sao-paulo-qualifying')
+  if (session.kind !== 'qualifying') throw new Error('Wrong file')
+  const lapOf = (driver: string) => ({ driver, lap: lapThatSet(session, driver, 3) ?? 0 })
+  const { outcome } = compareLaps(session, null, lapOf('NOR'), lapOf('RUS'))
+  if (!outcome.found) throw new Error('Both have a time')
+
+  // Norris 1:27.470, Russell 1:27.674, so what the sectors say has to add up to 0.204 s.
+  const total = (outcome.tables.sectors ?? []).reduce((sum, { faster, by }) => {
+    const isNorris = faster?.is === 'driver-lap' && faster.driver === 'NOR'
+    return sum + (by?.is === 'time' ? (isNorris ? by.ms : -by.ms) : Number.NaN)
+  }, 0)
+  expect(Math.abs(total - 204)).toBeLessThanOrEqual(2)
+  expect(outcome.tables.corners).toEqual([])
 })

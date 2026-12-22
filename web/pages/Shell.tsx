@@ -58,7 +58,7 @@ function CopyLink() {
 export function BackToMine({ goBack }: { goBack: () => void }) {
   return (
     <>
-      <span className="quiet">The engineer set this view</span>
+      <span className="quiet back-note">The engineer set this view</span>
       <button type="button" className="button button-strong" onClick={goBack}>
         Back to my view
       </button>

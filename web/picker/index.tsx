@@ -84,6 +84,8 @@ function WeekendLink(props: {
     <>
       <span className="weekend-when">
         <span>{weekend.round}</span>
+        {/* Another kind of session than the one asked for is said before it opens. */}
+        {target && target.id !== session && <span>{sessionName(target.id)}</span>}
         <span>{day ? dayText(day) : ''}</span>
       </span>
       <b>{weekendName(weekend)}</b>
@@ -127,10 +129,16 @@ export function SessionTabs({ season, weekend, session }: PickerProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: another open tab is what moves them
   useEffect(() => {
     const open = tabs.current?.querySelector<HTMLElement>('[aria-current]')
-    if (open) tabs.current?.scrollTo({ left: open.offsetLeft - tabs.current.offsetLeft })
+    if (open) tabs.current?.scrollTo({ left: open.offsetLeft - tabs.current.offsetLeft - 24 })
+    if (tabs.current) markHidden(tabs.current)
   }, [weekend, session])
   return (
-    <nav ref={tabs} className="sessions" aria-label="Session">
+    <nav
+      ref={tabs}
+      className="sessions"
+      aria-label="Session"
+      onScroll={(event) => markHidden(event.currentTarget)}
+    >
       {weekend.sessions.map(({ id, files }) =>
         files ? (
           <a
@@ -149,6 +157,12 @@ export function SessionTabs({ season, weekend, session }: PickerProps) {
       )}
     </nav>
   )
+}
+
+/** A tab that is half out of sight fades, so it looks like more and not like a mistake. */
+function markHidden(tabs: HTMLElement) {
+  tabs.toggleAttribute('data-before', tabs.scrollLeft > 1)
+  tabs.toggleAttribute('data-after', tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1)
 }
 
 /** 6 Sep. Browsers disagree on whether September has three letters or four. */

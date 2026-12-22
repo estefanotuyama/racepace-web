@@ -10,9 +10,9 @@ import type { DriverLap } from '@racepace/core/view'
 import { type ReactNode, Suspense, use, useCallback, useEffect, useMemo, useState } from 'react'
 import { EngineerPanel, qualifyingOpening } from '../engineer'
 import { LapMap, Readouts } from '../map'
-import { createClock } from '../playback'
+import { createClock, progressOf } from '../playback'
 import { QualifyingList } from '../standings'
-import { PlayButtons, SpeedChart, type Trace } from '../timeline'
+import { FasterBy, PlayButtons, Sectors, SpeedChart, type Trace } from '../timeline'
 import { Catch, Chevron, coloursOf, Loading, lapTimeText, namesOf } from '../ui'
 import { type QualifyingView, qualifyingAddress, qualifyingViewIn } from '../view'
 import { BackToMine, Shell } from './Shell'
@@ -25,7 +25,7 @@ type Props = {
 }
 
 /** Places around the lap at which the two speeds are compared. */
-const PLACES = 300
+const PLACES = 600
 const SPEEDS = [1, 0.5]
 
 export function QualifyingPage({ season, session, replay }: Props) {
@@ -68,8 +68,19 @@ export function QualifyingPage({ season, session, replay }: Props) {
     </>
   )
   const missing = !replay
-    ? 'There is no usable recording of where the cars were, so the laps cannot be drawn.'
+    ? 'There is no usable recording of where the cars were, so the laps cannot be drawn. The official sector times are below.'
     : 'One of these two has no lap to compare. Choose another in the list.'
+  // The official sector times do not need a recording.
+  const official = useMemo(() => {
+    const [one, two] = [view.first, view.second].map(({ driver, lap }, i) => {
+      const row = session.laps.find((r) => r.driver === driver && r.lap === lap)
+      const colour = (i === 0 ? colours[0] : secondColour) ?? ''
+      return row && { name: nameOf(driver), driver, colour, lap: row }
+    })
+    if (!one || !two) return null
+    const [a, b] = [one, two].map(({ driver, lap }) => ({ driver, lap: lap.lap }))
+    return a && b && { comparison: compareLaps(session, null, a, b), first: one, second: two }
+  }, [session, view.first, view.second, nameOf, colours[0], secondColour])
   const withoutLaps = (why: string) => (
     <>
       <div className="stage">
@@ -78,8 +89,11 @@ export function QualifyingPage({ season, session, replay }: Props) {
       <section className="timeline laps-timeline" aria-label="Laps">
         <div className="controls">
           {choices}
-          <span className="controls-status">{back}</span>
+          <span className="controls-status">
+            {back || (official && <FasterBy {...official} />)}
+          </span>
         </div>
+        {official && <Sectors {...official} isSmall={false} left={0} widths={null} />}
       </section>
     </>
   )
@@ -162,22 +176,15 @@ function Laps(props: {
     }
     return [traceOf(first, firstColour), traceOf(second, secondColour)] as const
   }, [session, replay, first, second, nameOf, firstColour, secondColour])
-  const cars = useMemo(
-    () =>
-      [one, two].flatMap((trace) =>
-        trace
-          ? [
-              {
-                driver: trace.driver,
-                name: trace.name,
-                colour: trace.colour,
-                startMs: trace.lap.startMs,
-              },
-            ]
-          : [],
-      ),
-    [one, two],
-  )
+  const cars = useMemo(() => {
+    if (!one || !two) return []
+    const [mine, other] = [progressOf(replay, one.lap), progressOf(replay, two.lap)]
+    return [
+      { ...one, atMs: (ms: number) => one.lap.startMs + ms },
+      // Two laps are compared at the same place, so the second car is read when it was there.
+      { ...two, atMs: (ms: number) => two.lap.startMs + other.msAt(mine.shareAt(ms)) },
+    ]
+  }, [replay, one, two])
   const longest = Math.max(one?.lap.timeMs ?? 0, two?.lap.timeMs ?? 0)
   // Another lap is compared at the same place, so the clock goes on.
   const [clock] = useState(() => createClock(0, longest, longest / 2, 1))
@@ -190,9 +197,6 @@ function Laps(props: {
       </div>
     )
   }
-  const { faster, by } = comparison.outcome.values
-  const isSecondFaster =
-    faster?.is === 'driver-lap' && faster.driver === second.driver && faster.lap === second.lap
   const ghost = (trace: Trace, lap: DriverLap) => ({
     lap,
     startMs: trace.lap.startMs,
@@ -211,7 +215,8 @@ function Laps(props: {
           <Readouts {...{ replay, clock, cars }} />
           <p className="stage-caption quiet">
             Coloured where one car was at least {WORTH_NAMING_KPH} km/h faster. The dot is{' '}
-            {one.name}, the ring is {two.name}. Both laps start at the same moment.
+            {one.name}, the ring is {two.name}, started at the same moment. Both speeds are for the
+            place where the dot is.
           </p>
         </div>
       </section>
@@ -219,14 +224,7 @@ function Laps(props: {
         <PlayButtons clock={clock} speeds={SPEEDS} />
         {children}
         <span className="controls-status">
-          {back ||
-            (by?.is === 'time' && (
-              <b>
-                {by.ms === 0
-                  ? 'Equally fast'
-                  : `${(isSecondFaster ? two : one).name} faster by ${(by.ms / 1000).toFixed(3)} s`}
-              </b>
-            ))}
+          {back || <FasterBy {...{ comparison }} first={one} second={two} />}
         </span>
       </SpeedChart>
     </>

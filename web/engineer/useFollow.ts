@@ -1,7 +1,10 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react'
 
-/** Keeps the newest words in sight, unless the reader scrolled up to read something else. */
-export function useFollow(): {
+/**
+ * Puts a new question at the top, so its answer grows below it and is read from its beginning.
+ * Nothing scrolls by itself after that.
+ */
+export function useFollow(newest: number | undefined): {
   scroller: RefObject<HTMLDivElement | null>
   words: RefObject<HTMLDivElement | null>
   isBehind: boolean
@@ -9,39 +12,32 @@ export function useFollow(): {
 } {
   const scroller = useRef<HTMLDivElement>(null)
   const words = useRef<HTMLDivElement>(null)
-  const isFollowing = useRef(true)
-  const lastTop = useRef(0)
   const [isBehind, setIsBehind] = useState(false)
 
-  const toLatest = useCallback(() => {
-    isFollowing.current = true
-    const box = scroller.current
-    if (!box) return
-    box.scrollTop = box.scrollHeight
-    lastTop.current = box.scrollTop
-  }, [])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new question is what moves it
+  useLayoutEffect(() => {
+    const [box, exchange] = [scroller.current, words.current?.lastElementChild]
+    if (!box || !exchange) return
+    box.scrollTop += exchange.getBoundingClientRect().top - box.getBoundingClientRect().top
+  }, [newest])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const [box, inside] = [scroller.current, words.current]
     if (!box || !inside) return
-    const onScroll = () => {
-      const left = box.scrollHeight - box.clientHeight - box.scrollTop
-      if (left < 2) isFollowing.current = true
-      // Only the reader scrolls up. What the page does itself is already in lastTop.
-      else if (box.scrollTop < lastTop.current) isFollowing.current = false
-      lastTop.current = box.scrollTop
-      setIsBehind(left >= 2 && !isFollowing.current)
-    }
-    const grown = new ResizeObserver(() => {
-      if (isFollowing.current) toLatest()
-    })
-    box.addEventListener('scroll', onScroll, { passive: true })
-    grown.observe(box)
-    grown.observe(inside)
+    const look = () => setIsBehind(box.scrollHeight - box.clientHeight - box.scrollTop > 8)
+    const resized = new ResizeObserver(look)
+    box.addEventListener('scroll', look, { passive: true })
+    resized.observe(box)
+    resized.observe(inside)
     return () => {
-      box.removeEventListener('scroll', onScroll)
-      grown.disconnect()
+      box.removeEventListener('scroll', look)
+      resized.disconnect()
     }
-  }, [toLatest])
+  }, [])
+
+  const toLatest = useCallback(() => {
+    const box = scroller.current
+    if (box) box.scrollTop = box.scrollHeight
+  }, [])
   return { scroller, words, isBehind, toLatest }
 }

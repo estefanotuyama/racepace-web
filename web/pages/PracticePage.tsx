@@ -53,7 +53,7 @@ export function PracticePage({ season, session }: Props) {
       : session.result.map(({ driver, bestMs }) => ({
           key: driver,
           driver,
-          note: null,
+          note: runs.some((run) => run.driver === driver) ? null : 'No long run',
           value: bestMs === null ? 'No time' : lapTimeText(bestMs),
         }))
   return (
@@ -79,6 +79,7 @@ export function PracticePage({ season, session }: Props) {
                 type="button"
                 className="row"
                 aria-pressed={view.drivers.includes(driver)}
+                disabled={!runs.some((run) => run.driver === driver)}
                 onClick={() => toggle(driver)}
               >
                 <span className="row-place">{i + 1}</span>

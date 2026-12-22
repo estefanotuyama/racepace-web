@@ -12,7 +12,8 @@ export const WORTH_NAMING_KPH = 5
 /** Where one qualifying lap beat another. Both can be the same driver's. */
 export function compareLaps(
   session: QualifyingSession,
-  replay: Replay,
+  /** Null without a recording of the cars. Then there are sectors, and nothing about corners. */
+  replay: Replay | null,
   first: DriverLap,
   second: DriverLap,
 ): Evidence {
@@ -39,7 +40,7 @@ export function compareLaps(
     const { who, by } = favours(difference, secondLap, firstLap)
     return { faster: who, by: time(by) }
   }
-  const corners = cornerDifferences(replay, x, y)
+  const corners = replay ? cornerDifferences(replay, x, y) : []
   return evidence({
     ...common,
     outcome: {

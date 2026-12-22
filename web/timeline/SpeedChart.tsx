@@ -1,17 +1,16 @@
 import type { Evidence } from '@racepace/core/analysis'
 import type { Lap, Replay } from '@racepace/core/session'
 import { type ReactNode, useEffect, useMemo, useRef } from 'react'
-import { type Clock, carsOf, useClock } from '../playback'
+import { type Clock, type Progress, progressOf, useClock } from '../playback'
 import { lapTimeText, useSize } from '../ui'
 import { Reading } from './Reading'
+import { type SectorLap, Sectors } from './Sectors'
 import { SMALL_PX } from './scale'
 import { usePointed } from './usePointed'
 
-export type Trace = {
-  name: string
+export type Trace = SectorLap & {
   driver: string
   lap: Lap & { startMs: number }
-  colour: string
   speeds: readonly (number | null)[]
 }
 
@@ -42,16 +41,12 @@ export function SpeedChart(props: Props) {
   const y = (kph: number) => bottom - ((kph - SLOWEST) / (FASTEST - SLOWEST)) * (bottom - TOP)
   const { lengthM, corners } = replay.track
   const last = first.speeds.length - 1
-  const { shareAt, msAt } = useProgress(replay, first)
-  // Thousandths of the lap, so the arrow keys move a few metres at a time.
-  const share = useClock(clock, (c) => Math.round(shareAt(c.now()) * 1000)) / 1000
-  const pointed = usePointed(
-    (at) => {
-      const place = (at - left) / (width - left - right)
-      return place >= 0 && place <= 1 ? Math.round(place * last) : null
-    },
-    Math.round(share * last),
-  )
+  const { shareAt, msAt } = useMemo(() => progressOf(replay, first.lap), [replay, first])
+  const step = useClock(clock, (c) => Math.round(shareAt(c.now()) * last))
+  const pointed = usePointed((at) => {
+    const place = (at - left) / (width - left - right)
+    return place >= 0 && place <= 1 ? Math.round(place * last) : null
+  }, step)
   const at = pointed.step === null ? null : pointed.step / last
   useEffect(() => onPoint(at), [onPoint, at])
   const line = (speeds: Trace['speeds']) =>
@@ -130,20 +125,19 @@ export function SpeedChart(props: Props) {
                 )
               })}
             </svg>
-            <LapMark {...{ replay, clock, first, x }} height={bottom} />
+            <LapMark {...{ clock, shareAt, x }} height={bottom} />
             <input
               className="scrubber"
               type="range"
               min={0}
-              max={1000}
-              step={5}
-              value={Math.round(share * 1000)}
+              max={last}
+              value={step}
               aria-label="Place on the lap"
-              aria-valuetext={`${Math.round(share * 100)}% of the lap`}
+              aria-valuetext={`${Math.round((step / last) * 100)}% of the lap`}
               style={{ left, width: x(1) - left, top: 0, bottom: BOTTOM }}
               onChange={(event) => {
                 clock.pause()
-                clock.seek(msAt(Number(event.target.value) / 1000))
+                clock.seek(msAt(Number(event.target.value) / last))
               }}
             />
             {pointed.step !== null && at !== null && (
@@ -153,14 +147,15 @@ export function SpeedChart(props: Props) {
                 height={bottom}
                 title={placeText(corners, at * lengthM)}
                 lines={[first, second].map((trace, i) => {
-                  const [kph, other] = [trace, i === 0 ? second : first].map(
-                    ({ speeds }) => speeds[pointed.step ?? 0] ?? null,
-                  )
+                  const [kph, other] = [trace, i === 0 ? second : first].map(({ speeds }) => {
+                    const speed = speeds[pointed.step ?? 0]
+                    return speed == null ? null : Math.round(speed)
+                  })
                   return {
                     key: `${i}`,
                     colour: trace.colour,
                     name: trace.name,
-                    value: kph == null ? 'Not known' : `${Math.round(kph)} km/h`,
+                    value: kph == null ? 'Not known' : `${kph} km/h`,
                     isBest: kph != null && other != null && kph > other,
                   }
                 })}
@@ -170,7 +165,10 @@ export function SpeedChart(props: Props) {
         )}
       </div>
       {width > 0 && (
-        <Sectors {...{ comparison, first, second, isSmall, x, left }} shareAt={shareAt} />
+        <Sectors
+          {...{ comparison, first, second, isSmall, left }}
+          widths={isSmall ? null : sectorWidths(first.lap, shareAt, x)}
+        />
       )}
     </section>
   )
@@ -203,45 +201,15 @@ function cornerGains({ outcome }: Evidence, first: Trace) {
   )
 }
 
-type Progress = {
-  shareAt: (ms: number) => number
-  msAt: (share: number) => number
-}
-
-/** How far around the first lap is at a moment, from 0 to 1, and when it was at a place. */
-function useProgress(replay: Replay, first: Trace): Progress {
-  return useMemo(() => {
-    const readCar = carsOf(replay)
-    const shareAt = (ms: number) => {
-      const car = readCar(first.driver, first.lap.startMs + ms)
-      const share = car ? car.progressM / replay.track.lengthM - (first.lap.lap - 1) : 0
-      return Math.min(1, Math.max(0, share))
-    }
-    const msAt = (share: number) => {
-      // A car only moves forwards, so halving the lap again and again finds the moment.
-      let [from, to] = [0, first.lap.timeMs ?? 0]
-      while (to - from > 10) {
-        const middle = (from + to) / 2
-        if (shareAt(middle) < share) from = middle
-        else to = middle
-      }
-      return to
-    }
-    return { shareAt, msAt }
-  }, [replay, first])
-}
-
 /** Where the first lap is at the moment, with the time since its start. */
 function LapMark(props: {
-  replay: Replay
   clock: Clock
-  first: Trace
+  shareAt: Progress['shareAt']
   x: (share: number) => number
   height: number
 }) {
-  const { replay, clock, first, x, height } = props
+  const { clock, shareAt, x, height } = props
   const mark = useRef<HTMLDivElement>(null)
-  const { shareAt } = useProgress(replay, first)
   const tenths = useClock(clock, (c) => Math.floor(c.now() / 100))
   useEffect(() => {
     const move = () =>
@@ -259,61 +227,15 @@ function LapMark(props: {
   )
 }
 
-/** The official sector times, each as long as the sector is on the chart above. */
-function Sectors(props: {
-  comparison: Evidence
-  first: Trace
-  second: Trace
-  isSmall: boolean
-  shareAt: Progress['shareAt']
-  x: (share: number) => number
-  left: number
-}) {
-  const { comparison, first, second, isSmall, shareAt, x, left } = props
-  const { outcome } = comparison
-  const rows = outcome.found ? (outcome.tables.sectors ?? []) : []
-  const [one, two] = first.lap.sectorsMs
-  const ends = one === null || two === null ? null : [shareAt(one), shareAt(one + two), 1]
-  return (
-    <div className="sectors" style={{ paddingLeft: left }}>
-      {rows.map(({ faster, by }, i) => {
-        const isFirst =
-          faster?.is === 'driver-lap' &&
-          faster.driver === first.driver &&
-          faster.lap === first.lap.lap
-        const who = faster ? (isFirst ? first : second) : null
-        const ms = by?.is === 'time' ? by.ms : null
-        const [mine, other] = [first.lap.sectorsMs[i], second.lap.sectorsMs[i]]
-        const width = ends && !isSmall ? x(ends[i] ?? 1) - x(ends[i - 1] ?? 0) - 2 : undefined
-        return (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: a sector is its number
-            key={i}
-            className="sector"
-            style={{ borderTopColor: who?.colour, flex: width ? `0 0 ${width}px` : undefined }}
-          >
-            <b>
-              {who && ms !== null
-                ? isSmall
-                  ? `${who.driver} ${(ms / 1000).toFixed(3)} s`
-                  : `${who.name} by ${(ms / 1000).toFixed(3)} s`
-                : ms === null
-                  ? 'No time'
-                  : 'Equal'}
-            </b>
-            <span className="quiet">
-              Sector {i + 1}
-              {!isSmall && mine != null && other != null && (
-                <>
-                  , {(mine / 1000).toFixed(3)} against {(other / 1000).toFixed(3)}
-                </>
-              )}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
+/** Each sector is as long as it is on the chart. */
+function sectorWidths(
+  { sectorsMs: [one, two] }: Lap,
+  shareAt: Progress['shareAt'],
+  x: (share: number) => number,
+): number[] | null {
+  if (one === null || two === null) return null
+  const ends = [0, shareAt(one), shareAt(one + two), 1].map(x)
+  return ends.slice(1).map((end, i) => end - (ends[i] ?? 0) - 2)
 }
 
 /** Leaves out what would lie on the one before it. */

@@ -21,6 +21,7 @@ export { GapPicture } from './GapPicture'
 export { PlayButtons } from './PlayButtons'
 export { PointsChart } from './PointsChart'
 export { type Run, RunsChart } from './RunsChart'
+export { FasterBy, Sectors } from './Sectors'
 export { SpeedChart, type Trace } from './SpeedChart'
 
 type Props = {

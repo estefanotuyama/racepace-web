@@ -35,6 +35,10 @@ export function LapReading(props: Props) {
   const [first, second] = pair
   const gaps = useMemo(() => gapByLap(session, first, second), [session, first, second])
   const gapMs = gaps[lap]
+  const othersMs = useMemo(
+    () => new Map(others.map((driver) => [driver, gapByLap(session, first, driver)])),
+    [session, first, others],
+  )
   const reason = pace?.lapsLeftOut.find((left) => left.lap === lap)?.reason
   return (
     <Reading
@@ -42,13 +46,20 @@ export function LapReading(props: Props) {
       title={lap === 0 ? 'The start' : `Lap ${lap}`}
       lines={[...pair, ...others].map((driver) => {
         const row = session.laps.find((one) => one.driver === driver && one.lap === lap)
+        // The line of another driver is a gap to the first one, so that is what it says.
+        const toFirstMs = pace ? null : othersMs.get(driver)?.[lap]
         return {
           key: driver,
           colour: colourOf(driver),
           name: nameOf(driver),
           value: row ? (
             <>
-              {row.timeMs === null ? 'No time' : lapTimeText(row.timeMs)} <Tyre tyre={row.tyre} />
+              {toFirstMs != null
+                ? `${gapText(toFirstMs)} ${toFirstMs > 0 ? 'behind' : 'ahead of'} ${first}`
+                : row.timeMs === null
+                  ? 'No time'
+                  : lapTimeText(row.timeMs)}{' '}
+              <Tyre tyre={row.tyre} />
             </>
           ) : (
             '–'

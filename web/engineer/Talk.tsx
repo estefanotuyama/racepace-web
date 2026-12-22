@@ -16,8 +16,8 @@ type Props = {
 
 /** The conversation. Everything on it stands in the order it happened. */
 export function Talk({ exchanges, nameOf, onShow, onAskAgain }: Props) {
-  const { scroller, words, isBehind, toLatest } = useFollow()
   const last = exchanges.at(-1)
+  const { scroller, words, isBehind, toLatest } = useFollow(last?.id)
   return (
     <div className="talk-frame">
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard has to be able to scroll it */}
@@ -85,7 +85,7 @@ function OneExchange(props: {
   const cards = cardsUnder(claims, evidence)
   const ending = isWorking || isAnswered ? null : ENDINGS[state]
   return (
-    <>
+    <div className="exchange">
       <p className="asked">{question}</p>
       <Steps steps={steps} isWorking={isWorking && claims.length === 0} />
       {claims.map((claim, i) => {
@@ -118,7 +118,7 @@ function OneExchange(props: {
           )}
         </p>
       )}
-    </>
+    </div>
   )
 }
 

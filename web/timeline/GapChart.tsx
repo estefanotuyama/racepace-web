@@ -2,7 +2,7 @@ import { gapByLap } from '@racepace/core/analysis'
 import type { RaceSession } from '@racepace/core/session'
 import type { LapRange } from '@racepace/core/view'
 import { useId, useMemo } from 'react'
-import { type LapScale, roundStep } from './scale'
+import { type LapScale, roundStep, spread } from './scale'
 
 type Props = {
   session: RaceSession
@@ -51,6 +51,20 @@ export function GapChart(props: Props) {
   for (let tick = Math.ceil(low / step); tick * step <= high; tick++) {
     if (tick !== 0) ticks.push(tick * step)
   }
+  const drawn = lines.map(({ driver, gaps: line }) => ({
+    driver,
+    points: line.map((gap, lap): readonly [number, number] | null =>
+      gap === null || gap > high || gap < low ? null : [scale.x(lap), y(gap)],
+    ),
+  }))
+  const names = spread(
+    drawn.flatMap(({ driver, points }) => {
+      const end = points.findLast((point) => point !== null)
+      return end ? [{ driver, x: end[0], y: end[1] }] : []
+    }),
+    TOP,
+    bottom,
+  )
   const nameY = Math.min(Math.max(zero, TOP + 20), bottom - 14)
   const edge = scale.width - scale.right
   const fillOf = (isSecondAhead: boolean) =>
@@ -97,15 +111,13 @@ export function GapChart(props: Props) {
           fill={fillOf(area.some((p) => p.gap > 0))}
         />
       ))}
-      {lines.map(({ driver, gaps: line }) => (
-        <OtherLine
-          key={driver}
-          driver={driver}
-          colour={colourOf(driver)}
-          points={line.map((gap, lap) =>
-            gap === null || gap > high || gap < low ? null : [scale.x(lap), y(gap)],
-          )}
-        />
+      {drawn.map(({ driver, points }) => (
+        <OtherLine key={driver} colour={colourOf(driver)} points={points} />
+      ))}
+      {names.map(({ driver, x, y: at }) => (
+        <text key={driver} className="label label-over" x={x - 4} y={at - 5} textAnchor="end">
+          {driver}
+        </text>
       ))}
       <line className="axis" x1={scale.left} x2={edge} y1={zero} y2={zero} />
       <text className="tick tick-zero" x={scale.left - 8} y={zero + 4}>
@@ -166,26 +178,15 @@ function Ahead({ x, y, name, fill }: { x: number; y: number; name: string; fill:
   )
 }
 
-export function OtherLine(props: {
-  driver: string
+function OtherLine(props: {
   colour: string
-  points: (readonly [number, number] | null)[]
+  points: readonly (readonly [number, number] | null)[]
 }) {
-  const { driver, colour, points } = props
-  const drawn = points
+  const { colour, points } = props
+  const d = points
     .map((point, i) => (point ? `${points[i - 1] ? 'L' : 'M'}${point.join(' ')}` : ''))
     .join('')
-  const end = points.findLast((point) => point !== null)
-  return (
-    <g>
-      <path className="other-line" d={drawn} stroke={colour} />
-      {end && (
-        <text className="label label-over" x={end[0] - 4} y={end[1] - 5} textAnchor="end">
-          {driver}
-        </text>
-      )}
-    </g>
-  )
+  return <path className="other-line" d={d} stroke={colour} />
 }
 
 const STOPPAGES: Record<string, string> = {

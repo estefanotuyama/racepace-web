@@ -101,7 +101,7 @@ function Cars({ replay: loading, session, clock, pair, colourOf, nameOf }: CarsP
         driver,
         name: nameOf(driver),
         colour: colourOf(driver),
-        startMs: 0,
+        atMs: (nowMs: number) => nowMs,
       })),
     [pair, nameOf, colourOf],
   )

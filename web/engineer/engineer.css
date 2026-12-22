@@ -24,7 +24,7 @@
   font-stretch: 100%;
   letter-spacing: 0;
   line-height: 1.3;
-  text-wrap: wrap;
+  white-space: nowrap;
 }
 .start-over {
   flex: none;
@@ -93,10 +93,17 @@
   font-weight: 650;
 }
 .talk,
-.talk-words {
+.exchange {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* Leaves room under the newest question, so it can stand at the top. */
+.talk-frame .exchange:last-child {
+  min-height: calc(100cqh - 8px);
+}
+.exchange + .exchange {
+  margin-top: 16px;
 }
 .talk-frame {
   position: relative;
@@ -107,6 +114,7 @@
 /* The scroll bar gets the panel's empty edge, so it never lies on the words. */
 .talk-frame .talk {
   flex: 1;
+  container-type: size;
   margin-right: -14px;
   padding: 4px 14px 4px 0;
   overflow-y: auto;

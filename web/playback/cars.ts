@@ -40,7 +40,7 @@ function readerOf(replay: Replay): ReadCar {
     return {
       progressM: between(run.progressM),
       leftM: between(run.leftM),
-      speedKph: run.speedKph[at] ?? 0,
+      speedKph: between(run.speedKph),
       throttlePct: run.throttlePct[at] ?? 0,
       gear: run.gear[at] ?? 0,
       isBraking: run.braking[at] === 1,

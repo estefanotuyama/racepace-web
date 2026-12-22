@@ -59,7 +59,7 @@ export function useScreen<V extends View>({
     [store, onCommand],
   )
   const show = (next: View) => {
-    if (next.page !== view.page) return
+    if (next.page !== view.page || isOnScreen(next, onScreen.current)) return
     // Your own view is kept the way it was on screen.
     if (!store.yours()) store.send({ do: 'restore', view: onScreen.current })
     store.showEngineers(next as V)
@@ -90,4 +90,15 @@ export function useScreen<V extends View>({
       },
     },
   }
+}
+
+/** A view without a lap leaves the replay where it is. */
+function isOnScreen(next: View, now: View): boolean {
+  const wanted =
+    next.page === 'race' && now.page === 'race'
+      ? { ...now, ...next, atLap: next.atLap ?? now.atLap }
+      : next
+  return Object.entries(wanted).every(
+    ([key, value]) => JSON.stringify(value) === JSON.stringify(now[key as keyof View]),
+  )
 }

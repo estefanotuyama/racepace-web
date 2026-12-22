@@ -5,8 +5,13 @@ import { type CarState, type Clock, carsOf } from '../playback'
 type Props = {
   replay: Replay
   clock: Clock
-  /** `startMs` is when the clock was at zero for this car. */
-  cars: readonly { driver: string; name: string; colour: string; startMs: number }[]
+  /** `atMs` says when to read this car, in session time, while the clock is at `nowMs`. */
+  cars: readonly {
+    driver: string
+    name: string
+    colour: string
+    atMs: (nowMs: number) => number
+  }[]
 }
 
 /** What two cars are doing right now. Written directly on every frame, not through React. */
@@ -15,9 +20,9 @@ export function Readouts({ replay, clock, cars }: Props) {
   const readCar = useMemo(() => carsOf(replay), [replay])
   useEffect(() => {
     const write = () => {
-      for (const [i, { driver, startMs }] of cars.entries()) {
+      for (const [i, { driver, atMs }] of cars.entries()) {
         const element = box.current?.children[i]
-        if (element) writeReadout(element, readCar(driver, startMs + clock.now()))
+        if (element) writeReadout(element, readCar(driver, atMs(clock.now())))
       }
     }
     write()

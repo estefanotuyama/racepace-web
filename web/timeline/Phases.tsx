@@ -1,5 +1,6 @@
 import type { Evidence, Row } from '@racepace/core/analysis'
 import type { LapRange } from '@racepace/core/view'
+import { useState } from 'react'
 import { gapText } from '../ui'
 import type { LapScale } from './scale'
 
@@ -60,23 +61,28 @@ export function Phases(props: {
   onChoose: (laps: LapRange | null) => void
 }) {
   const { phases, laps, scale, colourOf, nameOf, onChoose } = props
+  const [read, setRead] = useState<Phase | null>(null)
+  const sentence = ({ gainedBy, gainedMs }: Phase) =>
+    `${gainedBy ? nameOf(gainedBy) : 'Nobody'} gained ${gapText(gainedMs)}`
+  const middle = read ? scale.x((read.from - 1 + read.to) / 2) : 0
   return (
     <div className="phases">
       {phases.map((phase) => {
         const { name, shortName, from, to, gainedBy, gainedMs } = phase
         const [x, width] = [scale.x(from - 1), scale.x(to) - scale.x(from - 1) - 2]
         const isChosen = laps?.[0] === from && laps[1] === to
-        const who = gainedBy ? nameOf(gainedBy) : 'Nobody'
-        const text = `${who} gained ${gapText(gainedMs)}`
         return (
           <button
             key={from}
             type="button"
             className="phase"
             aria-pressed={isChosen}
-            aria-label={`Laps ${from} to ${to}, ${name}: ${text}`}
-            title={`Laps ${from} to ${to}, ${name}: ${text}`}
+            aria-label={`${lapsText(phase)}, ${name}: ${sentence(phase)}`}
             style={{ left: x, width, borderTopColor: gainedBy ? colourOf(gainedBy) : undefined }}
+            onPointerEnter={() => setRead(phase)}
+            onPointerLeave={() => setRead(null)}
+            onFocus={() => setRead(phase)}
+            onBlur={() => setRead(null)}
             onClick={() => onChoose(isChosen ? null : [from, to])}
           >
             {width > 90 ? (
@@ -94,8 +100,22 @@ export function Phases(props: {
           </button>
         )
       })}
+      {read && (
+        <div
+          className="reading phase-reading"
+          style={middle > scale.width / 2 ? { right: scale.width - middle } : { left: middle }}
+          aria-hidden="true"
+        >
+          <b>{sentence(read)}</b>
+          <span className="quiet">
+            {read.name}, {lapsText(read).toLowerCase()}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
+
+const lapsText = ({ from, to }: Phase) => (from === to ? `Lap ${from}` : `Laps ${from} to ${to}`)
 
 const short = (ms: number) => gapText(ms).replace(' s', '')

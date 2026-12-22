@@ -2,7 +2,7 @@ import type { Season } from '@racepace/core/session'
 import type { ReactNode } from 'react'
 import { useSize, weekendName } from '../ui'
 import { Reading } from './Reading'
-import { roundStep, SMALL_PX } from './scale'
+import { roundStep, SMALL_PX, spread } from './scale'
 import { usePointed } from './usePointed'
 
 type Line = { name: string; colour: string; isDashed: boolean; points: readonly number[] }
@@ -19,7 +19,6 @@ type Props = {
 
 const TOP = 26
 const BOTTOM = 24
-const LABEL_PX = 15
 /** More would cover the chart they are about. */
 const MOST_VALUES = 8
 
@@ -84,7 +83,7 @@ export function PointsChart({ season, round, lines, nameOf, onRound, children }:
                     .join('')}`}
                 />
               ))}
-              {endLabels(
+              {spread(
                 lines.map((line) => ({ ...line, y: y(line.points.at(-1) ?? 0) })),
                 TOP,
                 bottom,
@@ -158,27 +157,4 @@ function RoundReading(
       {sorted.length === 0 && <span className="quiet">Press a name in the list to draw it</span>}
     </Reading>
   )
-}
-
-/**
- * Moves names apart that would lie on each other, without leaving the chart. When there are more
- * names than room, the ones with the most points are named.
- */
-function endLabels<T extends { y: number }>(
-  labels: readonly T[],
-  top: number,
-  bottom: number,
-): T[] {
-  const room = Math.floor((bottom - top) / LABEL_PX) + 1
-  const named = [...labels].sort((a, b) => a.y - b.y).slice(0, room)
-  const placed: T[] = []
-  for (const label of named) {
-    const above = placed.at(-1)?.y ?? Number.NEGATIVE_INFINITY
-    placed.push({ ...label, y: Math.max(label.y, above + LABEL_PX) })
-  }
-  let below = Number.POSITIVE_INFINITY
-  return placed.toReversed().map((label) => {
-    below = Math.min(label.y, bottom, below - LABEL_PX)
-    return { ...label, y: below }
-  })
 }

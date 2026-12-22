@@ -34,7 +34,7 @@ export function PaceVerdict(props: {
   const leftOut = [...reasons].map(([reason, count]) => `${count} ${LEFT_OUT[reason] ?? reason}`)
   return (
     <div className="pace-verdict">
-      <p>
+      <p title={leftOut.length ? `Left out: ${leftOut.join(', ')}` : undefined}>
         <b>
           {pace.outcome.found
             ? by?.is === 'time' && faster?.is === 'driver'

@@ -21,7 +21,7 @@
   display: flex;
   flex: 0 1 auto;
   gap: 8px;
-  min-width: 90px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -33,9 +33,6 @@ main:has(.stage-empty) .controls {
 }
 .controls > .controls-status {
   display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
   white-space: nowrap;
   align-items: center;
   gap: 10px;
@@ -209,6 +206,10 @@ main:has(.stage-empty) .chart {
 .reading [data-best="true"] {
   font-weight: 700;
 }
+.phase-reading {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 .corner-row {
   text-anchor: end;
 }
@@ -276,12 +277,22 @@ main:has(.stage-empty) .chart {
 }
 .pace-verdict {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0 20px;
-  min-height: 40px;
+  height: 40px;
   padding-left: 46px;
+}
+/* Two lines at most, so that a rule with many reasons does not push the picture. */
+.pace-verdict > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.pace-verdict > .rules {
+  flex: none;
+  flex-wrap: nowrap;
 }
 .rules {
   display: flex;
@@ -350,6 +361,22 @@ main:has(.stage-empty) .chart {
   text-anchor: middle;
 }
 
+/* Narrow, but not a phone: names give way to codes */
+@media (max-width: 1023px) and (min-width: 760px) {
+  .choice-name,
+  .choice-add span,
+  .back-note {
+    display: none;
+  }
+  .choice-code {
+    display: inline;
+  }
+  .choice-add::before {
+    content: "+";
+    font-size: 17px;
+  }
+}
+
 /* On a phone, everything is big enough to press */
 @media (max-width: 759px) {
   .chart,
@@ -416,6 +443,10 @@ main:has(.stage-empty) .chart {
   .pace-verdict,
   .sectors {
     padding: 0;
+  }
+  .pace-verdict {
+    flex-wrap: wrap;
+    height: auto;
   }
   .runs-chart {
     flex: none;
