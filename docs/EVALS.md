@@ -1,6 +1,6 @@
 # Evals
 
-Status: draft, 2026-12-21. No cases or scores exist yet.
+Status, 2026-12-22: 43 questions, both baselines and the first scores exist, in [evals/LOG.md](../evals/LOG.md). Not done yet: the questions kept aside, testing the judge by hand, a wet race, and sending runs to Logfire.
 
 We write the questions before the agent, record every run, and publish all of it. Someone reading the repository should see what we tested, what failed, what we changed and whether it helped.
 
@@ -72,6 +72,6 @@ The runner is Logfire's evals for TypeScript, which repeats each question, appli
 `evals/LOG.md` gets one entry per change: what failed, why, what we changed, scores before and after. Changes that did not help stay in the log.
 The "How it works" page reads its scores from the latest release run, including three real failures.
 
-At the estimated 0.4 cents a question, a full run of 40 questions with 5 tries is about $0.80, and $1.60 at 80. Judge calls add to that. A normal change reruns only the groups it affects. The full set runs at milestones, after saying what it will cost. Evals use a separate OpenAI project, proposed at $5 a month, so testing never uses up the visitors' budget.
+A full run of 43 questions with 5 tries costs about $0.07 at full price, judge included. A normal change reruns only the groups it affects. The full set runs at milestones, after saying what it will cost. Evals use a separate OpenAI project, proposed at $5 a month, so testing never uses up the visitors' budget.
 
 The same function builds the engineer for the live site and for the evals. Only the model and the data source are passed in.
