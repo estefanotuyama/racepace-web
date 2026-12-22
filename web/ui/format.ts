@@ -25,8 +25,8 @@ export function namesOf(season: Season, session?: Session): (code: string) => st
   return (code) => names.get(code) ?? code
 }
 
-/** `Abu Dhabi`, without the words every weekend has. */
-export const weekendName = (name: string) => name.replace(' Grand Prix', '')
+/** People call a race by where it is: Monza, Suzuka, Austin. */
+export const weekendName = (weekend: Season['weekends'][number]) => weekend.city
 
 const SESSIONS: Record<string, string> = {
   'practice-1': 'FP1',

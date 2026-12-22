@@ -82,6 +82,7 @@ def _weekend(weekend: RaceWeekend, codes: dict[str, str], files: dict[str, dict]
         "round": official.round,
         "name": weekend.event,
         "circuit": official.circuit,
+        "city": official.city,
         "country": official.country,
         "sessions": [
             {
@@ -91,6 +92,7 @@ def _weekend(weekend: RaceWeekend, codes: dict[str, str], files: dict[str, dict]
             }
             for session, at in official.starts.items()
         ],
+        "podium": _podium(official, codes),
         "drivers": [
             {
                 "driver": codes[row.driver],
@@ -104,3 +106,9 @@ def _weekend(weekend: RaceWeekend, codes: dict[str, str], files: dict[str, dict]
             {"team": row.team, "points": row.points, "wins": row.wins} for row in official.teams
         ],
     }
+
+
+def _podium(official: OfficialRound, codes: dict[str, str]) -> list[str] | None:
+    code_of = {number: codes[driver] for driver, number in official.driver_numbers.items()}
+    first = sorted(official.race, key=lambda row: row.position)[:3]
+    return [code_of[row.number] for row in first] or None

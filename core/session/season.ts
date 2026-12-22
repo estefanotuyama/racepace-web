@@ -30,6 +30,8 @@ const weekend = z.strictObject({
   round: position,
   name: z.string().min(1),
   circuit: z.string().min(1),
+  /** Where the track is, which is what people call a race: Monza, Suzuka, Austin. */
+  city: z.string().min(1),
   country: z.string().min(1),
   sessions: z
     .array(
@@ -43,6 +45,8 @@ const weekend = z.strictObject({
       }),
     )
     .min(1),
+  /** Who came first, second and third in the race. Null until it is over. */
+  podium: z.tuple([driverCode, driverCode, driverCode]).nullable(),
   /** The championship after this round. `team` is the one the driver raced for here, if any. */
   drivers: z.array(
     z.strictObject({ driver: driverCode, team: teamId.nullable(), points, wins: count }),

@@ -33,6 +33,28 @@
   padding: 7px 10px;
   background: var(--surface);
 }
+.weekend:hover {
+  outline: 1px solid var(--ink);
+  text-decoration: none;
+}
+.podium {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.podium li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.podium li:first-child {
+  font-weight: 700;
+}
+.podium-team {
+  width: 4px;
+  height: 12px;
+}
 .weekend b {
   overflow: hidden;
   font-weight: 650;

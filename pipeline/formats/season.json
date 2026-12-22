@@ -88,6 +88,10 @@
             "type": "string",
             "minLength": 1
           },
+          "city": {
+            "type": "string",
+            "minLength": 1
+          },
           "country": {
             "type": "string",
             "minLength": 1
@@ -163,6 +167,33 @@
               "additionalProperties": false
             }
           },
+          "podium": {
+            "anyOf": [
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "drivers": {
             "type": "array",
             "items": {
@@ -235,8 +266,10 @@
           "round",
           "name",
           "circuit",
+          "city",
           "country",
           "sessions",
+          "podium",
           "drivers",
           "teams"
         ],
