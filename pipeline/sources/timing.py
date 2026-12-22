@@ -305,9 +305,6 @@ def _realigned(laps: list[SourceLap]) -> list[SourceLap]:
     nothing = replace(
         laps[skipped],
         sectors_ms=(None, None, None),
-        tyre=None,
-        tyre_age=None,
-        stint=None,
         pit_in_ms=None,
         pit_out_ms=None,
         deleted=None,
@@ -315,7 +312,18 @@ def _realigned(laps: list[SourceLap]) -> list[SourceLap]:
     rows = [nothing, *laps[skipped:-1]]
     # The feed says how long each of these laps took, but puts them all a lap too early.
     moved = [
-        _timed(replace(row, lap=lap.lap, time_ms=lap.time_ms, position=lap.position))
+        _timed(
+            replace(
+                row,
+                lap=lap.lap,
+                time_ms=lap.time_ms,
+                position=lap.position,
+                # Tyres are counted apart from the laps, and they are on the right ones.
+                tyre=lap.tyre,
+                tyre_age=lap.tyre_age,
+                stint=lap.stint,
+            )
+        )
         for lap, row in zip(laps[skipped:], rows, strict=True)
     ]
     return laps[:skipped] + [replace(lap, start_ms=None, end_ms=None) for lap in moved]
