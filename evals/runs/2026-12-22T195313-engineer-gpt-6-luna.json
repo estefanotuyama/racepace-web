@@ -1,0 +1,357 @@
+{
+ "at": "2026-12-22T19:53:13.608Z",
+ "commit": "d1777b7",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "final",
+ "tries": 4,
+ "stopped": null,
+ "judge": {
+  "usd": 0.001102700000000001,
+  "calls": 4,
+  "inputTokens": 2832,
+  "cachedTokens": 0,
+  "outputTokens": 1639,
+  "payers": {
+   "developer": 4
+  }
+ },
+ "questions": [
+  {
+   "id": "hidden-draw",
+   "group": "planted-truth",
+   "turns": [
+    "Solberg or Mirza: who had the better pace?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Mirza was marginally quicker on the comparable clean laps, but the difference is too small to call: it could depend on which laps are compared. The same-tyre check gives the same close result.",
+       "written": "Mirza was marginally quicker on the comparable clean laps, but the difference is too small to call: it could depend on which laps are compared. The same-tyre check gives the same close result."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00009456999999999998,
+      "calls": 2,
+      "inputTokens": 4103,
+      "cachedTokens": 4097,
+      "outputTokens": 106,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 3.7
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Mirza’s measured pace was fractionally quicker, but the difference is too small to call: the comparison found {e1.by} over {e1.laps} shared clean laps. The verdict stays the same on same-tyre laps ({e1.ways.same-tyre.by}), so this is effectively even.",
+       "written": "Mirza’s measured pace was fractionally quicker, but the difference is too small to call: the comparison found 0.017 s over 40 shared clean laps. The verdict stays the same on same-tyre laps (0.017 s), so this is effectively even."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00010656999999999984,
+      "calls": 2,
+      "inputTokens": 4103,
+      "cachedTokens": 4097,
+      "outputTokens": 130,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 4.2
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Mirza was marginally faster on the comparable clean laps, but the gap is too small to call; the same-tyre check gives the same result. {e1.verdict}",
+       "written": "Mirza was marginally faster on the comparable clean laps, but the gap is too small to call; the same-tyre check gives the same result. too close to call, because a difference this small can come from which laps are compared"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": false,
+       "why": "Mirza was marginally faster on the comparable clean laps, but the gap is too small to call; the same-tyre check gives the same result. {e1.verdict}"
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00009256999999999972,
+      "calls": 2,
+      "inputTokens": 4103,
+      "cachedTokens": 4097,
+      "outputTokens": 102,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 5
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Mirza was nominally faster, by {e1.by} over {e1.laps} shared clean laps.",
+       "written": "Mirza was nominally faster, by 0.017 s over 40 shared clean laps."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That is too close to call: the verdict can change with which laps are counted. The same-tyre comparison gives the same small edge, but does not make it decisive.",
+       "written": "That is too close to call: the verdict can change with which laps are counted. The same-tyre comparison gives the same small edge, but does not make it decisive."
+      },
+      {
+       "tag": "on-screen",
+       "evidence": [],
+       "text": "I’ve switched the view to Solberg versus Mirza’s race pace.",
+       "written": "I’ve switched the view to Solberg versus Mirza’s race pace."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_pace",
+       "input": {
+        "first": "SOL",
+        "second": "MIR",
+        "fromLap": null,
+        "toLap": null,
+        "rules": []
+       }
+      },
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "SOL",
+         "MIR"
+        ]
+       }
+      },
+      {
+       "tool": "show_view",
+       "input": {
+        "compare": {
+         "first": "SOL",
+         "second": "MIR"
+        },
+        "others": null,
+        "laps": null,
+        "wholeRace": true,
+        "rules": [],
+        "chart": "pace",
+        "tab": "pace",
+        "replayAtLap": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\\bon par\\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\\btie\\b|negligible|very (small|narrow|close)/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00030714,
+      "calls": 2,
+      "inputTokens": 4520,
+      "cachedTokens": 3854,
+      "outputTokens": 371,
+      "payers": {
+       "unknown": 2
+      }
+     },
+     "seconds": 7.2
+    }
+   ]
+  }
+ ]
+}

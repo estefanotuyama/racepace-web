@@ -121,9 +121,24 @@ Only the last step of an answer used to be kept, so on a follow-up the engineer 
 
 The last full run had 8 of 15, but the checks and tools have changed since, and these questions make it calculate again. So this shows that nothing broke, not that the fix made the answers better.
 
+### 10. Too close to call, laps in a row, and no tag on the screen
+
+Three changes Estéfano agreed to. All groups ran, 133 answers in all (`194752` to `195318`).
+
+| Change | Result |
+|---|---|
+| A pace difference under 0.1 s a lap has the verdict "too close to call". Why 0.1 s is in CALCULATIONS.md | All 29 answers about the two closest pairs say so. Before, the calculation always named somebody |
+| A long run is six laps in a row, not six laps somewhere in a stint | "Who looked best on the long runs?" 4 of 4 |
+| A sentence that only says what the screen shows is tagged `on-screen`, and the page leaves the tag out | Moving the screen: 16 of 16. Used outside that group in 8 answers, each time after it had really moved the screen |
+
+What went wrong on the way:
+
+- **A shorter verdict made it worse.** With only "too close to call", 4 of 14 answers used our internal name `all-clean-laps`. With the reason in the verdict, 0 of 15. The reason stays.
+- **The judge blames the screen.** It called 7 of 15 right answers wrong because the screen showed another pair. The screen is now kept apart from the evidence, which helped but did not solve it: judging the same eight answers again, it went from 4 wrong to 2. An extra rule brought it to 0, but then it missed a wrong sentence it used to catch, twice, so that rule is not in. On its own test it is where it was: 14 of 14 and 10 of 11.
+
 ## Still open
 
-- **No verdict for "too close to call".** With 0.017 s between two equal drivers, the calculation still names a winner, and so does the engineer. This needs a change in CALCULATIONS.md.
-- **Answers that only move the screen.** "The view now shows Norris against Russell" is tagged as measured, with nothing behind it. None of the three tags fits.
+- **The judge still blames the screen sometimes.** "Was Hamilton faster than Leclerc?" has 2 of 4 in the last run, and all four are right when read by hand.
+- **The verdict at the end.** 2 of 15 answers put it after the sentence instead of in it.
 - **"Five-second penalty".** The model prefers it over the reference.
 - **The judge has only been tested on 25 sentences** written by the same hand as the checks. About 30 real answers should be labelled by Estéfano.
