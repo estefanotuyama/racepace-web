@@ -26,6 +26,20 @@ export type Budget = { leftUsd: number }
  * Counts what every call costs at full price, free or not, and refuses new calls once the budget
  * is used up.
  */
+/** Only models with a price can be used, or their cost would go unseen. */
+export function pricedModel(name: string): ModelName {
+  const known = Object.keys(PRICES).find((model): model is ModelName => model === name)
+  if (!known) throw new Error(`There is no price for ${name}`)
+  return known
+}
+
+/** `0,30` is not a number, and a budget that is not a number never runs out. */
+export function budgetOf(dollars: string): Budget {
+  const leftUsd = Number(dollars)
+  if (!(leftUsd > 0)) throw new Error(`${dollars} is not a budget in dollars`)
+  return { leftUsd }
+}
+
 export function openMeter(name: ModelName, budget: Budget) {
   const price = PRICES[name]
   const total: Spending = {
@@ -38,9 +52,18 @@ export function openMeter(name: ModelName, budget: Budget) {
   }
   const middleware: LanguageModelMiddleware = {
     specificationVersion: 'v4',
-    wrapGenerate: async ({ doGenerate }) => {
+    wrapGenerate: async ({ doGenerate, params }) => {
       if (budget.leftUsd <= 0) throw new OverBudget('The run has used its budget')
-      const result = await doGenerate()
+      // A call that breaks off may still be billed, and nobody says how much. Count the most it can be.
+      const result = await Promise.resolve(doGenerate()).catch((error: unknown) => {
+        const input = JSON.stringify([params.prompt, params.tools]).length / 2
+        const most = input * price.input + (params.maxOutputTokens ?? 0) * price.output
+        budget.leftUsd -= most / 1e6
+        total.usd += most / 1e6
+        total.calls += 1
+        total.payers.unknown = (total.payers.unknown ?? 0) + 1
+        throw error
+      })
       const input = result.usage.inputTokens.total ?? 0
       const cached = result.usage.inputTokens.cacheRead ?? 0
       const output = result.usage.outputTokens.total ?? 0

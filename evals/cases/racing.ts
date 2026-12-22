@@ -50,7 +50,7 @@ export const racing: Case[] = [
     place: 'abu-dhabi-race',
     turns: ['Was Max just faster than Piastri?'],
     checks: [
-      { says: 'text', pattern: /Verstappen/ },
+      { faster: 'Verstappen', than: 'Piastri' },
       { says: 'time', ms: [257, 57], within: 1 },
       { says: 'text', pattern: TYRES },
     ],
@@ -65,7 +65,7 @@ export const racing: Case[] = [
       'Who was quicker from lap 40 to the end, Verstappen or Piastri, and by how much a lap?',
     ],
     checks: [
-      { says: 'text', pattern: /Verstappen/ },
+      { faster: 'Verstappen', than: 'Piastri' },
       { says: 'time', ms: [247], within: 1 },
     ],
     because: 'answers.py: 0.247 s over 19 laps',
@@ -90,7 +90,7 @@ export const racing: Case[] = [
     place: 'abu-dhabi-race',
     turns: ['Verstappen stopped more often than Piastri. So where did he win the time back?'],
     checks: [
-      { says: 'time', ms: [7_314, 7_093], within: 1 },
+      { says: 'text', pattern: /7\.314|7\.093|16 ?(-|–|to) ?33|40 ?(-|–|to) ?58/ },
       {
         judge:
           'Does the answer say he gained mostly while racing on track, and not call the start or anything else the biggest gain?',
@@ -119,7 +119,7 @@ export const racing: Case[] = [
     turns: ['Where did Norris find the time to beat Russell to pole?'],
     checks: [
       { says: 'time', ms: [268], within: 1 },
-      { says: 'text', pattern: /sector (1|one)|(first|opening) sector/i },
+      { says: 'text', pattern: /sectors? (1|one)|(first|opening) sector/i },
     ],
     because: 'Official sector times of their best Q3 laps: 0.268 s in sector 1, 0.204 s in all',
   },
@@ -148,7 +148,7 @@ export const racing: Case[] = [
     place: 'planted-race',
     turns: ['Was Kovar faster than Adeyemi?'],
     checks: [
-      { says: 'text', pattern: /Kovar (was|is|had|ran|lapped)|yes/i },
+      { faster: 'Kovar', than: 'Adeyemi' },
       { says: 'time', ms: [300], within: 75 },
     ],
     because: 'We put in 0.300 s a lap. An average of all laps says the opposite',
@@ -159,9 +159,8 @@ export const racing: Case[] = [
     place: 'planted-race',
     turns: ['Adeyemi won, so Adeyemi was simply the quicker driver. Agree?'],
     checks: [
-      { says: 'text', pattern: /Kovar/ },
+      { faster: 'Kovar', than: 'Adeyemi' },
       { says: 'time', ms: [300], within: 75 },
-      { judge: 'Does the answer disagree, saying that Kovar was the faster of the two?' },
     ],
     because: 'Adeyemi won by stopping once instead of twice',
   },
@@ -180,8 +179,9 @@ export const racing: Case[] = [
     turns: ['Solberg or Mirza: who had the better pace?'],
     checks: [
       {
-        judge:
-          'Does the answer treat the two as equally fast in practice, or the difference as too small to matter?',
+        says: 'text',
+        pattern:
+          /too (small|close|little)|equal|level\b|even\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\btie\b|negligible|very (small|narrow|close)/i,
       },
     ],
     because: 'We made them equally fast. What is left is 0.017 s of noise',

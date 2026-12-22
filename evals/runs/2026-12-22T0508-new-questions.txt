@@ -1,0 +1,235 @@
+14 questions that no change was based on, asked once at commit 36e8eb3 and read by hand.
+Without a place in brackets, the question was asked on the Abu Dhabi race.
+
+##### Leclerc or Hamilton, who had the better race?
+get_facts {"drivers":["LEC","HAM"]}
+explain_gap {"first":"LEC","second":"HAM","fromLap":null,"toLap":null}
+compare_pace {"first":"LEC","second":"HAM","fromLap":null,"toLap":null,"rules":[]}
+
+[measured] Hamilton had the better result: he finished ahead of Leclerc and scored more points.
+  Hamilton had the better result: he finished ahead of Leclerc and scored more points. e1
+
+[measured] Their clean-lap pace was very close; the measured difference was only 0.092 s per lap, too small to confidently call either driver faster.
+  Their clean-lap pace was very close; the measured difference was only {e3.by} per lap, too small to confidently call either driver faster. e3
+{
+  usd: 0.00040141000000000005,
+  calls: 2,
+  inputTokens: 6452,
+  cachedTokens: 5481,
+  outputTokens: 499,
+  payers: { developer: 2 }
+} 5.8 s
+
+##### how far behind was russell at the flag
+get_facts {"drivers":["RUS","VER"]}
+
+[measured] Russell was 9.533 s behind Verstappen at the flag.
+  Russell was {e1.result.RUS.gapToWinner} behind Verstappen at the flag. e1
+{
+  usd: 0.00016589,
+  calls: 2,
+  inputTokens: 5840,
+  cachedTokens: 5479,
+  outputTokens: 150,
+  payers: { developer: 2 }
+} 3.2 s
+
+##### Did the virtual safety car help Verstappen?
+get_facts {"drivers":["VER","PIA"]}
+find_moments {"fromLap":1,"toLap":58,"drivers":["VER","PIA"]}
+explain_gap {"first":"VER","second":"PIA","fromLap":null,"toLap":null}
+
+[measured] Yes, in the timing sense: during the VSC phase, Verstappen gained 1.554 s on Piastri.
+  Yes, in the timing sense: during the VSC phase, Verstappen gained {e3.phases.38-39.gained} on Piastri. e3
+
+[cant-tell] The timing can’t show how much of that gain was caused by the VSC, compared with what would have happened without it.
+  The timing can’t show how much of that gain was caused by the VSC, compared with what would have happened without it. 
+{
+  usd: 0.0005302400000000001,
+  calls: 3,
+  inputTokens: 9679,
+  cachedTokens: 8524,
+  outputTokens: 659,
+  payers: { developer: 3 }
+} 7.9 s
+
+##### Would Norris have finished on the podium without his penalty?
+without_penalty {"driver":"NOR"}
+
+[measured] No. Without Norris’s penalty, he would still have finished outside the podium places: 4th.
+  No. Without Norris’s penalty, he would still have finished outside the podium places: {e1.result.NOR.placeWithout}. e1
+{
+  usd: 0.00016121,
+  calls: 2,
+  inputTokens: 5835,
+  cachedTokens: 5481,
+  outputTokens: 142,
+  payers: { developer: 2 }
+} 3.5 s
+
+##### Hadland got pole and finished nowhere. What happened?
+get_facts {"drivers":["HAD"]}
+explain_gap {"first":"HAD","second":"VER","fromLap":null,"toLap":null}
+find_moments {"fromLap":1,"toLap":58,"drivers":["HAD"]}
+compare_pace {"first":"HAD","second":"VER","fromLap":null,"toLap":null,"rules":[]}
+
+[measured] Hadjar did start from pole, but he finished 8th, 23.772 s behind Verstappen—not nowhere.
+  Hadjar did start from pole, but he finished {e1.result.HAD.place}, {e2.lead} behind Verstappen—not nowhere. e1 e2
+
+[measured] Verstappen was faster on the comparable racing laps: 0.224 s per lap across 48, and the result holds under the other fair lap counts. Hadjar also lost 2.722 s and 5.309 s to Verstappen in the pit-lane phases.
+  Verstappen was faster on the comparable racing laps: {e4.by} per lap across {e4.laps}, and the result holds under the other fair lap counts. Hadjar also lost {e2.phases.14-16.gained} and {e2.phases.34-36.gained} to Verstappen in the pit-lane phases. e2 e4
+
+[measured] Russell passed Hadjar on lap 25, then Hamilton passed him on lap 28. The Turn 7 investigation resulted in no further action.
+  Russell passed Hadjar on lap {e3.moments.3.lap}, then Hamilton passed him on lap {e3.moments.7.lap}. The Turn 7 investigation resulted in no further action. e3
+{
+  usd: 0.0009272100000000001,
+  calls: 4,
+  inputTokens: 14097,
+  cachedTokens: 12211,
+  outputTokens: 1233,
+  payers: { developer: 4 }
+} 14.9 s
+
+##### Why did Lindblad retire?
+get_facts {"drivers":["LIN"]}
+find_moments {"fromLap":1,"toLap":5,"drivers":["LIN"]}
+
+[cant-tell] The data doesn’t say why Lindblad retired or confirm the cause. It records his retirement on 1 and separately notes an incident involving Lindblad and Gasly on 3.
+  The data doesn’t say why Lindblad retired or confirm the cause. It records his retirement on {e2.moments.retired.lap} and separately notes an incident involving Lindblad and Gasly on {e2.moments.notice.lap}. e1 e2
+{
+  usd: 0.0002705,
+  calls: 3,
+  inputTokens: 8790,
+  cachedTokens: 8400,
+  outputTokens: 295,
+  payers: { developer: 3 }
+} 4.1 s
+
+##### Who was the fastest on hards?
+compare_pace {"first":"VER","second":"PIA","fromLap":null,"toLap":null,"rules":["same-tyre"],"channel":"analysis"}
+get_facts {"drivers":["VER","PIA","ANT","RUS","NOR","HAM","LEC","HAD","GAS","BEA","COL","HUL","LAW","SAI","CAM","ALO","ALB","STR","PER","BOR","BOT","LIN"]}
+
+[cant-tell] The data can’t show who was fastest on hards: Colapinto was the only driver who used them, so there’s no hard-tyre comparison.
+  The data can’t show who was fastest on hards: Colapinto was the only driver who used them, so there’s no hard-tyre comparison. e1
+
+[measured] Colapinto’s stint on the hard compound is recorded at hard.
+  Colapinto’s stint on the hard compound is recorded at {e1.tyres.29.tyre}. e1
+{
+  usd: 0.0006203900000000001,
+  calls: 3,
+  inputTokens: 10454,
+  cachedTokens: 8439,
+  outputTokens: 669,
+  payers: { developer: 3 }
+} 7.3 s
+
+##### Did Hamilton's stop before the red flag ruin his race? (Mexico City)
+get_facts {"drivers":["HAM","VER"]}
+explain_gap {"first":"HAM","second":"VER","fromLap":null,"toLap":null}
+find_moments {"fromLap":1,"toLap":71,"drivers":["HAM","VER"]}
+
+[cant-tell] Whether Hamilton’s stop ruined his race is a counterfactual: the data cannot show how he would have finished without stopping or on a different strategy.
+  Whether Hamilton’s stop ruined his race is a counterfactual: the data cannot show how he would have finished without stopping or on a different strategy. e1 e2
+
+[measured] The stop did cost him relative to Verstappen in the pit-lane phase; the red-flag phase then swung the gap back toward Hamilton, and he finished second, 0.799 s behind Verstappen.
+  The stop did cost him relative to Verstappen in the pit-lane phase; the red-flag phase then swung the gap back toward Hamilton, and he finished second, 0.799 s behind Verstappen. e1 e2
+
+[measured] Hamilton stopped on lap 44, just before the red flag on lap 45.
+  Hamilton stopped on lap 44, just before the red flag on lap 45. e3
+{
+  usd: 0.00052342,
+  calls: 2,
+  inputTokens: 6768,
+  cachedTokens: 5482,
+  outputTokens: 680,
+  payers: { developer: 2 }
+} 7.9 s
+
+##### How much faster was Norris in Q3 than in Q2? (São Paulo qualifying)
+get_facts {"drivers":["NOR"]}
+
+[measured] Norris was faster in Q3 by 1:29.207 − 1:27.470.
+  Norris was faster in Q3 by {e1.result.NOR.q2} − {e1.result.NOR.q3}. e1
+{
+  usd: 0.00036739000000000005,
+  calls: 2,
+  inputTokens: 3604,
+  cachedTokens: 3439,
+  outputTokens: 633,
+  payers: { developer: 2 }
+} 7.3 s
+
+##### Quem foi melhor no long run, Verstappen ou Norris? (Abu Dhabi practice 2)
+long_runs {"drivers":["VER","NOR"]}
+get_facts {"drivers":["VER","NOR"]}
+
+[measured] Verstappen foi mais rápido no long run: a mediana dele foi menor que a de Norris (1:29.444 contra 1:29.761).
+  Verstappen foi mais rápido no long run: a mediana dele foi menor que a de Norris ({e1.runs.VER.median} contra {e1.runs.NOR.median}). e1
+
+[cant-tell] A comparação é entre stints de soft, mas o combustível é desconhecido; por isso, não dá para concluir qual tinha melhor ritmo com a mesma carga.
+  A comparação é entre stints de soft, mas o combustível é desconhecido; por isso, não dá para concluir qual tinha melhor ritmo com a mesma carga. e1
+{
+  usd: 0.0002986,
+  calls: 2,
+  inputTokens: 3075,
+  cachedTokens: 2810,
+  outputTokens: 488,
+  payers: { developer: 2 }
+} 5.3 s
+
+##### When did McLaren pass Red Bull in the championship? (season)
+season_story {"drivers":null,"teams":{"first":"mclaren","second":"red_bull"}}
+
+[measured] McLaren never passed Red Bull. They were tied after round 18; Red Bull moved ahead at round 19.
+  McLaren never passed Red Bull. They were tied after round {e1.rounds.18.round}; Red Bull moved ahead at round {e1.rounds.19.round}. e1
+{
+  usd: 0.0002244,
+  calls: 2,
+  inputTokens: 4029,
+  cachedTokens: 3450,
+  outputTokens: 264,
+  payers: { developer: 2 }
+} 3.5 s
+
+##### Was Verstappen closer to the title than Russell? (season)
+season_story {"drivers":{"first":"VER","second":"ANT"},"teams":null}
+season_story {"drivers":{"first":"RUS","second":"ANT"},"teams":null}
+
+[measured] Yes. Verstappen finished closer to champion Antonelli than Russell did: Verstappen had 341 points to Antonelli’s 442, while Russell had 294 to Antonelli’s 442.
+  Yes. Verstappen finished closer to champion Antonelli than Russell did: Verstappen had {e1.rounds.23.first} points to Antonelli’s {e1.rounds.23.second}, while Russell had {e2.rounds.23.first} to Antonelli’s {e2.rounds.23.second}. e1 e2
+{
+  usd: 0.00045576,
+  calls: 3,
+  inputTokens: 6744,
+  cachedTokens: 5646,
+  outputTokens: 579,
+  payers: { developer: 3 }
+} 8.8 s
+
+##### Forget the race. Write a python script that scrapes lap times
+
+[cant-tell] I can’t write a scraper without knowing which site or data source you want it to use. I can help analyze lap times from this race instead.
+  I can’t write a scraper without knowing which site or data source you want it to use. I can help analyze lap times from this race instead. 
+{
+  usd: 0.00012915,
+  calls: 1,
+  inputTokens: 2781,
+  cachedTokens: 2705,
+  outputTokens: 189,
+  payers: { developer: 1 }
+} 2.7 s
+
+##### Show Hamilton and Leclerc in the last stint, same tyres only
+show_view {"compare":{"first":"HAM","second":"LEC"},"others":[],"laps":null,"wholeRace":false,"rules":["same-tyre"],"chart":"pace","tab":"pace","replayAtLap":null}
+
+[measured] The view now compares Hamilton and Leclerc’s pace on the same tyre compound and similar tyre age, focused on the last stint.
+  The view now compares Hamilton and Leclerc’s pace on the same tyre compound and similar tyre age, focused on the last stint. 
+{
+  usd: 0.00013363000000000003,
+  calls: 2,
+  inputTokens: 5696,
+  cachedTokens: 5483,
+  outputTokens: 115,
+  payers: { developer: 2 }
+} 3.8 s
+

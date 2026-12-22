@@ -18,6 +18,7 @@ const reply = await askEngineer({
   ...placeOf(place),
   model: meter.metered(openaiModel('gpt-6-luna', apiKey)),
   history: [],
+  earlier: new Map(),
   question,
 })
 for (const { tool, input } of reply.calls) console.log(tool, JSON.stringify(input))

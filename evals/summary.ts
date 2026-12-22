@@ -4,6 +4,7 @@ import type { Run, Try } from './run'
 /** The checks every answer must pass. The rest are about the question. */
 const ALWAYS = [
   'figures come from evidence',
+  'counts in words are right',
   'references exist',
   'plain words',
   'references are in the sentence',

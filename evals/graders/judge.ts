@@ -27,6 +27,7 @@ export function openJudge(model: LanguageModel): Judge {
       prompt: `<question>\n${question}\n</question>\n<answer>\n${answer}\n</answer>\n\n${check}`,
       output: Output.object({ schema: verdictSchema }),
       maxOutputTokens: 600,
+      abortSignal: AbortSignal.timeout(30_000),
     })
     return output
   }

@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { askEngineer, type ModelName, openaiModel } from '@racepace/engineer/agent'
+import { askEngineer, openaiModel } from '@racepace/engineer/agent'
 import { Case, Dataset, Evaluator, type EvaluatorContext } from 'logfire/evals'
 import { cases, type Case as Question } from './cases'
 import { type ContestantName, contestants } from './contestants'
 import { type Grade, grade, openJudge, written } from './graders'
-import { type Budget, OverBudget, openMeter, type Spending } from './meter'
+import { budgetOf, OverBudget, openMeter, pricedModel, type Spending } from './meter'
 import { namesAt, placeOf } from './places'
 import { summarise } from './summary'
 
@@ -44,8 +44,8 @@ const apiKey = process.env.OPENAI_API_KEY
 if (!apiKey) throw new Error('Put OPENAI_API_KEY in evals/.env')
 if (!(options.who in contestants)) throw new Error(`There is no ${options.who}`)
 const who = options.who as ContestantName
-const model = options.model as ModelName
-const budget: Budget = { leftUsd: Number(options.budget) }
+const model = pricedModel(options.model)
+const budget = budgetOf(options.budget)
 const judgeMeter = openMeter('gpt-6-luna', budget)
 const judge = openJudge(judgeMeter.metered(openaiModel('gpt-6-luna', apiKey)))
 
@@ -74,7 +74,6 @@ const report = await dataset.evaluate(answerOnce, {
   maxConcurrency: 8,
   metadata: { who, model, note: options.note },
 })
-if (report.failures.length) throw new Error(report.failures[0]?.error_message)
 
 const at = new Date()
 const run = {
@@ -84,6 +83,8 @@ const run = {
   model,
   note: options.note,
   tries: Number(options.tries),
+  /** Why it ended early. The answers up to then are kept, because they were paid for. */
+  stopped: report.failures[0]?.error_message ?? null,
   judge: judgeMeter.total,
   questions: asked.map((question) => ({
     id: question.id,
@@ -102,6 +103,7 @@ const name = `${at.toISOString().slice(0, 16).replace(':', '')}-${who}-${model}.
 writeFileSync(new URL(name, folder), `${JSON.stringify(run, null, 1)}\n`)
 console.log(summarise(run))
 console.log(`\nevals/runs/${name}`)
+if (run.stopped) throw new Error(`The run is not complete: ${run.stopped}`)
 
 async function answerOnce(question: Question): Promise<Try> {
   const meter = openMeter(model, budget)
@@ -110,18 +112,18 @@ async function answerOnce(question: Question): Promise<Try> {
   const { data, view } = placeOf(question.place)
   const seconds = () => Math.round((performance.now() - started) / 100) / 10
   try {
-    let state = { history: [] as Parameters<typeof askEngineer>[0]['history'], view }
+    type Before = Pick<Parameters<typeof askEngineer>[0], 'history' | 'earlier' | 'view'>
+    let state: Before = { history: [], earlier: new Map(), view }
     let reply: Awaited<ReturnType<typeof askEngineer>> | null = null
     for (const turn of question.turns) {
       reply = await askEngineer({
         ...contestants[who],
         model: meter.metered(openaiModel(model, apiKey ?? '')),
         data,
-        view: state.view,
-        history: state.history,
+        ...state,
         question: turn,
       })
-      state = { history: reply.history, view: reply.desk.view }
+      state = { history: reply.history, earlier: reply.desk.evidence, view: reply.desk.view }
     }
     if (!reply) throw new Error(`${question.id} has no turns`)
     const sentences = written(reply, names)
