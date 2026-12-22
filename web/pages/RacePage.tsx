@@ -1,8 +1,8 @@
 import { endOfLapMs, lapAt } from '@racepace/core/analysis'
 import type { RaceSession, Replay, Season, Weekend } from '@racepace/core/session'
-import type { Command } from '@racepace/core/view'
-import { Suspense, use, useCallback, useEffect, useMemo, useState } from 'react'
-import { EngineerPanel, openingOf } from '../engineer'
+import type { Command, View } from '@racepace/core/view'
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { EngineerPanel, type Opening, openingOf } from '../engineer'
 import { TrackMap } from '../map'
 import { SessionTabs, WeekendPicker } from '../picker'
 import { type Clock, createClock, useClock } from '../playback'
@@ -23,7 +23,8 @@ const PARTS = { race: 'Race', standings: 'Standings', engineer: 'Engineer' } as 
 export function RacePage({ season, weekend, session, replay }: Props) {
   const nameOf = useMemo(() => namesOf(session), [session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
-  const start = useMemo(() => startOf(session, nameOf), [session, nameOf])
+  const opening = useMemo(() => openingOf(session, nameOf), [session, nameOf])
+  const start = useMemo(() => startOf(session, opening), [session, opening])
   const [store] = useState(() =>
     createViewStore(raceViewIn(window.location.search, start, session)),
   )
@@ -37,10 +38,21 @@ export function RacePage({ season, weekend, session, replay }: Props) {
     window.history.replaceState(null, '', raceAddress(view, start))
   }, [view, start])
 
+  // The engineer moves the screen only until the visitor touches it.
+  const mayMove = useRef(false)
   const send = useCallback(
     (command: Command) => {
+      mayMove.current = false
       store.send(command)
       if (command.do === 'go-to-lap') goTo(clock, session, command.lap)
+    },
+    [store, clock, session],
+  )
+  const show = useCallback(
+    (next: View) => {
+      if (next.page !== 'race') return
+      store.showEngineers(next)
+      if (next.atLap) goTo(clock, session, next.atLap)
     },
     [store, clock, session],
   )
@@ -86,7 +98,20 @@ export function RacePage({ season, weekend, session, replay }: Props) {
             </p>
           )}
         </section>
-        <EngineerPanel {...{ session, nameOf }} />
+        <EngineerPanel
+          {...{ opening, nameOf }}
+          readView={store.get}
+          onAsk={() => {
+            mayMove.current = true
+          }}
+          onView={(next) => {
+            if (mayMove.current) show(next)
+          }}
+          onShow={(next) => {
+            show(next)
+            setPart('race')
+          }}
+        />
       </main>
       <Timeline {...{ session, view, clock, colourOf, nameOf, send, goBack }} />
       <nav className="parts" aria-label="Views">
@@ -144,7 +169,7 @@ function CopyLink() {
 }
 
 /** The first two drivers, paused at the moment that decided the race. */
-function startOf(session: RaceSession, nameOf: (driver: string) => string): RaceView {
+function startOf(session: RaceSession, opening: Opening): RaceView {
   const [first, second] = session.result
   if (!first || !second) throw new Error('A race needs two drivers')
   return {
@@ -158,7 +183,7 @@ function startOf(session: RaceSession, nameOf: (driver: string) => string): Race
     rules: [],
     chart: 'gap',
     tab: 'result',
-    atLap: openingOf(session, nameOf)?.lap ?? session.lapsPlanned,
+    atLap: opening.lap,
   }
 }
 

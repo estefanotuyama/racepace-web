@@ -293,6 +293,90 @@ main {
   display: none;
 }
 
+/* The engineer */
+.questions {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.questions button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  background: none;
+  text-align: left;
+}
+.questions button:hover {
+  text-decoration: underline;
+}
+.engineer form {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.engineer input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  padding: 9px 11px;
+  background: var(--surface);
+}
+.button-ask:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 650;
+}
+.talk {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 260px;
+  overflow-y: auto;
+}
+.asked {
+  align-self: flex-end;
+  max-width: 84%;
+  border-radius: 8px 8px 2px 8px;
+  padding: 8px 12px;
+  background: var(--raised);
+}
+.claim-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  border: 1px solid var(--ink);
+  border-radius: var(--corner);
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.claim-tag[data-tag="measured"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.claim-tag[data-tag="cant-tell"] {
+  border-style: dashed;
+}
+.evidence {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  border-left: 4px solid var(--ink);
+  padding: 4px 0 4px 12px;
+}
+.evidence-figure {
+  font-size: 20px;
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.2;
+}
+.evidence .button {
+  margin-top: 6px;
+}
+
 /* Lists */
 .tabs {
   display: flex;
@@ -821,6 +905,15 @@ main {
   }
   .page[data-part="engineer"] .engineer {
     flex: 1;
+    font-size: 16px;
+  }
+  .questions button {
+    min-height: 52px;
+  }
+  .engineer input,
+  .engineer .button {
+    min-height: 48px;
+    font-size: 16px;
   }
   .standings {
     border: 0;
