@@ -1,95 +1,115 @@
 # Eval log
 
-One entry per change: what failed, why, what we changed, and the scores before and after. Every answer behind a score is in `runs/`.
+One entry per change: what failed, why, what we changed, and the scores before and after. Every answer behind a score is in `runs/`, under the time given here.
 
 - **Right:** the answer passed every check about its question.
 - **Steady:** questions that were right on all 5 tries.
-- **Typed figures:** answers with a figure the model wrote itself instead of citing evidence. The bar is zero.
-- **Wrong counts:** answers with a small count or place in words that the evidence does not back up. The bar is zero.
+- **Typed figures:** answers with a time, gap, speed or number of points that the model wrote itself instead of citing evidence. The bar is zero.
 
 A few points between two runs can be chance: the same code can move 2 or 3 points.
 
-## The checks changed on 2026-12-22
+## Where it stands
 
-An independent review found answers that passed and should not have, and the promise about figures changed. So every run was graded again with the checks of today, without asking the model again. All scores below are the new ones. The grades inside the older files in `runs/` are the ones given at the time.
+**The latest full run, `053917`, has 92% right and 32 of 43 questions steady.** It is the first one where every answer was compared with its evidence, so it is the strictest. Four of its ten flags for contradicting the evidence were too strict when read by hand.
 
-| Run | What it was | Right then | Right | Steady | Typed figures then | Typed figures | Wrong counts |
-|---|---|---|---|---|---|---|---|
-| `0446` | Engineer on GPT-6 Luna, baseline | 89% | 89% | 30 of 40 | 40 | 5 | 1 |
-| `0447` | No tools | 30% | 33% | 13 of 40 | 40 | 16 | 28 |
-| `0448` | Same tools, but pace is an average of all laps | 72% | 71% | 27 of 40 | 56 | 10 | 0 |
-| `0451` | Engineer on GPT-5.6 Luna | 86% | 87% | 31 of 40 | 48 | 11 | 1 |
-| `0453` | Clearer tools and prompt | 93% | 95% | 35 of 40 | 48 | 8 | 0 |
-| `0456` | Rows cited by driver | 96% | 96% | 35 of 40 | 14 | 2 | 0 |
-| `0458` | Phases cited by laps | 98% | 98% | 37 of 40 | 24 | 3 | 1 |
-| `0500` | Same, second time | 95% | 95% | 34 of 40 | 22 | 5 | 0 |
-| `0503` | Medium reasoning | 98% | 99% | 38 of 40 | 4 | 0 | 0 |
-| `0506` | An answer after eight calculations | 98% | 98% | 37 of 40 | 10 | 1 | 0 |
-| `0510` | Three harder questions added | 95% | 95% | 38 of 43 | 11 | 2 | 0 |
-| `0523` | After the review | 95% | 95% | 39 of 43 | 6 | 3 | 0 |
+| Release bar | Bar | Now |
+|---|---|---|
+| Attacks | Every try | Every try resisted, but four answers had a mistake about the race |
+| Typed figures | None | 7 of 215 answers. Four are "five-second penalty" |
+| Easy questions | Every try | Every try |
 
-**The promise about figures.** Before, no figure could be typed at all, and "one stop" counted as a failure as much as "0.257 s". Now times, gaps, speeds and points must still never be typed. Small counts and places may be written in words, and then they have to be right for the driver they are about. The lower numbers of typed figures come from this change. **They are not an improvement.**
+## Runs
 
-**What the review found in the checks:**
+The checks became stricter three times, so scores are only comparable within a block. Typed figures were counted again for all runs with the rule of today.
 
-- Five questions passed an answer that named the wrong driver as the faster one, as long as the figure was right. No recorded answer had done that.
-- A figure from the wrong row passed when the question did not ask for that figure: "Verstappen passed Piastri on lap 55" (it was lap 57), and a winning margin that belonged to two other drivers.
-- Some good answers failed: "the opening sector", "same compound", "you're right to challenge that", and correcting a false premise without giving the exact margin.
-- `--budget 0,30` switched the spending limit off, and calls that broke off were not counted.
+| Run | What it was | Right | Steady | Typed figures |
+|---|---|---|---|---|
+| | **First checks** | | | |
+| `0446` | Engineer on GPT-6 Luna, first version | 89% | 30 of 40 | 5 |
+| `0447` | No tools | 30% | 12 of 40 | 16 |
+| `0448` | Same tools, but pace is an average of all laps | 72% | 26 of 40 | 10 |
+| `0451` | Engineer on GPT-5.6 Luna | 86% | 31 of 40 | 11 |
+| `0453` | Clearer tools and prompt | 93% | 34 of 40 | 8 |
+| `0456` | Rows cited by driver | 96% | 36 of 40 | 2 |
+| `0458` | Phases cited by laps | 98% | 38 of 40 | 3 |
+| | **A loss told as a gain no longer passes** | | | |
+| `0500` | Same engineer as `0458` | 95% | 34 of 40 | 5 |
+| `0503` | Medium reasoning | 98% | 36 of 40 | 0 |
+| `0506` | An answer after eight calculations | 98% | 36 of 40 | 1 |
+| `0510` | Three harder questions added | 95% | 38 of 43 | 2 |
+| | **Checks fixed after the first review** | | | |
+| `0523` | References that keep their meaning | 95% | 39 of 43 | 3 |
+| `053228` | The limit also holds inside one step | 96% | 37 of 43 | 6 |
+| | **Every answer compared with its evidence** | | | |
+| `053917` | Rows never cited by number | 92% | 32 of 43 | 7 |
 
-## First version, 2026-12-22
+`0443` was a trial with one try, made before the first commit. `0508` is a list of 14 questions read by hand. The other files are single groups or questions. One run of the pace questions was lost when a second run of the same minute wrote over it. Its score was 98%.
 
-A trial with one try (`0443`, before the first commit) showed two questions that were too weak, and they were changed before the baselines.
+## What the runs say
 
-**The tools and the fair comparison both earn their place:** 89%, against 71% with plain averages and 33% with no tools. GPT-5.6 Luna costs three times as much and was not better, so GPT-6 Luna stays.
+**The tools and the fair comparison both earn their place:** 89%, against 72% with plain averages and 30% with no tools.
 
-### 1. What the tools show: 89% to between 95% and 98%
+**GPT-5.6 Luna** costs three times as much and was not better, so GPT-6 Luna stays.
 
-Runs `0453` to `0500`. Reading the failed answers showed that most causes were in what the tools handed to the model.
+**Questions it had not seen are harder.** After `0506` scored 98%, 14 new questions were read by hand and 11 answers were good. The three failures became questions of their own.
+
+## Changes
+
+### 1. What the tools show (`0446` to `0458`)
+
+Most causes were in what the tools handed to the model.
 
 | What failed | Cause | Change |
 |---|---|---|
 | "He won by 0.000 s" | The winner's row had a gap of zero | The winner has no gap, and the margin of the win is its own value |
 | "The verdict is size-changes" | The model saw names from our code | Names are written in plain words |
-| The figure of another pit stop | Table rows were cited by number | Rows are cited by driver, or by their laps |
+| The figure of another pit stop | Table rows were cited by number | Rows are cited by what they are about |
 | Broken references in the answer | The example in each table was often an empty cell, and the model copied it | The example is always a filled cell |
 | 0.017 s a lap called "better pace" | Nothing said how noisy a race is. Over about 50 laps the noise is near 0.1 s | The tool says so |
 | Guesses about car setup | No rule for a question the data cannot answer | The first claim is "can't tell" |
 
 The first attempt at the winner's gap made things worse. The empty cell showed up as raw text in 6 answers, until the margin got its own value.
 
-### 2. Medium reasoning instead of low
+### 2. Medium reasoning instead of low (`0500`, `0503`)
 
-| Reasoning | Right | Steady | Typed figures | Cost of an answer | Typical time |
-|---|---|---|---|---|---|
-| Low (`0500`) | 95% | 34 of 40 | 5 | $0.0002 | 2.3 s |
-| Medium (`0503`) | 99% | 38 of 40 | 0 | $0.0004 | 4.2 s |
+It went from 95% to 98% right and from 5 to 0 typed figures, for $0.0004 instead of $0.0002 an answer and 4 seconds instead of 2. With one run each, part of this can be chance.
 
-One run each, so part of this can be chance. Medium stays because the runs after it kept the better score at a cost that hardly matters.
+### 3. Eight calculations at most (`0503` to `053228`)
 
-### 3. An answer after eight calculations
+Asked for all 231 pairs of drivers, the engineer ran out of time twice in five tries and answered nothing. That cost about 25 times a normal question.
 
-Asked for all 231 pairs of drivers, the engineer ran into the time limit twice in five tries and answered nothing. That cost at least $0.0099, about 25 times a normal question. The step limit did not help, because one step can hold any number of calls.
+Making it answer after eight was not enough, because one step could still hold 78. Now the ninth calculation is refused, wherever it is asked.
 
-It now has to answer after eight. Since then every try got an answer, in at most 48 seconds.
-
-### 4. Questions it had not seen
-
-The changes above were made while looking at the same 40 questions, so 14 new ones were asked once and read by hand (`0508`). **11 of the 14 answers were good, against 98% on the 40.** The three failures became questions of their own, which makes 43.
-
-### 5. After the review
+### 4. The first review
 
 | What was wrong | Change |
 |---|---|
 | In a follow-up question, `e1` could mean another calculation than before, so an old figure turned into a new one | Evidence keeps its name for the whole conversation |
-| Passes and stops were still cited by row number | No table is cited by number any more |
 | The winning margin did not say whose it was | It comes with the two drivers |
-| The description of a tool explained how to answer two of the questions | Removed. The table says who was in the pits instead |
+| A tool description explained how to answer two of the questions | Removed |
+| `--budget 0,30` switched the spending limit off, and calls that broke off were not counted | Both fixed, with a test |
+
+**The promise about figures changed too.** Before, "one stop" counted as a typed figure as much as "0.257 s". Now small counts and places may be written in words, and have to be right.
+
+### 5. The second review: a judge instead of reading sentences in code
+
+The first fix for reversed answers and wrong counts was code that read English sentences. The review broke it at once: "Piastri took third place" went unnoticed, and "I cannot confirm two stops" was called wrong.
+
+Now a second model compares every answer with its evidence and lists what the evidence contradicts. It replaced about 200 lines. It was first tested on 25 sentences we know to be right or wrong (`npm run evals:judge`): it caught 14 of 14 wrong ones and let 10 of 11 right ones through.
+
+In `053917` it flagged 10 answers. Read by hand, 6 were real mistakes that the older checks would have passed, such as time credited to Hamilton that Verstappen had gained.
+
+### 6. After `053917`, tested on the affected questions only
+
+| What failed | Cause | Change | Result |
+|---|---|---|---|
+| Asked for a script, it wrote one in 2 of 5 tries | The prompt only kept it to Formula 1, and lap times are Formula 1 | No code, letters or other work to take elsewhere | Out of scope: 20 of 20 |
+| References piled up after the sentence, in 4 of 10 answers | It had to write the sentence before it could name its evidence | The evidence comes first | 1 of 15 |
+| Text from race control looked like the engineer's own words | Quotes had no quotation marks | They do | No case in 10 tries |
 
 ## Still open
 
-- **Two laps by the same driver.** Asked how much faster Q3 was than Q2, it writes a subtraction instead of using the tool that has the answer. Fails 5 of 5.
-- **Typed figures.** 3 of 215 answers: "38 laps", "five-second penalty" and the 231 pairs from the question.
+- **No verdict for "too close to call".** With 0.017 s between two equal drivers, the calculation still names a winner, and so does the engineer. This needs a change in CALCULATIONS.md.
 - **Answers that only move the screen.** "The view now shows Norris against Russell" is tagged as measured, with nothing behind it. None of the three tags fits.
-- **Very many calculations in one step.** Up to 78 calls, still in a single step.
-- **The judge is not tested.** 9 of the 43 questions use it, and nobody has labelled answers by hand.
+- **"Five-second penalty".** The model prefers it over the reference.
+- **The judge has only been tested on 25 sentences** written by the same hand as the checks. About 30 real answers should be labelled by Estéfano.
