@@ -1,7 +1,7 @@
 """Car positions, on a few real laps of 2026."""
 
 import zipfile
-from itertools import accumulate, pairwise
+from itertools import accumulate
 from pathlib import Path
 
 import pytest
@@ -10,7 +10,16 @@ from pipeline.pack import pack_replay
 from pipeline.sources import Downloads, SessionId, TimingSource
 
 POSITIONS = Path(__file__).parent / "positions.zip"
-CANADA = {("VER", 12), ("VER", 13), ("VER", 14), ("BOT", 2), ("ANT", 6), ("ANT", 7), ("ALO", 31)}
+CANADA = {
+    ("VER", 12),
+    ("VER", 13),
+    ("VER", 14),
+    ("BOT", 2),
+    ("ANT", 6),
+    ("ANT", 7),
+    ("ALO", 31),
+    ("PER", 28),
+}
 
 
 def pack(
@@ -22,7 +31,9 @@ def pack(
     source = timing.session(event, session, ())
     laps = tuple(lap for lap in source.laps if (lap.driver, lap.lap) in wanted)
     traces = timing.traces(event, session, laps)
-    return pack_replay(source, traces, year=2026, weekend=weekend.lower(), session=session)
+    return pack_replay(
+        source, traces, year=2026, weekend=weekend.lower().replace(" ", "-"), session=session
+    )
 
 
 @pytest.fixture
@@ -43,7 +54,7 @@ def test_a_flying_lap_covers_the_track_once_from_line_to_line(replay):
 
 def test_a_car_that_lost_its_position_is_missing_not_parked(replay):
     # In the source Bottas stands on one spot for all of lap 2, at 150 km/h.
-    assert [car["driver"] for car in replay["cars"]] == ["ALO", "ANT", "VER"]
+    assert [car["driver"] for car in replay["cars"]] == ["ALO", "ANT", "PER", "VER"]
 
 
 def test_a_lap_the_timing_screens_missed_does_not_send_a_car_around_the_track(replay):
@@ -52,12 +63,11 @@ def test_a_lap_the_timing_screens_missed_does_not_send_a_car_around_the_track(re
     assert max(steps) < 100
 
 
-def test_a_car_turning_into_the_pits_is_not_driven_backwards(replay):
-    # The source moves Alonso back 46 m at the end of lap 31, while he drives at 115 km/h.
-    for run in runs(replay, "ALO"):
-        progress, speed = accumulate(run["progressM"]), accumulate(run["speedKph"])
-        at_speed = [m for m, kph in zip(progress, speed, strict=True) if kph > 100]
-        assert all(later >= earlier - 10 for earlier, later in pairwise(at_speed))
+def test_a_car_the_source_moves_back_at_the_pits_does_not_drive_backwards(replay):
+    # Alonso moves back 46 m at 115 km/h on lap 31, and Pérez 36 m at 85 km/h on lap 28.
+    for driver in ("ALO", "PER"):
+        steps = [step for run in runs(replay, driver) for step in run["progressM"][1:]]
+        assert min(steps) >= -10
 
 
 def test_cars_that_reach_the_line_late_are_not_shown(downloads):
@@ -76,3 +86,30 @@ def test_a_car_that_lost_its_speed_is_still_found_on_the_track(downloads):
 
     assert progress[-1] == pytest.approx(5 * 5451, rel=0.02)
     assert max(map(abs, left)) < 110
+
+
+def test_a_car_that_never_left_the_line_did_not_drive_the_lap(downloads):
+    # The clock gives Piastri a lap of 91 s in Miami, while the source has him in his garage.
+    assert pack(downloads, "Miami", "practice-1", {("LEC", 36), ("PIA", 11)}) is None
+
+
+def test_the_track_is_drawn_from_a_lap_that_closes(downloads):
+    # Russell's fastest lap in Japan ends 39 m past where it began. Drawn from it, the track held
+    # that stretch twice, and every car was lost there.
+    laps = {("RUS", 14), ("ALB", 6), ("ALB", 7)}
+    replay = pack(downloads, "Japanese", "practice-1", laps)
+    ends = int((2_183_171 - replay["startMs"]) / 250)  # When Albon ends lap 6.
+
+    (run,) = [
+        run
+        for run in runs(replay, "ALB")
+        if run["startFrame"] <= ends < run["startFrame"] + len(run["progressM"])
+    ]
+    progress = list(accumulate(run["progressM"]))[ends - run["startFrame"]]
+    assert progress == pytest.approx(6 * replay["track"]["lengthM"], abs=60)
+
+
+def test_a_replay_starts_with_the_session(downloads):
+    # Lawson's lap 2 in Mexico City began 14 s before the session, by the clock of the source.
+    replay = pack(downloads, "Mexico City", "practice-3", {("LAW", 2), ("LAW", 4)})
+    assert runs(replay, "LAW")[0]["startFrame"] == 0

@@ -130,11 +130,16 @@ def test_a_driver_without_a_time_has_laps_but_no_place(downloads, tmp_path):
     [
         # Bottas set a time in Q1. Without his row, nobody says where he finished.
         (lambda rows: rows[:-1], "everyone who drove is in the result"),
-        # Bortoleto was tenth. Only the last can have been disqualified.
+        # Bortoleto was tenth. A disqualified driver is last.
         (
             lambda rows: [
                 r | {"Q1": "", "Q2": "", "Q3": ""} if r["number"] == "5" else r for r in rows
             ],
+            "best laps match the official times",
+        ),
+        # The last four went out in Q1, all with a time.
+        (
+            lambda rows: rows[:-4] + [r | {"Q1": "", "Q2": "", "Q3": ""} for r in rows[-4:]],
             "best laps match the official times",
         ),
     ],
@@ -149,6 +154,24 @@ def test_a_hole_in_the_official_qualifying_is_caught(downloads, tmp_path, offici
 
     failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
     assert failed == [check]
+
+
+def test_a_drive_through_replaces_only_the_penalty_that_was_not_served(downloads, tmp_path):
+    # Russell got 5 s in Monaco, did not serve it correctly and got a drive-through instead. Here he
+    # also gets 10 s for something else, which the official result does not have.
+    (page,) = downloads.folder.glob("**/2026/main/Monaco Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    row = next(i for i, text in enumerate(table["msg"]) if "PENALTY FOR CAR 63 (RUS)" in text) + 1
+    for column in table.values():
+        column.insert(row, column[row - 1])
+    table["msg"][row] = (
+        "FIA STEWARDS: 10 SECOND TIME PENALTY FOR CAR 63 (RUS) - CAUSING A COLLISION"
+    )
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["monaco/race"])
+
+    (failed,) = [c for c in report.checks["monaco/race"] if not c.passed]
+    assert failed.problems == ("RUS still owed 10000 ms, result has 0",)
 
 
 def test_nothing_is_published_when_a_check_fails(downloads, tmp_path):

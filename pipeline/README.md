@@ -20,7 +20,7 @@ A check never gives way. What the source got wrong is left out, and the report s
 
 | What the source does | What happens |
 |---|---|
-| Moves a car back at the pit entry, by up to 70 m | A new run starts there, so the car is hidden for a moment instead of driving backwards |
+| Moves a car back by more than 10 m in a quarter of a second, mostly at the pit entry | A new run starts there, so the car is hidden for a moment instead of driving backwards |
 | Has a car more than 60 m from the finish line when a lap begins or ends | That lap has no positions |
 | Puts a car more than 150 m from the track | No position |
 | Loses a car's speed, and the distance with it | The car is found by the distance between its positions |

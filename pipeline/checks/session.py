@@ -169,23 +169,28 @@ def _positions(file: dict) -> Check:
 
 def _penalties(file: dict) -> Check:
     """A penalty announced during the race must be served, replaced or in the result."""
-    owed = defaultdict(int)
+    owed: dict[str, list[int]] = defaultdict(list)
     for notice in file["notices"]:
         text = notice["text"]
         if len(notice["drivers"]) != 1:
             continue
+        penalties = owed[notice["drivers"][0]]
+        served = "PENALTY SERVED" in text
         if "DRIVE THROUGH PENALTY" in text and "FAILING TO SERVE TIME PENALTY" in text:
-            # The drive-through replaces the time penalty that was not served correctly.
-            owed[notice["drivers"][0]] = 0
-        if "SECOND TIME PENALTY" not in text:
-            continue
-        seconds = int(text.split(" SECOND TIME PENALTY")[0].split()[-1])
-        owed[notice["drivers"][0]] += -seconds if "PENALTY SERVED" in text else seconds
+            # It replaces the penalty that was not served correctly. The oldest is served first.
+            if penalties and not served:
+                penalties.pop(0)
+        elif "SECOND TIME PENALTY" in text:
+            seconds = int(text.split(" SECOND TIME PENALTY")[0].split()[-1])
+            if not served:
+                penalties.append(seconds)
+            elif seconds in penalties:
+                penalties.remove(seconds)
     problems, silent = [], []
     for row in file["result"]:
         if row["penaltyMs"] is None:
             continue
-        announced = owed[row["driver"]] * 1000
+        announced = sum(owed[row["driver"]]) * 1000
         if announced > row["penaltyMs"]:
             problems.append(
                 f"{row['driver']} still owed {announced} ms, result has {row['penaltyMs']}"
@@ -220,12 +225,22 @@ def _best_times(file: dict, bests) -> Check:
 def _last_without_times(file: dict) -> list[str]:
     """A driver disqualified from qualifying is placed last and loses every time.
 
-    Hadjar in Miami 2026 and Lawson in Mexico City 2026 both drove in Q3.
+    Hadjar in Miami 2026 and Lawson in Mexico City 2026 both drove in Q3. Anyone else behind the
+    last official time went out no later than the driver who set it, so their own time is missing.
     """
     if file["kind"] == "practice":
         return []
-    timed = [place for place, row in enumerate(file["result"], start=1) if any(row["segmentsMs"])]
-    return [row["driver"] for row in file["result"][max(timed, default=len(file["result"])) :]]
+    reached = {
+        driver: max(lap["segment"] or 0 for lap in laps)
+        for driver, laps in _by_driver(file).items()
+    }
+    result = file["result"]
+    timed = [place for place, row in enumerate(result) if any(row["segmentsMs"])]
+    if not timed:
+        return []
+    last = reached[result[timed[-1]]["driver"]]
+    behind = [row["driver"] for row in result[timed[-1] + 1 :]]
+    return [driver for driver in behind if reached.get(driver, 0) > last]
 
 
 def _is_timed(lap: dict) -> bool:

@@ -13,6 +13,9 @@ FRAMES_PER_SECOND = 4
 LINE_STEP_M = 5
 SEARCH_SHARE = 0.12
 """How far around the lap to look for a car, either side of its own distance counter."""
+CLOSED_M = 20
+"""How far the lap that draws the track may end from where it began. In 108 of 113 sessions of 2026
+the fastest lap is within 15 m, and in the others 24 m or more."""
 NEAR_LINE_M = 60
 """How far a car may be from the finish line when a lap begins or ends: 0.7 s at full speed."""
 LAPS_COVERED = 0.85
@@ -24,8 +27,10 @@ LEAP_M, LEAP_M_PER_S = 40, 120
 """A longer hole, or a leap no car can make between two samples, starts a new run. Cars leap when
 the timing screens miss a lap: the lap count changes and the car stays where it was."""
 DRIVING_KPH = 100
-BACKWARDS_M, MOVED_BACK_M = 1, 10
-"""Positions wobble by a metre. Ten metres back at speed is the source moving the car."""
+BACKWARDS_M = 1
+MOVED_BACK_M = 10
+"""In one frame, which is 144 km/h in reverse. Smaller steps can be a spin, a car being pushed or
+positions that wobble, mostly by less than 5 m."""
 FROZEN_S, FROZEN_DRIVEN_M, FROZEN_MOVED_M = 3, 60, 2
 """Over this long, a car that drove this far but moved less than this has lost its position."""
 
@@ -101,11 +106,12 @@ def pack_replay(
 
 
 def track_line(laps: tuple[SourceLap, ...], traces: list[LapTrace]) -> TrackLine:
-    """The path of the fastest full lap. The source puts every car on the same line."""
+    """The path of the fastest full lap that closes. The source puts every car on the same line."""
     trace_of = {
         (trace.driver, trace.lap): trace
         for trace in traces
         if 0 < trace.clock_s.size == _with_position(trace).clock_s.size
+        and np.hypot(trace.x_m[-1] - trace.x_m[0], trace.y_m[-1] - trace.y_m[0]) <= CLOSED_M
     }
     timed = [
         lap
@@ -171,8 +177,8 @@ def _runs(laps: list[LapTrace], line: TrackLine, start_s: float) -> list[dict]:
     stretches = [
         part
         for stretch in _without_holes(samples)
-        for forward in _forward(stretch)
-        for part in _without_holes(forward)
+        for forward in _without_holes(_forward(stretch))
+        for part in _without_moves_back(forward)
     ]
     return [_run(stretch) for stretch in stretches if _frames(stretch).size > 0]
 
@@ -184,18 +190,20 @@ def _without_holes(samples: np.ndarray) -> list[np.ndarray]:
     return [stretch for stretch in np.split(samples, holes, axis=1) if stretch.size > 0]
 
 
-def _forward(stretch: np.ndarray) -> list[np.ndarray]:
-    """Without the samples that put a car behind where it already was while driving at speed.
-
-    At some pit entries the source moves a car back to where the pit lane begins. If it is still
-    behind once it is slow, a new run starts there. One run would show it driving backwards.
-    """
+def _forward(stretch: np.ndarray) -> np.ndarray:
+    """Without the samples that put a car behind where it already was while driving at speed."""
     progress, speed = stretch[1], stretch[3]
-    behind_m = np.maximum.accumulate(progress) - progress
-    cut = (behind_m > BACKWARDS_M) & (speed > DRIVING_KPH)
-    moved = np.flatnonzero((behind_m > MOVED_BACK_M) & ~cut & np.r_[False, cut[:-1]])
-    parts = zip(np.split(stretch, moved, axis=1), np.split(cut, moved), strict=True)
-    return [part[:, ~gone] for part, gone in parts]
+    behind = progress < np.maximum.accumulate(progress) - BACKWARDS_M
+    return stretch[:, ~(behind & (speed > DRIVING_KPH))]
+
+
+def _without_moves_back(stretch: np.ndarray) -> list[np.ndarray]:
+    """At some pit entries the source moves a car back to where the pit lane begins. A new run
+    starts there, because one run would show it driving backwards."""
+    clock, progress = stretch[0], stretch[1]
+    a_frame_ago = np.interp(clock[1:] - 1 / FRAMES_PER_SECOND, clock, progress)
+    back = np.maximum(a_frame_ago, progress[:-1]) - progress[1:]
+    return np.split(stretch, np.flatnonzero(back > MOVED_BACK_M) + 1, axis=1)
 
 
 def _without_lost_cars(traces: list[LapTrace]) -> list[LapTrace]:
@@ -216,12 +224,15 @@ def _is_on_time(trace: LapTrace, lap: SourceLap, line: TrackLine) -> bool:
     """
     if trace.clock_s.size == 0:
         return False
-    ends = [0] if lap.lap > 1 and lap.pit_out_ms is None else []
-    ends += [-1] if lap.pit_in_ms is None and not lap.end_invented else []
-    along = _place(trace, line)[0][ends]
-    # The feed counts two laps as one now and then, so any passage of the line will do.
-    from_line = np.abs(along - np.rint(along / line.length_m) * line.length_m)
-    return bool((from_line <= NEAR_LINE_M).all())
+    along, _ = _place(trace, line)
+    off = []
+    if lap.lap > 1 and lap.pit_out_ms is None:
+        off.append(along[0])
+    if lap.pit_in_ms is None and not lap.end_invented:
+        # The feed counts two laps as one now and then. A car that never left the line drove none.
+        driven = max(1, round(along[-1] / line.length_m))
+        off.append(along[-1] - driven * line.length_m)
+    return all(abs(metres) <= NEAR_LINE_M for metres in off)
 
 
 def _share_seen(sound: list[LapTrace], traces: list[LapTrace]) -> float:
@@ -263,8 +274,9 @@ def _only(lap: LapTrace, kept: np.ndarray) -> LapTrace:
 
 
 def _frames(stretch: np.ndarray) -> np.ndarray:
-    first, last = stretch[0, 0] * FRAMES_PER_SECOND, stretch[0, -1] * FRAMES_PER_SECOND
-    return np.arange(np.ceil(first), np.floor(last) + 1)
+    # The replay begins when the session does. The source can have cars on the clock before that.
+    first = max(0, stretch[0, 0] * FRAMES_PER_SECOND)
+    return np.arange(np.ceil(first), np.floor(stretch[0, -1] * FRAMES_PER_SECOND) + 1)
 
 
 def _run(stretch: np.ndarray) -> dict:

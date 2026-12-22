@@ -5,15 +5,13 @@ from itertools import accumulate
 
 import numpy as np
 
-from ..pack import LAPS_COVERED, NEAR_LINE_M
+from ..pack import LAPS_COVERED, MOVED_BACK_M, NEAR_LINE_M
 from .report import Check
 
 SHARE_NEAR = 0.99
 TOP_SPEED_KPH = 380
 LONGEST_STEP_M = 100
 """In a quarter of a second. Far more than a car covers, because the source places cars unevenly."""
-BACKWARDS_M, BACKWARDS_KPH = 10, 110
-"""A car turning into the pits slips back a few metres along the line it is leaving."""
 
 type Paths = dict[str, list[tuple[int, np.ndarray]]]
 """By driver: the first frame of each run, and progress in metres from there."""
@@ -68,17 +66,13 @@ def _movement(replay: dict) -> Check:
             fastest = max(fastest, speed)
             if speed > TOP_SPEED_KPH:
                 problems.append(f"{car['driver']} reaches {speed} km/h")
-            speeds = list(accumulate(run["speedKph"]))
-            backwards += sum(
-                step < -BACKWARDS_M and kph > BACKWARDS_KPH
-                for step, kph in zip(run["progressM"][1:], speeds[1:], strict=True)
-            )
+            backwards += sum(step < -MOVED_BACK_M for step in run["progressM"][1:])
             step = max((abs(step) for step in run["progressM"][1:]), default=0)
             longest = max(longest, step)
             if step > LONGEST_STEP_M:
                 problems.append(f"{car['driver']} moves {step} m in one frame")
     if backwards:
-        problems.append(f"cars go backwards at speed in {backwards} frames")
+        problems.append(f"cars are moved back in {backwards} frames")
     note = f"top speed {fastest} km/h, longest step {longest} m"
     return Check("movement is possible", tuple(problems), note)
 
