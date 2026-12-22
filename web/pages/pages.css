@@ -331,8 +331,7 @@ header::after {
   }
   .season-link span,
   .motto,
-  .lap-of,
-  .button-link span {
+  .lap-of {
     display: none;
   }
   header {
@@ -392,8 +391,7 @@ header::after {
   .lap-of,
   .flag:not([data-flag="red"]),
   .choice-name,
-  .choice-add span,
-  .button-link span {
+  .choice-add span {
     display: none;
   }
   .season-link {

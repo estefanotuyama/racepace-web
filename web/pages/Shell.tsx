@@ -1,11 +1,10 @@
-import { type ReactNode, useEffect, useState } from 'react'
-import { LinkIcon } from '../ui'
+import type { ReactNode } from 'react'
 import { type Part, useFrame } from './frame'
 
 type Props = {
   /** What the three views are called on a phone. */
   names: Record<Part, string>
-  /** What stands at the right of the header, before the link. */
+  /** What stands at the right of the header. */
   status?: ReactNode
   /** The list, the picture, the engineer and the timeline. */
   children: ReactNode
@@ -16,10 +15,7 @@ export function Shell({ names, status, children }: Props) {
   const { part, setPart } = useFrame()
   return (
     <>
-      <div className="status">
-        {status}
-        <CopyLink />
-      </div>
+      <div className="status">{status}</div>
       <main>{children}</main>
       <nav className="parts" aria-label="Views">
         {(['picture', 'list', 'engineer'] as const).map((one) => (
@@ -29,28 +25,6 @@ export function Shell({ names, status, children }: Props) {
         ))}
       </nav>
     </>
-  )
-}
-
-function CopyLink() {
-  const [isCopied, setIsCopied] = useState(false)
-  useEffect(() => {
-    if (!isCopied) return
-    const timer = setTimeout(() => setIsCopied(false), 2000)
-    return () => clearTimeout(timer)
-  }, [isCopied])
-  return (
-    <button
-      type="button"
-      className="button button-link"
-      onClick={async () => {
-        await navigator.clipboard.writeText(window.location.href)
-        setIsCopied(true)
-      }}
-    >
-      <LinkIcon />
-      <span aria-live="polite">{isCopied ? 'Copied' : 'Copy link'}</span>
-    </button>
   )
 }
 
