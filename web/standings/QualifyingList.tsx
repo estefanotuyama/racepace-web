@@ -1,3 +1,4 @@
+import { orderInPart, partReached } from '@racepace/core/analysis'
 import type { QualifyingSession } from '@racepace/core/session'
 import { useState } from 'react'
 import { lapTimeText } from '../ui'
@@ -12,25 +13,18 @@ type Props = {
 }
 
 const TABS = ['Result', 'Q1', 'Q2', 'Q3'] as const
+const PARTS = { Q1: 1, Q2: 2, Q3: 3 } as const
 
 /** Who qualified where, or the order of one part. Pressing a driver compares their lap. */
 export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }: Props) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Result')
-  const part = TABS.indexOf(tab) - 1
-  const lastPart = (driver: string) =>
-    session.result
-      .find((row) => row.driver === driver)
-      ?.segmentsMs.findLastIndex((ms) => ms !== null) ?? -1
   const rows =
-    part < 0
+    tab === 'Result'
       ? session.result.map(({ driver, segmentsMs }) => ({
           driver,
-          ms: segmentsMs.findLast((ms) => ms !== null) ?? null,
+          timeMs: segmentsMs.findLast((ms) => ms !== null) ?? null,
         }))
-      : session.result
-          .map(({ driver, segmentsMs }) => ({ driver, ms: segmentsMs[part] ?? null }))
-          .filter((row) => row.ms !== null)
-          .sort((x, y) => (x.ms ?? 0) - (y.ms ?? 0))
+      : orderInPart(session, PARTS[tab])
   return (
     <section className="standings" aria-label="Qualifying">
       <div className="tabs">
@@ -41,25 +35,27 @@ export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }
         ))}
       </div>
       <ol>
-        {rows.map(({ driver, ms }, i) => {
-          const went = lastPart(driver)
+        {rows.map(({ driver, timeMs }, i) => {
+          const reached = partReached(session, driver)
           const before = rows[i - 1]
-          const isCut = part < 0 && before && lastPart(before.driver) > went && went >= 0
+          const isCut = tab === 'Result' && before && partReached(session, before.driver) > reached
           return (
             <li key={driver}>
-              {isCut && <p className="list-note list-cut">Out in Q{went + 1}</p>}
+              {isCut && <p className="list-note list-cut">Out in Q{reached}</p>}
               <button
                 type="button"
-                className={ms === null ? 'row row-out' : 'row'}
+                className={timeMs === null ? 'row row-out' : 'row'}
                 aria-pressed={compared.includes(driver)}
-                disabled={ms === null}
+                disabled={timeMs === null}
                 onClick={() => onChoose(driver)}
               >
                 <span className="row-place">{i + 1}</span>
                 <span className="row-team" style={{ background: colourOf(driver) }} />
                 <span className="row-code">{driver}</span>
                 <span className="row-name">{nameOf(driver)}</span>
-                <span className="row-value">{ms === null ? 'No time' : lapTimeText(ms)}</span>
+                <span className="row-value">
+                  {timeMs === null ? 'No time' : lapTimeText(timeMs)}
+                </span>
               </button>
             </li>
           )

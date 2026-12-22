@@ -9,7 +9,7 @@ import { type View, viewSchema } from '@racepace/core/view'
 export type RaceView = Extract<View, { page: 'race' }>
 export type QualifyingView = Extract<View, { page: 'qualifying' }>
 export type PracticeView = Extract<View, { page: 'practice' }>
-type SeasonView = Extract<View, { page: 'season' }>
+export type SeasonView = Extract<View, { page: 'season' }>
 
 /** `/2026/abu-dhabi/race` in parts. Missing parts are null. */
 export type Place = { year: number; weekend: string | null; session: string | null }
@@ -106,7 +106,9 @@ export function qualifyingViewIn(
 ): QualifyingView {
   const asked = new URLSearchParams(search).get('laps')?.split(',') ?? []
   const [first, second] = asked.map((one) => {
-    const [driver, lap] = one.split('-')
+    const [driver = '', lap] = one.split('-')
+    // Without a number it is somebody who has no lap to show.
+    if (!lap) return session.entries.some((e) => e.driver === driver) ? { driver, lap: null } : null
     const row = session.laps.find((r) => r.driver === driver && `${r.lap}` === lap)
     return row && row.timeMs !== null ? { driver: row.driver, lap: row.lap } : null
   })
@@ -116,7 +118,7 @@ export function qualifyingViewIn(
 
 export function qualifyingAddress(view: QualifyingView, start: QualifyingView): string {
   const said = ({ first, second }: QualifyingView) =>
-    [first, second].map(({ driver, lap }) => `${driver}-${lap}`).join()
+    [first, second].map(({ driver, lap }) => (lap === null ? driver : `${driver}-${lap}`)).join()
   return withParts(`/${view.year}/${view.weekend}/${view.session}`, [
     ['laps', said(view) === said(start) ? null : said(view)],
   ])
@@ -130,7 +132,9 @@ export function practiceViewIn(
   const drivers = new URLSearchParams(search).get('drivers')?.split(',').filter(Boolean)
   if (!drivers) return start
   const entered = new Set(session.entries.map((entry) => entry.driver))
-  return { ...start, drivers: [...new Set(drivers)].filter((driver) => entered.has(driver)) }
+  return drivers.every((driver) => entered.has(driver))
+    ? { ...start, drivers: [...new Set(drivers)] }
+    : start
 }
 
 export function practiceAddress(view: PracticeView, start: PracticeView): string {

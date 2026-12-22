@@ -7,7 +7,7 @@ import { loadReplay, loadSession } from '../files'
 import { WeekendLink } from '../picker'
 import { SeasonList } from '../standings'
 import { PointsChart } from '../timeline'
-import { namesOf, seasonColours, weekendName } from '../ui'
+import { Catch, namesOf, seasonColours, weekendName } from '../ui'
 import { seasonAddress, seasonViewIn } from '../view'
 import { Welcome, wasWelcomed } from '../welcome'
 import { BackToMine, Brand, CopyLink, Shell } from './Shell'
@@ -78,13 +78,15 @@ export function SeasonPage({ season }: { season: Season }) {
       <SeasonList {...{ season, view, colourOf, nameOf, send }} />
       <section className="stage season-stage" aria-label="Weekends">
         {latest && (
-          <Suspense fallback={<p className="featured quiet">Loading the latest race</p>}>
-            <Featured
-              {...{ season, isTouring }}
-              weekend={latest}
-              onTourEnd={() => setIsTouring(false)}
-            />
-          </Suspense>
+          <Catch instead={() => <p className="featured quiet">The latest race didn’t load</p>}>
+            <Suspense fallback={<p className="featured quiet">Loading the latest race</p>}>
+              <Featured
+                {...{ season, isTouring }}
+                weekend={latest}
+                onTourEnd={() => setIsTouring(false)}
+              />
+            </Suspense>
+          </Catch>
         )}
         <ul className="weekends">
           {season.weekends.map((weekend) => (

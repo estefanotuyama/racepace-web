@@ -34,6 +34,11 @@ export function useScreen<V extends View>({
   // The address always describes what is on screen, so reload, back and share just work. It waits
   // for the screen to rest, because browsers limit how often it may change.
   const shown: V = { ...view, ...moving }
+  // Answers take seconds, so what is on screen then is read then.
+  const onScreen = useRef(shown)
+  useEffect(() => {
+    onScreen.current = shown
+  })
   const address = addressOf(shown)
   useEffect(() => {
     const timer = setTimeout(() => window.history.replaceState(null, '', address), 300)
@@ -51,7 +56,7 @@ export function useScreen<V extends View>({
   const show = (next: View) => {
     if (next.page !== view.page) return
     // Your own view is kept the way it was on screen.
-    if (!store.yours()) store.send({ do: 'restore', view: shown })
+    if (!store.yours()) store.send({ do: 'restore', view: onScreen.current })
     store.showEngineers(next as V)
     onShown?.(next as V)
   }
@@ -67,7 +72,7 @@ export function useScreen<V extends View>({
         }
       : null,
     engineer: {
-      readView: () => shown,
+      readView: () => onScreen.current,
       onAsk: () => {
         mayMove.current = true
       },

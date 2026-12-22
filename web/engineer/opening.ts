@@ -94,7 +94,7 @@ export function qualifyingOpening(
   const [winner, runnerUp] = [nameOf(first.driver), nameOf(second.driver)]
   return {
     title: `${winner} took pole${margin === null ? '' : ` by ${(margin / 1000).toFixed(3)} s`}`,
-    text: `${pole != null ? `The lap was ${lapTimeText(pole)}. ` : ''}${runnerUp} starts second.`,
+    text: `${pole != null ? `The lap was ${lapTimeText(pole)}. ` : ''}${runnerUp} was second.`,
     questions: [
       `Where did ${winner} find the time?`,
       `How much did ${winner} improve from Q2 to Q3?`,

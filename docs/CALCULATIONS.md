@@ -158,6 +158,11 @@ Each lap is a driver and a lap number, and they can be the same driver's.
 
 **On the chart:** `speedAround` is the speed at evenly spaced places around a lap, between the two nearest of those stored values. It only draws the line: the figures come from `compareLaps`.
 
+## The parts of qualifying: `orderInPart(session, part)`, `partReached(session, driver)`
+
+- **Order:** the drivers with an official time in that part, fastest first.
+- **Reached:** Q3 for the first ten of the result. Of the other entries, the same number goes out in Q1 and in Q2: five each with 20 cars, six each with 22. So a driver who went on but set no time is not shown as out too early.
+
 ## Long runs in practice: `longRuns(session, drivers)`
 
 For each driver and stint: laps with a time, without a pit time, and on a fully green track, no slower than 103.5% of the fastest of them. A deleted time counts. A stint with 6 or more such laps is a long run. Its figures are the tyre, the first counted lap, the number of counted laps and their median time. Runs are listed fastest first.

@@ -1,4 +1,10 @@
-import { compareLaps, getFacts, lapThatSet, speedAround } from '@racepace/core/analysis'
+import {
+  compareLaps,
+  getFacts,
+  lapThatSet,
+  speedAround,
+  WORTH_NAMING_KPH,
+} from '@racepace/core/analysis'
 import type { QualifyingSession, Replay, Season, Weekend } from '@racepace/core/session'
 import type { DriverLap } from '@racepace/core/view'
 import { type ReactNode, Suspense, use, useCallback, useMemo, useState } from 'react'
@@ -8,7 +14,7 @@ import { SessionTabs, WeekendPicker } from '../picker'
 import { createClock } from '../playback'
 import { QualifyingList } from '../standings'
 import { PlayButtons, SpeedChart, type Trace } from '../timeline'
-import { Chevron, coloursOf, lapTimeText, namesOf } from '../ui'
+import { Catch, Chevron, coloursOf, lapTimeText, namesOf } from '../ui'
 import { type QualifyingView, qualifyingAddress, qualifyingViewIn } from '../view'
 import { BackToMine, Brand, CopyLink, Shell } from './Shell'
 import { useScreen } from './useScreen'
@@ -40,17 +46,22 @@ export function QualifyingPage({ season, weekend, session, replay }: Props) {
   const pole = session.result[0]?.segmentsMs.findLast((ms) => ms !== null)
   const [first, second] = [timed(view.first), timed(view.second)]
   const back = goBack && <BackToMine goBack={goBack} />
+  const colours = [colourOf(view.first.driver), colourOf(view.second.driver)] as const
+  // Teammates share a colour, so the second lap gets a neutral one.
+  const secondColour = colours[0] === colours[1] ? 'var(--same-team)' : colours[1]
   const choices = (
     <>
       <LapChoice
-        {...{ session, nameOf, colourOf }}
+        {...{ session, nameOf }}
+        colour={colours[0]}
         label="First lap"
         lap={view.first}
         other={view.second}
         onChoose={(lap) => compare(lap, view.second)}
       />
       <LapChoice
-        {...{ session, nameOf, colourOf }}
+        {...{ session, nameOf }}
+        colour={secondColour}
         label="Second lap"
         lap={view.second}
         other={view.first}
@@ -64,7 +75,14 @@ export function QualifyingPage({ season, weekend, session, replay }: Props) {
   const missing = !replay
     ? 'Nobody recorded where the cars were in this session.'
     : 'One of these two has no lap to compare. Choose another in the list.'
-  const isReady = replay && first && second
+  const withoutLaps = (why: string) => (
+    <>
+      <p className="stage stage-note">{why}</p>
+      <section className="timeline laps-timeline" aria-label="Laps">
+        <div className="controls">{choices}</div>
+      </section>
+    </>
+  )
   return (
     <Shell
       {...{ part, setPart }}
@@ -86,28 +104,29 @@ export function QualifyingPage({ season, weekend, session, replay }: Props) {
         {...{ session, colourOf, nameOf }}
         compared={[view.first.driver, view.second.driver]}
         onChoose={(driver) => {
-          if (driver === view.first.driver) return
-          const next = comparisonOf(session, view.first.driver, driver)
+          if (first && driver === first.driver) return
+          const other = second && second.driver !== driver ? second.driver : undefined
+          const next = first
+            ? comparisonOf(session, first.driver, driver)
+            : comparisonOf(session, driver, other)
           compare(next.first, next.second)
         }}
       />
-      {isReady ? (
-        <Suspense fallback={<p className="stage stage-note">Loading both laps</p>}>
-          <Laps
-            // A new pair starts its own clock.
-            key={`${first.driver}${first.lap}${second.driver}${second.lap}`}
-            {...{ session, replay, first, second, nameOf, colourOf }}
-          >
-            {choices}
-          </Laps>
-        </Suspense>
+      {replay && first && second ? (
+        <Catch instead={() => withoutLaps('The laps didn’t load. The result still works.')}>
+          <Suspense fallback={<p className="stage stage-note">Loading both laps</p>}>
+            <Laps
+              // A new pair starts its own clock.
+              key={`${first.driver}${first.lap}${second.driver}${second.lap}`}
+              {...{ session, replay, first, second, nameOf }}
+              colours={[colours[0], secondColour]}
+            >
+              {choices}
+            </Laps>
+          </Suspense>
+        </Catch>
       ) : (
-        <>
-          <p className="stage stage-note">{missing}</p>
-          <section className="timeline laps-timeline" aria-label="Laps">
-            <div className="controls">{choices}</div>
-          </section>
-        </>
+        withoutLaps(missing)
       )}
       <EngineerPanel {...{ opening, nameOf }} {...engineer} hint="Ask about qualifying" />
     </Shell>
@@ -121,10 +140,11 @@ function Laps(props: {
   first: DriverLap
   second: DriverLap
   nameOf: (driver: string) => string
-  colourOf: (driver: string) => string
+  colours: readonly [string, string]
   children: ReactNode
 }) {
-  const { session, first, second, nameOf, colourOf, children } = props
+  const { session, first, second, nameOf, colours, children } = props
+  const [firstColour, secondColour] = colours
   const replay = use(props.replay)
   const comparison = useMemo(
     () => compareLaps(session, replay, first, second),
@@ -143,10 +163,8 @@ function Laps(props: {
         speeds: speedAround(replay, row, PLACES),
       }
     }
-    const [a, b] = [colourOf(first.driver), colourOf(second.driver)]
-    // Teammates share a colour, so the second lap is drawn in ink instead.
-    return [traceOf(first, a), traceOf(second, a === b ? 'var(--quiet-ink)' : b)] as const
-  }, [session, replay, first, second, nameOf, colourOf])
+    return [traceOf(first, firstColour), traceOf(second, secondColour)] as const
+  }, [session, replay, first, second, nameOf, firstColour, secondColour])
   const longest = Math.max(one?.lap.timeMs ?? 0, two?.lap.timeMs ?? 0)
   const [clock] = useState(() => createClock(0, longest, longest / 2, 1))
   if (!one || !two) return <p className="stage stage-note">Nobody knows when this lap started.</p>
@@ -161,8 +179,8 @@ function Laps(props: {
       <section className="stage" aria-label="Track">
         <LapMap {...{ replay, clock }} first={ghost(one, first)} second={ghost(two, second)} />
         <p className="stage-caption quiet">
-          Coloured where one car was over 5 km/h faster. The dot is {one.name}, the ring is{' '}
-          {two.name}. Both laps start at the same moment.
+          Coloured where one car was at least {WORTH_NAMING_KPH} km/h faster. The dot is {one.name},
+          the ring is {two.name}. Both laps start at the same moment.
         </p>
       </section>
       <div className="laps-timeline">
@@ -181,10 +199,10 @@ function LapChoice(props: {
   lap: QualifyingView['first']
   other: QualifyingView['first']
   nameOf: (driver: string) => string
-  colourOf: (driver: string) => string
+  colour: string
   onChoose: (lap: DriverLap) => void
 }) {
-  const { session, label, lap, other, nameOf, colourOf, onChoose } = props
+  const { session, label, lap, other, nameOf, colour, onChoose } = props
   const options = session.result.flatMap(({ driver }) =>
     ([3, 2, 1] as const).flatMap((segment) => {
       const number = lapThatSet(session, driver, segment)
@@ -196,7 +214,7 @@ function LapChoice(props: {
   const row = session.laps.find((one) => one.driver === lap.driver && one.lap === lap.lap)
   return (
     <label className="button choice">
-      <span className="swatch" style={{ background: colourOf(lap.driver) }} />
+      <span className="swatch" style={{ background: colour }} />
       <span className="choice-name">{nameOf(lap.driver)}</span>
       <span className="choice-code">{lap.driver}</span>
       {row?.segment ? ` Q${row.segment}` : ''}
@@ -209,6 +227,11 @@ function LapChoice(props: {
           if (chosen) onChoose({ driver: chosen.driver, lap: chosen.lap })
         }}
       >
+        {lap.lap === null && (
+          <option value={`${lap.driver} ${lap.lap}`} disabled>
+            {nameOf(lap.driver)}, no lap
+          </option>
+        )}
         {options.map((option) => (
           <option key={`${option.driver}${option.lap}`} value={`${option.driver} ${option.lap}`}>
             {nameOf(option.driver)}, Q{option.segment}
@@ -222,9 +245,10 @@ function LapChoice(props: {
 const timed = ({ driver, lap }: QualifyingView['first']): DriverLap | null =>
   lap === null ? null : { driver, lap }
 
-/** The laps that decided between two drivers, by default the first two. */
+/** The laps that decided between two drivers. Whoever is left open is the best of the others. */
 function comparisonOf(session: QualifyingSession, a?: string, b?: string): QualifyingView {
-  const [first, second] = [a, b].map((driver, i) => driver ?? session.result[i]?.driver)
+  const first = a ?? session.result[0]?.driver
+  const second = b ?? session.result.find((row) => row.driver !== first)?.driver
   if (!first || !second) throw new Error('Qualifying needs two drivers')
   const { view } = getFacts(session, [first, second])
   if (view.page !== 'qualifying') throw new Error('Qualifying facts show qualifying')

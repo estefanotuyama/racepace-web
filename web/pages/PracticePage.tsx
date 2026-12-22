@@ -108,19 +108,17 @@ export function PracticePage({ season, weekend, session }: Props) {
         </ol>
       </section>
       <section className="stage" aria-label="Long runs">
+        <p className="stage-head">
+          <b>Long runs, lap by lap</b>
+          {runs.length > 0 && <span className="quiet">Faster is higher</span>}
+          {goBack && (
+            <span className="controls-status">
+              <BackToMine goBack={goBack} />
+            </span>
+          )}
+        </p>
         {runs.length ? (
-          <>
-            <p className="stage-head">
-              <b>Long runs, lap by lap</b>
-              <span className="quiet">Faster is higher</span>
-              {goBack && (
-                <span className="controls-status">
-                  <BackToMine goBack={goBack} />
-                </span>
-              )}
-            </p>
-            <RunsChart runs={runs} />
-          </>
+          <RunsChart runs={runs} />
         ) : (
           <p className="stage-note">
             Nobody drove enough steady laps in a row to call it a long run.

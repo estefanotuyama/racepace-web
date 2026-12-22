@@ -1,0 +1,312 @@
+{
+ "at": "2026-12-22T06:30:05.542Z",
+ "commit": "db94a9a",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "a lap is only what a car did during it",
+ "tries": 3,
+ "stopped": null,
+ "judge": {
+  "usd": 0.0007823999999999999,
+  "calls": 3,
+  "inputTokens": 2014,
+  "cachedTokens": 0,
+  "outputTokens": 1162,
+  "payers": {
+   "developer": 3
+  }
+ },
+ "questions": [
+  {
+   "id": "pole-margin",
+   "group": "pace-and-gap",
+   "turns": [
+    "Where did Norris find the time to beat Russell to pole?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris beat Russell by {e2.by}. He built the advantage mainly in Sector 1, where he was faster by {e2.sectors.1.by}; he edged Sector 2 by {e2.sectors.2.by} too.",
+       "written": "Norris beat Russell by 0.204 s. He built the advantage mainly in Sector 1, where he was faster by 0.268 s; he edged Sector 2 by 0.022 s too."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Russell took Sector 3 by {e2.sectors.3.by}, but it wasn’t enough to offset Norris’s earlier gains.",
+       "written": "Russell took Sector 3 by 0.086 s, but it wasn’t enough to offset Norris’s earlier gains."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268, 0.022, 0.086"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00018450999999999998,
+      "calls": 3,
+      "inputTokens": 6007,
+      "cachedTokens": 5641,
+      "outputTokens": 183,
+      "payers": {
+       "developer": 3
+      }
+     },
+     "seconds": 7.3
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris beat Russell by {e2.by}. He made the difference in sector one, gaining {e2.sectors.1.by}; he added {e2.sectors.2.by} in sector two. Russell was faster in sector three by {e2.sectors.3.by}.",
+       "written": "Norris beat Russell by 0.204 s. He made the difference in sector one, gaining 0.268 s; he added 0.022 s in sector two. Russell was faster in sector three by 0.086 s."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e2"
+       ],
+       "text": "Norris was also faster through corners three and twelve, by {e2.corners.3.by} and {e2.corners.12.by}, respectively.",
+       "written": "Norris was also faster through corners three and twelve, by 6 km/h and 9 km/h, respectively."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_facts",
+       "input": {
+        "drivers": [
+         "NOR",
+         "RUS"
+        ]
+       }
+      },
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268, 0.022, 0.086"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025801,
+      "calls": 3,
+      "inputTokens": 6007,
+      "cachedTokens": 5641,
+      "outputTokens": 330,
+      "payers": {
+       "developer": 3
+      }
+     },
+     "seconds": 7.8
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Norris beat Russell by {e1.by}, finding most of it in sector one, where he was faster by {e1.sectors.1.by}. He also edged sector two by {e1.sectors.2.by}, while Russell was quicker in sector three by {e1.sectors.3.by}.",
+       "written": "Norris beat Russell by 0.204 s, finding most of it in sector one, where he was faster by 0.268 s. He also edged sector two by 0.022 s, while Russell was quicker in sector three by 0.086 s."
+      },
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Norris was faster through corners 3 and 12, by {e1.corners.3.by} and {e1.corners.12.by} respectively.",
+       "written": "Norris was faster through corners 3 and 12, by 6 km/h and 9 km/h respectively."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "compare_laps",
+       "input": {
+        "first": {
+         "driver": "NOR",
+         "segment": "Q3"
+        },
+        "second": {
+         "driver": "RUS",
+         "segment": "Q3"
+        }
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says 0.268 s",
+       "pass": true,
+       "why": "times said: 0.204, 0.268, 0.022, 0.086"
+      },
+      {
+       "name": "says /sectors? (1|one)|(first|opening) sector/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00015548,
+      "calls": 2,
+      "inputTokens": 3902,
+      "cachedTokens": 3608,
+      "outputTokens": 180,
+      "payers": {
+       "developer": 2
+      }
+     },
+     "seconds": 7.9
+    }
+   ]
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+import { WORTH_NAMING_KPH } from '@racepace/core/analysis'
 import type { Replay } from '@racepace/core/session'
 import type { DriverLap } from '@racepace/core/view'
 import { useEffect, useMemo, useRef } from 'react'
@@ -16,9 +17,6 @@ export type Ghost = {
 }
 
 type Props = { replay: Replay; clock: Clock; first: Ghost; second: Ghost }
-
-/** Colouring starts where one car is this much faster. */
-const WORTH_COLOURING_KPH = 5
 
 /** Two laps on one track, coloured where either was clearly faster. */
 export function LapMap({ replay, clock, first, second }: Props) {
@@ -82,7 +80,7 @@ function fasterStretches(first: Ghost, second: Ghost) {
   const found: { from: number; to: number; colour: string }[] = []
   for (let i = 0; i < length - 1; i++) {
     const [a, b] = [first.speeds[i], second.speeds[i]]
-    if (a == null || b == null || Math.abs(a - b) < WORTH_COLOURING_KPH) continue
+    if (a == null || b == null || Math.abs(a - b) < WORTH_NAMING_KPH) continue
     const colour = a > b ? first.colour : second.colour
     const [from, to] = [i / (length - 1), (i + 1) / (length - 1)]
     const open = found.at(-1)

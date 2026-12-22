@@ -7,7 +7,7 @@ const CORNER_REACH_M = 60
 /** Enough to reach over the finish line at both ends of a lap. */
 const AROUND_MS = 5_000
 /** Below this the difference is within what four samples a second can show. */
-const WORTH_NAMING_KPH = 5
+export const WORTH_NAMING_KPH = 5
 
 /** Where one qualifying lap beat another. Both can be the same driver's. */
 export function compareLaps(
@@ -133,4 +133,27 @@ export function speedAround(replay: Replay, lap: Lap, places: number): (number |
     }
     return null
   })
+}
+
+export type PartRow = { driver: string; timeMs: number }
+
+/** The order of Q1, Q2 or Q3 by its own times, fastest first. */
+export function orderInPart(session: QualifyingSession, part: 1 | 2 | 3): PartRow[] {
+  return session.result
+    .flatMap(({ driver, segmentsMs }) => {
+      const timeMs = segmentsMs[part - 1] ?? null
+      return timeMs === null ? [] : [{ driver, timeMs }]
+    })
+    .sort((x, y) => x.timeMs - y.timeMs)
+}
+
+const PLACES_IN_Q3 = 10
+
+/** The last part a driver qualified for, whether or not they set a time in it. */
+export function partReached(session: QualifyingSession, driver: string): 1 | 2 | 3 {
+  const place = session.result.find((row) => row.driver === driver)?.position
+  if (place === undefined) throw new Error(`${driver} is not in the result`)
+  const outInQ1 = Math.floor((session.entries.length - PLACES_IN_Q3) / 2)
+  if (place <= PLACES_IN_Q3) return 3
+  return place <= session.entries.length - outInQ1 ? 2 : 1
 }

@@ -5,7 +5,13 @@ export { findMoments } from './moments'
 export { comparePace } from './pace'
 export { withoutPenalty } from './penalty'
 export { longRuns, type SteadyRun, steadyRuns } from './practice'
-export { compareLaps, speedAround } from './qualifying'
+export {
+  compareLaps,
+  orderInPart,
+  partReached,
+  speedAround,
+  WORTH_NAMING_KPH,
+} from './qualifying'
 export {
   endOfLapMs,
   gapByLap,

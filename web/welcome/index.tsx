@@ -4,7 +4,7 @@ import { type ReactNode, Suspense, use, useEffect, useMemo, useRef, useState } f
 import { TrackMap } from '../map'
 import { createClock } from '../playback'
 import { GapPicture } from '../timeline'
-import { coloursOf, namesOf, paceText } from '../ui'
+import { Catch, coloursOf, namesOf, paceText } from '../ui'
 import { rememberWelcome } from './seen'
 
 export { SharedNote } from './SharedNote'
@@ -37,6 +37,7 @@ const STEPS = [
 /** Three steps, once, on the first visit. "Quick tour" opens them again. */
 export function Welcome({ season, session, replay, href, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   const [at, setAt] = useState(0)
   const step = STEPS[at] ?? STEPS[0]
   const isLast = at === STEPS.length - 1
@@ -44,20 +45,27 @@ export function Welcome({ season, session, replay, href, onClose }: Props) {
     dialog.current?.showModal()
     rememberWelcome()
   }, [])
+  // Each step is read out, and the keyboard goes on from its title.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it is the step that moves the focus
+  useEffect(() => title.current?.focus(), [at])
   const race = { season, session }
   return (
     <dialog ref={dialog} className="welcome" aria-labelledby="welcome-title" onClose={onClose}>
       <div className="welcome-picture">
         {at === 0 && replay && (
-          <Suspense fallback={<p className="quiet">Loading the cars</p>}>
-            <Cars {...race} replay={replay} />
-          </Suspense>
+          <Catch instead={() => <p className="quiet">The cars didn’t load</p>}>
+            <Suspense fallback={<p className="quiet">Loading the cars</p>}>
+              <Cars {...race} replay={replay} />
+            </Suspense>
+          </Catch>
         )}
         {at === 1 && <Gap {...race} />}
         {at === 2 && <Theory {...race} />}
       </div>
       <div className="welcome-words">
-        <h2 id="welcome-title">{step?.title}</h2>
+        <h2 ref={title} id="welcome-title" tabIndex={-1}>
+          {step?.title}
+        </h2>
         <p>{step?.text}</p>
         <div className="welcome-steps">
           <span className="dots" aria-hidden="true">

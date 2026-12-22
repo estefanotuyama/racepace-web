@@ -1,4 +1,4 @@
-import { behindFirst } from '@racepace/core/analysis'
+import { behindFirst, orderInPart, partReached } from '@racepace/core/analysis'
 import { expect, test } from 'vitest'
 import { sessionFixture } from '../fixtures'
 
@@ -10,8 +10,20 @@ test('the distance to the first, against the published times', () => {
 
   // Norris 1:27.470, Russell 1:27.674.
   expect(behindFirst(qualifying, 'RUS')).toBe(204)
-  // Verstappen went out in Q1, on another track than the one of Q3.
+  // Verstappen has no time in Q3.
   expect(behindFirst(qualifying, 'VER')).toBeNull()
   // Norris 1:25.178, Verstappen 1:25.319.
   expect(behindFirst(practice, 'VER')).toBe(141)
+})
+
+test('a driver who went on without setting a time is not out in the part before', () => {
+  const session = sessionFixture('2026-sao-paulo-qualifying')
+  if (session.kind !== 'qualifying') throw new Error('Wrong file')
+
+  // Verstappen was third in Q1, went on to Q2 and set no time there. He is 16th of 22.
+  expect(orderInPart(session, 1)[2]?.driver).toBe('VER')
+  expect(partReached(session, 'VER')).toBe(2)
+  // Colapinto, 17th, was the first of the six who went out in Q1.
+  expect(partReached(session, 'COL')).toBe(1)
+  expect(partReached(session, 'ALB')).toBe(3)
 })

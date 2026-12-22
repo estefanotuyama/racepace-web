@@ -7,6 +7,8 @@
   --grid: #cdd3ce;
   --ink: #15181a;
   --quiet-ink: #4c5458;
+  /* The second of two teammates, on the dark track and on the light page */
+  --same-team: #8a9499;
   --on-ink: #f4f6f3;
   --track: #2a2d30;
   --track-edge: #ffffff;
@@ -898,12 +900,12 @@ main {
 .runs-chart {
   margin: 8px 14px 10px;
 }
-.runs-chart polyline {
+.runs-chart path {
   fill: none;
   stroke-width: 1.3px;
   stroke-linejoin: round;
 }
-.run-chosen polyline {
+.run-chosen path {
   stroke-width: 3px;
 }
 .row-run {
@@ -1017,6 +1019,9 @@ main {
   letter-spacing: -0.01em;
   line-height: 1.15;
 }
+.welcome h2:focus {
+  outline: none;
+}
 .welcome-words > p {
   min-height: 48px;
   max-width: 34em;
@@ -1062,7 +1067,8 @@ main {
 .shared-note {
   position: absolute;
   top: 64px;
-  right: 20px;
+  /* Over the picture, because the headline beside it is what a newcomer reads first */
+  right: 360px;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -1086,6 +1092,9 @@ main {
 @media (max-width: 1100px) and (min-width: 760px) {
   main {
     grid-template-columns: 264px minmax(0, 1fr);
+  }
+  .shared-note {
+    right: 20px;
   }
   .engineer {
     grid-row: 3;

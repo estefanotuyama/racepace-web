@@ -12,7 +12,7 @@ export function RunsChart({ runs }: { runs: readonly Run[] }) {
   const isSmall = width > 0 && width < 500
   const height = isSmall ? 260 : 600
   const [left, right] = isSmall ? [40, 40] : [56, 60]
-  const longest = Math.max(1, ...runs.map((run) => run.laps.length))
+  const longest = Math.max(1, ...runs.map((run) => lapInRun(run, run.laps.at(-1))))
   const times = runs.flatMap((run) => run.laps.map((lap) => lap.ms))
   const [low, high] = [Math.min(...times) - 200, Math.max(...times) + 200]
   const bottom = height - BOTTOM
@@ -45,15 +45,31 @@ export function RunsChart({ runs }: { runs: readonly Run[] }) {
               key={`${run.driver}${run.laps[0]?.lap}`}
               className={run.isChosen ? 'run-chosen' : 'run'}
             >
-              <polyline
+              <path
                 stroke={run.isChosen ? run.colour : 'var(--line)'}
                 strokeDasharray={run.isDashed ? '7 5' : undefined}
-                points={run.laps.map(({ ms }, i) => `${x(i + 1)},${y(ms)}`).join(' ')}
+                d={run.laps
+                  .map((lap, i) => {
+                    // A lap taken easy leaves a gap in the line.
+                    const goesOn = run.laps[i - 1]?.lap === lap.lap - 1
+                    return `${goesOn ? 'L' : 'M'}${x(lapInRun(run, lap))} ${y(lap.ms)}`
+                  })
+                  .join('')}
               />
+              {run.isChosen &&
+                run.laps.map((lap) => (
+                  <circle
+                    key={lap.lap}
+                    cx={x(lapInRun(run, lap))}
+                    cy={y(lap.ms)}
+                    r={isSmall ? 2.5 : 3.5}
+                    fill={run.colour}
+                  />
+                ))}
               {run.isChosen && (
                 <text
                   className="label-end label-over"
-                  x={x(run.laps.length) + 8}
+                  x={x(lapInRun(run, run.laps.at(-1))) + 8}
                   y={y(run.laps.at(-1)?.ms ?? low) + 4}
                 >
                   {run.driver}
@@ -76,3 +92,7 @@ export function RunsChart({ runs }: { runs: readonly Run[] }) {
     </div>
   )
 }
+
+/** 1 for the first lap of the run. Laps that do not count are counted here. */
+const lapInRun = (run: Run, lap: Run['laps'][number] | undefined) =>
+  (lap?.lap ?? 1) - (run.laps[0]?.lap ?? 1) + 1
