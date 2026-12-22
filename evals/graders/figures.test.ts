@@ -11,6 +11,7 @@ test.each([
   ['Verstappen was faster by {e1.by} a lap.', []],
   ['He gained most from lap 40 to 58, after the stop on lap 34.', []],
   ['Norris took pole in Q3 of the 2026 race, round 20, with the best sector 1.', []],
+  ['His lap-14 stop cost him. Ele parou na volta 31.', []],
   ['He was faster by 0.257 s a lap.', ['0.257']],
   ['Norris made one stop, while Verstappen made two stops.', []],
   ['Norris made 1 stop and gained ten points.', ['1', 'ten points']],

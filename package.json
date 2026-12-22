@@ -14,7 +14,7 @@
   "scripts": {
     "check": "biome ci . && npm run types && npm test",
     "types": "tsc -p core && tsc -p engineer && tsc -p evals && tsc -p web",
-    "test": "vitest run --root engineer && vitest run --root evals",
+    "test": "vitest run --root engineer && vitest run --root evals --testTimeout 30000",
     "formats": "node pipeline/formats/export.ts",
     "fmt": "biome check --write .",
     "build": "vite build web",

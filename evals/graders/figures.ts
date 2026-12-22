@@ -30,7 +30,7 @@ const ORDINALS = [
 const REFERENCE = /\{[^}]*\}/g
 /** "Lap 40", "laps 40 to 58", "Q3", "round 19", "sector 1", "turn 5", "car 44" and years. */
 const NAMES =
-  /\b(?:laps?|rounds?|turns?|corners?|sectors?|segments?|cars?|formula|stints?|practice|phase)\s+\d+(?:(?:\s*(?:-|–|to|and|through|,)\s*)\d+)*|\bQ[123]\b|\bF1\b|\b20\d\d\b/gi
+  /\b(?:laps?|voltas?|rounds?|turns?|corners?|sectors?|segments?|cars?|formula|stints?|practice|phase)[\s-]+\d+(?:(?:\s*(?:-|–|to|and|through|,)\s*)\d+)*|\bQ[123]\b|\bF1\b|\b20\d\d\b/gi
 const NUMBER_WORD = WORDS.join('|')
 const MEASURED = `(?:${NUMBER_WORD})[- ](?:\\w+[- ])?(?:seconds?|tenths?|hundredths?|thousandths?|points?)`
 const FIGURE = new RegExp(`\\d+(?:[.,:]\\d+)*|\\b(?:${MEASURED})\\b`, 'gi')
@@ -54,7 +54,7 @@ export type Spoken = {
 }
 
 const COUNTED = new RegExp(
-  `\\b(${NUMBER_WORD})[- ]((?:\\w+[- ])?)(stops?|stopper|laps?|places?|positions?|wins?)\\b`,
+  `\\b(${NUMBER_WORD})[- ]((?:\\w+[- ])?)(stops?|stopper|laps?(?! times?)|places?|positions?|wins?)\\b`,
   'gi',
 )
 const STOPPED = /\bstopped (?:only |just )?(once|twice)\b/gi
