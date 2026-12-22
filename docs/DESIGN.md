@@ -1,0 +1,39 @@
+# RacePace design: what is settled
+
+Approved by Estéfano, 2026-12-21. Screens: [RacePace design](https://claude.ai/artifact/NuJy5XnNnZm6S7aVDSDjrk) (private). This page holds the decisions; the canvas holds the drawings.
+
+## Product
+- Portfolio piece, not a product for sale. Audience: a curious F1 fan, and someone at an AI lab with three minutes.
+- One layout everywhere: list, picture, engineer, timeline. The timeline measures laps (race, sprint), metres (qualifying), laps into a run (practice) or rounds (season). In practice the chart takes the middle and the strip below shows best laps.
+- The gap chart is the timeline. It is filled with the colour of whoever is ahead. Names sit outside it.
+- The engineer uses the same controls as the user. No free-form generated charts. "Back to my view" always works.
+- The engineer answers any question the race data can back up, and tries to disprove theories. Every claim is measured, inferred, or can't tell. Figures come from the calculation, never from the model. Under 5 comparable laps there is no number.
+- The driver's-eye 3D view is parked. The code must leave room for it.
+
+## Navigation
+- The bare address opens the season page. Any session is at most two presses away.
+- Addresses: `/2026`, `/2026/abu-dhabi`, `/2026/abu-dhabi/qualifying`, plus a view part that carries drivers, laps, rules and moment. "Copy link" is on every session screen.
+- First visit home: three-step welcome, once, can be skipped and reopened from "Quick tour". A shared link shows a small "New here?" note instead.
+
+## Look
+- Day only for now. Colours are named by role so a night theme can be added later.
+- Only teams, tyres and flags have colour. Type is Archivo. Corners 4 px, no shadows.
+- A team belongs to a season, a driver's team belongs to a session.
+
+## Facts from the data that the code must handle
+- 976 sessions, 2018 to 2026. Edge cases with real examples are on the canvas ("Edge cases").
+- Every car's position is snapped to one line. Sideways placement is never real.
+- A second-by-second gap is not reliable on close qualifying laps. Show speed and official sector gaps.
+- Laps during a red flag break the gap chart and must not be counted across.
+- Some records have no team, some races have no car positions, some team colours are white.
+- One race of positions and telemetry packs to about 2.3 MB.
+- Sources: TracingInsights on GitHub (2018 to 2026) and OpenF1 (2023 on). F1's own archive needs a login since October 2026.
+
+## Engineering, agreed 2026-12-21
+1. One prepared file per session, no Postgres.
+2. Python prepares the data on a schedule, never when someone visits.
+3. Calculations run in the browser, as a TypeScript package the agent shares.
+4. The agent is TypeScript and starts on GPT-6 Luna. If Luna is not good enough, use a stronger model.
+5. Evals are written before the agent, recorded, and published.
+
+The plan: [ARCHITECTURE.md](ARCHITECTURE.md), [ENGINEERING.md](ENGINEERING.md), [EVALS.md](EVALS.md). Prototypes: `prototypes/`.

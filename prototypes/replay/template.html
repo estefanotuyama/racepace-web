@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RacePace replay</title>
+<style>
+:root{--bg:#0c0e11;--pane:#14171c;--line:#262b33;--ink:#eceef1;--dim:#8b939f;--hot:#ffd23f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 "Helvetica Neue",Arial,sans-serif;height:100vh;display:grid;grid-template:auto 1fr auto/264px 1fr;overflow:hidden}
+header{grid-column:1/3;display:flex;gap:20px;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0;font-weight:600}#lap{font-size:16px;font-variant-numeric:tabular-nums}#flag{padding:2px 8px;border-radius:3px;font-weight:600}
+#tower{overflow:auto;border-right:1px solid var(--line);position:relative}
+.row{position:absolute;left:0;right:0;height:27px;display:grid;grid-template-columns:24px 4px 42px 1fr 20px;gap:8px;align-items:center;padding:0 12px 0 8px;cursor:pointer;transition:transform .35s;background:none;border:0;color:inherit;font:inherit;text-align:left;width:100%}
+.row:hover{background:var(--pane)}.row.on{background:#232832}.row.out{opacity:.38}.row i{height:17px;border-radius:1px}.row b{font-weight:600}.row span{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right}.row span:first-child{color:var(--ink)}
+.ty{width:17px;height:17px;border-radius:50%;border:2px solid;font-size:9px;font-weight:700;display:grid;place-items:center}
+main{position:relative;min-width:0;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}
+#tel{position:absolute;right:16px;top:16px;width:232px;background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:12px;display:none}
+#tel h2{font-size:14px;margin:0 0 2px}#tel p{margin:0 0 10px;color:var(--dim)}#tel .v{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}#tel .v b{font-size:24px;font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:5px 0 9px;overflow:hidden}.bar div{height:100%}
+footer{grid-column:1/3;display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+button.c{background:var(--pane);color:var(--ink);border:1px solid var(--line);border-radius:4px;height:32px;min-width:42px;font:inherit;cursor:pointer}button.c.on{border-color:var(--hot);color:var(--hot)}#play{width:68px}
+#scrub{position:relative;flex:1;height:32px;cursor:pointer;touch-action:none}#scrub canvas{border-radius:4px}#clock{font-variant-numeric:tabular-nums;width:62px;text-align:right}
+:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+@media(max-width:760px){body{grid-template:auto 1fr 190px auto/1fr}header,footer{grid-column:1;flex-wrap:wrap;gap:8px 14px}main{grid-row:2}#tower{grid-row:3;border:0;border-top:1px solid var(--line)}#scrub{order:9;flex-basis:100%}#tel{width:170px;right:8px;top:8px}}
+@media(prefers-reduced-motion:reduce){.row{transition:none}}
+</style></head><body>
+<header><h1 id="ttl"></h1><div id="lap"></div><div id="flag"></div></header>
+<div id="tower"></div><main><canvas id="map"></canvas><div id="tel"></div></main>
+<footer><button class="c" id="play">Play</button><span id="sp"></span><div id="scrub" role="slider" tabindex="0" aria-label="Race time"><canvas id="tl"></canvas></div><div id="clock"></div></footer>
+<script>
+const M=__META__,D="__DATA__",$=i=>document.getElementById(i);
+const TY={S:'#ff4b4b',M:'#ffd23f',H:'#e8eaed',I:'#4cc36a',W:'#4a90ff'};
+const ST={1:['Green','#1f7a3d','#fff'],2:['Yellow flag','#ffd23f','#111'],4:['Safety car','#ff9f1c','#111'],5:['Red flag','#d7263d','#fff'],6:['Virtual safety car','#ff9f1c','#111'],7:['VSC ending','#ff9f1c','#111']};
+let cars=[],now=0,playing=false,speed=10,sel=null,last=0,order=[],tOrder=0;
+(async()=>{
+ const bin=Uint8Array.from(atob(D),c=>c.charCodeAt(0));
+ const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ let o=0;const take=(T,n)=>{const a=new T(buf.slice(o,o+n*T.BYTES_PER_ELEMENT));o+=n*T.BYTES_PER_ELEMENT;return a};
+ const undo=a=>{for(let i=1;i<a.length;i++)a[i]+=a[i-1];return a};
+ cars=M.cars.map(c=>({...c,x:undo(take(Int16Array,c.f)),y:undo(take(Int16Array,c.f)),p:undo(take(Int32Array,c.f)),v:undo(take(Uint16Array,c.f)),th:take(Uint8Array,c.f),g:take(Uint8Array,c.f)}));
+ window.cars=cars;ui();
+ const q=new URLSearchParams(location.hash.slice(1));if(q.has('t'))now=+q.get('t');if(q.has('d'))sel=cars.find(c=>c.c===q.get('d'));
+ requestAnimationFrame(tick)})();
+const at=(c,a,t)=>{const f=Math.min(Math.max(t*M.hz,0),c.f-1),i=f|0,j=Math.min(i+1,c.f-1);return a[i]+(f-i)*(a[j]-a[i])};
+const gone=(c,t)=>t*M.hz>=c.f-1;
+const isOut=(c,t)=>gone(c,t)&&c.laps<M.laps-3;
+const prog=(c,t)=>isOut(c,t)?c.p[c.f-1]-1e9:gone(c,t)?c.laps*1e5:at(c,c.p,t);
+const ahead=(a,b)=>prog(b,now)-prog(a,now)||a.f-b.f;
+function when(c,p){let lo=0,hi=c.f-1;while(lo<hi){const m=(lo+hi)>>1;c.p[m]<p?lo=m+1:hi=m}return lo/M.hz}
+function lapOf(c,t){let l=1;for(const e of c.lapEnd)if(e!=null&&e<=t)l++;return Math.min(l,c.laps)}
+function ui(){
+ $('ttl').textContent=`${M.title} ${M.year}, race`;
+ for(const c of cars){const r=document.createElement('button');r.className='row';r.innerHTML=`<span></span><i style="background:${c.col}"></i><b>${c.c}</b><span></span><div class="ty"></div>`;r.title=c.n;r.onclick=()=>{sel=sel===c?null:c};$('tower').append(r);c.el=r}
+ for(const s of [1,5,10,30]){const b=document.createElement('button');b.className='c'+(s===speed?' on':'');b.textContent=s+'×';b.onclick=()=>{speed=s;for(const x of $('sp').children)x.classList.toggle('on',x===b)};$('sp').append(b,' ')}
+ $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+ const sc=$('scrub'),seek=e=>{const r=sc.getBoundingClientRect();now=Math.min(Math.max((e.clientX-r.left)/r.width,0),1)*(M.frames/M.hz)};
+ sc.onpointerdown=e=>{sc.setPointerCapture(e.pointerId);seek(e);sc.onpointermove=seek};sc.onpointerup=()=>sc.onpointermove=null;
+ onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}if(e.code==='ArrowRight')now+=10;if(e.code==='ArrowLeft')now=Math.max(0,now-10)};
+}
+function fit(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(cv.width!==(r.width*d|0)||cv.height!==(r.height*d|0)){cv.width=r.width*d;cv.height=r.height*d}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]}
+const A=M.rot*Math.PI/180,rot=(x,y)=>[x*Math.cos(A)-y*Math.sin(A),x*Math.sin(A)+y*Math.cos(A)];
+const RR=M.ref.map(p=>rot(...p)),xs=RR.map(p=>p[0]),ys=RR.map(p=>p[1]),bx=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+function tick(ts){
+ const dt=Math.min((ts-last)/1000,.1);last=ts;const end=M.frames/M.hz;if(playing)now=Math.min(now+dt*speed,end);
+ const [g,w0,h]=fit($('map')),w=sel&&w0>700?w0-250:w0,pad=46,seen=[],k=Math.min((w-2*pad)/(bx[1]-bx[0]),(h-2*pad)/(bx[3]-bx[2]));
+ const P=(x,y)=>{const[a,b]=rot(x,y);return[w/2+(a-(bx[0]+bx[1])/2)*k,h/2-(b-(bx[2]+bx[3])/2)*k]};
+ const st=M.status.filter(s=>s[0]<=now).pop(),S=ST[st?st[1]:1]||ST[1];
+ g.lineJoin='round';for(const[c,l]of[['#333a45',13],['#1b1f26',9]]){g.beginPath();M.ref.forEach((p,i)=>g[i?'lineTo':'moveTo'](...P(...p)));g.closePath();g.strokeStyle=c;g.lineWidth=l;g.stroke()}
+ const a=P(...M.ref[0]),b=P(...M.ref[3]),n=Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI/2;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(a[0]-10*Math.cos(n),a[1]-10*Math.sin(n));g.lineTo(a[0]+10*Math.cos(n),a[1]+10*Math.sin(n));g.stroke();
+ g.font='11px Helvetica Neue,Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#6d7684';const cx=w/2,cy=h/2;
+ for(const[c,x,y]of M.corners){const q=P(x,y),d=Math.hypot(q[0]-cx,q[1]-cy)||1;g.fillText(c,q[0]+(q[0]-cx)/d*19,q[1]+(q[1]-cy)/d*19)}
+ if(ts-tOrder>250||!order.length){tOrder=ts;order=[...cars].sort(ahead);tower(S)}
+ for(const c of [...order].reverse().sort((a,b)=>(a===sel)-(b===sel))){if(isOut(c,now))continue;const q=P(at(c,c.x,now),at(c,c.y,now)),on=c===sel;g.beginPath();g.arc(q[0],q[1],on?9:6.5,0,7);g.fillStyle=c.col;g.fill();g.lineWidth=on?3:1.5;g.strokeStyle=on?'#fff':'#0c0e11';g.stroke();
+  if((on||order.indexOf(c)<3)&&!seen.some(s=>Math.hypot(s[0]-q[0],s[1]-q[1])<30)){seen.push(q);g.font='600 11px Helvetica Neue,Arial';g.fillStyle='#fff';g.fillText(c.c,q[0],q[1]-17)}}
+ timeline(end);requestAnimationFrame(tick)}
+function tower(S){
+ const L=order[0],lp=prog(L,now);$('lap').textContent=`Lap ${lapOf(L,now)} of ${M.laps}`;const f=$('flag');f.textContent=S[0];f.style.background=S[1];f.style.color=S[2];
+ order.forEach((c,i)=>{const out=isOut(c,now),s=c.el.children;c.el.style.transform=`translateY(${i*27+6}px)`;c.el.classList.toggle('out',out);c.el.classList.toggle('on',c===sel);
+  const d=lp-prog(c,now);s[0].textContent=i+1;s[3].textContent=out?'Out':i?(d>=1e5?`+${d/1e5|0} lap${d>=2e5?'s':''}`:'+'+(gone(c,now)?c.lapEnd.at(-1)-L.lapEnd.at(-1):Math.max(0,now-when(L,prog(c,now)))).toFixed(1)):'Leader';
+  const y=(c.stints[lapOf(c,now)-1]||[0,'?'])[1];s[4].textContent=y;s[4].style.borderColor=s[4].style.color=TY[y]||'#888'});
+ $('clock').textContent=new Date(now*1000).toISOString().slice(11,19);
+ const t=$('tel');t.style.display=sel?'block':'none';if(sel){const c=sel,i=Math.min(now*M.hz|0,c.f-1),l=lapOf(c,now),lt=c.lapT[l-2];t.innerHTML=`<h2>${c.n}</h2><p>${c.t}</p><div class="v"><div><b>${c.v[i]}</b> km/h</div><div><b>${c.g[i]&15||'N'}</b> gear</div></div><br>Throttle<div class="bar"><div style="width:${c.th[i]}%;background:#4cc36a"></div></div>Brake<div class="bar"><div style="width:${c.g[i]&16?100:0}%;background:#ff4b4b"></div></div>Last lap <b>${lt?(lt/60|0)+':'+(lt%60).toFixed(3).padStart(6,'0'):'n/a'}</b>`}}
+function timeline(end){const[g,w,h]=fit($('tl'));g.fillStyle='#1b1f26';g.fillRect(0,0,w,h);M.status.forEach((s,i)=>{const c=ST[s[1]];if(s[1]==1||!c)return;const a=Math.max(s[0],0),b=(M.status[i+1]||[end])[0];if(b>0){g.fillStyle=c[1];g.fillRect(a/end*w,h-6,Math.max((b-a)/end*w,1),6)}});
+ const L=cars.find(c=>c.laps===M.laps);g.fillStyle='#4a5260';if(L)L.lapEnd.forEach((e,i)=>{if((i+1)%10===0){g.fillRect(e/end*w,0,1,h);g.font='10px Helvetica Neue,Arial';g.fillText(i+1,e/end*w+4,11)}});g.fillStyle='#ffd23f';g.fillRect(now/end*w-1,0,3,h)}
+</script></body></html>

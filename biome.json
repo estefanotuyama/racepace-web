@@ -1,0 +1,117 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["core/**", "engineer/**", "web/**", "*.json"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!zod", "!./**", "!../**"],
+                    "message": "core may use only zod and its own files (rule 1)."
+                  },
+                  {
+                    "group": ["**/engineer/**", "**/web/**", "../*/**"],
+                    "message": "core stays pure, and folders are used through their index (rules 1 and 6)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Date": "core has no clock, randomness or network (rule 1).",
+                  "performance": "core has no clock, randomness or network (rule 1).",
+                  "crypto": "core has no clock, randomness or network (rule 1).",
+                  "fetch": "core has no clock, randomness or network (rule 1).",
+                  "globalThis": "core has no clock, randomness or network (rule 1)."
+                }
+              }
+            }
+          },
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      },
+      "plugins": ["./no-randomness.grit"]
+    },
+    {
+      "includes": ["web/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@racepace/engineer", "@racepace/engineer/**", "**/../engineer/**"],
+                    "message": "web and engineer share only core (rule 2)."
+                  },
+                  {
+                    "group": ["../*/**", "./*/**"],
+                    "message": "Use a folder through its index (rule 6)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["engineer/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@racepace/web",
+                      "@racepace/web/**",
+                      "**/web/**",
+                      "react",
+                      "react-dom"
+                    ],
+                    "message": "web and engineer share only core (rule 2)."
+                  },
+                  {
+                    "group": ["../*/**", "./*/**"],
+                    "message": "Use a folder through its index (rule 6)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
