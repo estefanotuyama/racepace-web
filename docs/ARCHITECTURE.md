@@ -277,7 +277,7 @@ Each step ends with something to look at.
 | 8. Launch with 2026 | Dashboard and alerts working, limits tested by attacking them, "How it works" with real scores |
 | 9. The archive | 2018 to 2025, one season at a time |
 
-The old FastAPI, Postgres and React code is deleted in one commit after step 6. The unfinished June work in the main checkout is not used.
+The old FastAPI, Postgres and React app was deleted after step 7. The unfinished June work is not used.
 
 ## Smaller calls made here
 
