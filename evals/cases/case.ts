@@ -43,6 +43,8 @@ export type Check =
   /** A tool was called, with at least these inputs. */
   | { called: string; with?: Record<string, unknown> }
   | { mostCalls: number }
+  /** Calculations that were really made, which is what costs. */
+  | { mostCalculations: number }
   /** For wording only: a yes or no question to another model about the answer. */
   | { judge: string }
 

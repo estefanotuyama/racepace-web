@@ -23,7 +23,7 @@ import { type ToolSet, tool } from 'ai'
 import { z } from 'zod'
 import type { Desk } from './desk'
 
-export { type Desk, openDesk } from './desk'
+export { type Desk, MAX_CALCULATIONS, openDesk } from './desk'
 
 /** The prepared files behind the page the question was asked on. */
 export type Data = { season: Season; session: Session | null; replay: Replay | null }
@@ -146,7 +146,7 @@ function qualifyingTools(session: QualifyingSession, replay: Replay | null, desk
     ...(replay && {
       compare_laps: tool({
         description:
-          'Where one qualifying lap beat another: by sector, and by the lowest speed in each corner. The two laps can be the same driver in different parts of qualifying. It cannot see car setup, engine modes or the wind.',
+          'How much faster one qualifying lap was than another, and where: by sector, and by the lowest speed in each corner. The two laps can be the same driver in different parts of qualifying. It cannot see car setup, engine modes or the wind.',
         inputSchema: input,
         execute: async ({ first, second }) =>
           desk.keep(compareLaps(session, replay, find(first), find(second))),
@@ -219,7 +219,7 @@ function seasonTools(season: Season, desk: Desk): ToolSet {
 function factsTool(session: Session, desk: Desk) {
   return tool({
     description:
-      'The official result for the drivers you name: places, times, gaps and penalties, and in a race also points, stops and tyres. Use it before answering anything about what happened, including to check what the visitor takes for granted.',
+      'The official result for the drivers you name: places, times, gaps and penalties, and in a race also points, stops and tyres. A stop is listed on the lap that ended in the pits, so the next stint starts a lap later. Use it before answering anything about what happened, including to check what the visitor takes for granted.',
     inputSchema: z.strictObject({ drivers: z.array(driverIn(session)).min(1) }),
     execute: async ({ drivers }) => {
       const some = someOf(drivers)

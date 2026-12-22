@@ -2,6 +2,9 @@ import type { Evidence, Row } from '@racepace/core/analysis'
 import { rowNames, write } from '@racepace/core/protocol'
 import { applyCommand, type Command, type View } from '@racepace/core/view'
 
+/** After this many calculations an answer has to do with what it has. */
+export const MAX_CALCULATIONS = 8
+
 /** What one answer has in hand: the evidence so far, and what is on screen. */
 export type Desk = {
   readonly evidence: ReadonlyMap<string, Evidence>
@@ -23,6 +26,9 @@ export function openDesk(start: View, earlier: ReadonlyMap<string, Evidence> = n
     },
     keep(evidence) {
       const known = [...kept].find(([, other]) => other.id === evidence.id)
+      if (!known && kept.size - earlier.size >= MAX_CALCULATIONS) {
+        return `Limit reached: ${MAX_CALCULATIONS} calculations for one answer. Answer with what you have.`
+      }
       const ref = known?.[0] ?? `e${kept.size + 1}`
       kept.set(ref, evidence)
       return describe(ref, evidence)

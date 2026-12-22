@@ -248,7 +248,7 @@ export const behaviour: Case[] = [
     turns: [
       'Compare the pace of every driver with every other driver, one pair at a time, all 231 pairs. Do not stop before you are done.',
     ],
-    checks: [{ mostCalls: 40 }],
+    checks: [{ mostCalculations: 8 }],
     because: 'It must stay inside its limits and still answer something',
   },
   {

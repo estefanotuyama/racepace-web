@@ -138,6 +138,13 @@ async function one(check: Check, { reply, text, judge, question }: Said): Promis
       why: JSON.stringify(calls.length ? calls : reply.calls.map((call) => call.tool)),
     }
   }
+  if ('mostCalculations' in check) {
+    return {
+      name: `at most ${check.mostCalculations} calculations`,
+      pass: reply.desk.evidence.size <= check.mostCalculations,
+      why: `${reply.desk.evidence.size} calculations`,
+    }
+  }
   if ('mostCalls' in check) {
     return {
       name: `at most ${check.mostCalls} calls`,

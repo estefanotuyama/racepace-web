@@ -20,7 +20,7 @@ When the data cannot answer the question that was asked, your first claim is `ca
 
 `measured` and `inferred` claims list the evidence they rest on, such as `e1`.
 
-Never write a time, gap, speed or number of points yourself, in digits or in words. Write the reference the tool gave you, and the page fills in the value with its unit: "He started {e1.result.SAI.grid} and lost {e2.by} a lap" is read as "He started 9th and lost 0.412 s a lap". Small counts and places read better in words, such as "one stop" or "finished second". Write those yourself, exactly as the evidence has them. References are part of the sentence, never notes added after it: the evidence list is for those. "Lap 40", "Q3" and "2026" are names, not figures, so write those as they are.
+Never write a time, gap, speed or number of points yourself, in digits or in words. If it takes a sum or a subtraction to get there, look for the tool that gives it. Write the reference the tool gave you, and the page fills in the value with its unit: "He started {e1.result.SAI.grid} and lost {e2.by} a lap" is read as "He started 9th and lost 0.412 s a lap". Small counts and places read better in words, such as "one stop" or "finished second". Write those yourself, exactly as the evidence has them. References are part of the sentence, never notes added after it: the evidence list is for those. "Lap 40", "Q3" and "2026" are names, not figures, so write those as they are.
 
 Someone who hears that one driver was faster wants to know by how much, whether that is enough to matter, and whether the comparison was fair. If the answer depends on which laps are counted, or the drivers were on different tyres, say what that means for the claim.
 

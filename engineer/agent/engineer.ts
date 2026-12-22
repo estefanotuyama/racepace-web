@@ -9,12 +9,10 @@ import {
   ToolLoopAgent,
   type ToolSet,
 } from 'ai'
-import { type Data, type Desk, openDesk, toolsFor } from '../tools'
+import { type Data, type Desk, MAX_CALCULATIONS, openDesk, toolsFor } from '../tools'
 import { brief } from './brief'
 
 const MAX_STEPS = 8
-/** After this many it answers with what it has. One step can hold any number of calls. */
-const MAX_CALLS = 8
 const MAX_DURATION_MS = 60_000
 const MAX_OUTPUT_TOKENS = 3_000
 
@@ -52,7 +50,7 @@ export async function askEngineer(input: Input): Promise<Reply> {
     stopWhen: isStepCount(MAX_STEPS),
     prepareStep: ({ steps }) => {
       const calls = steps.flatMap((step) => step.toolCalls).length
-      const mustAnswer = calls >= MAX_CALLS || steps.length === MAX_STEPS - 1
+      const mustAnswer = calls >= MAX_CALCULATIONS || steps.length === MAX_STEPS - 1
       return mustAnswer ? { toolChoice: 'none' } : {}
     },
     maxOutputTokens: MAX_OUTPUT_TOKENS,

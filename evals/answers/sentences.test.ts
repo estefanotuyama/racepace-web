@@ -1,6 +1,6 @@
 import { comparePace, explainGap, getFacts } from '@racepace/core/analysis'
 import { fillIn } from '@racepace/core/protocol'
-import { openDesk } from '@racepace/engineer/tools'
+import { MAX_CALCULATIONS, openDesk } from '@racepace/engineer/tools'
 import { expect, test } from 'vitest'
 import { sessionFixture } from '../fixtures'
 import { placeOf } from '../places'
@@ -49,4 +49,14 @@ test('evidence keeps its name in the next question, so old answers still read ri
   expect(fillIn('{e1.by}, then {e2.by}', second.evidence, (code) => code).text).toBe(
     '0.257 s, then 0.057 s',
   )
+})
+
+test('one answer cannot run up calculations without end, however it asks for them', () => {
+  const desk = openDesk(placeOf('abu-dhabi-race').view)
+  const others = race.entries.map((entry) => entry.driver).filter((driver) => driver !== 'VER')
+  const told = others.map((other) =>
+    desk.keep(comparePace(race, 'VER', other, { laps: null, rules: [] })),
+  )
+  expect(desk.evidence.size).toBe(MAX_CALCULATIONS)
+  expect(told.at(-1)).toContain('Limit reached')
 })
