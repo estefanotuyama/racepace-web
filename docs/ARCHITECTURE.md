@@ -1,6 +1,6 @@
 # RacePace architecture
 
-Status: approved 2026-12-21. Step 1 of the order of work is built.
+Status: approved 2026-12-21. Steps 1 and 2 of the order of work are built.
 Related: [DESIGN.md](DESIGN.md) (what we build), [ENGINEERING.md](ENGINEERING.md) (rules for the code), [EVALS.md](EVALS.md) (how we know the engineer is good).
 
 ## Five ideas that shape everything
@@ -68,14 +68,39 @@ Times are whole milliseconds, distances are metres, and the unit is in the name:
 | File | Holds | Size | Read by |
 |---|---|---|---|
 | `season` | Calendar, teams, points by round | small | both |
-| `session` | Entries, laps, intervals, notices, result | about 31 KB zipped for laps and notices (Abu Dhabi 2026) | both |
-| `replay` | Positions with height, speed, throttle, gear | about 2.3 MB for a race | browser, and the engineer only to compare qualifying laps |
+| `session` | Entries, laps, intervals, notices, result | 39 KB zipped (Abu Dhabi 2026) | both |
+| `replay` | The track line with height, and each car's place on it, speed, throttle, gear and braking | about 0.9 MB zipped for a race | browser, and the engineer only to compare qualifying laps |
 
 - The format is defined once, in `core/session/`, and exported for Python. The pipeline checks each file against it before publishing.
 - File names contain a fingerprint of their content, so they can be cached forever. A late penalty makes a new file and the season file points to it.
 - Every file carries its format version. After a format change files are rebuilt from the sources, never patched.
 - Each session says what it lacks, such as car positions, and the screen shows that.
 - Publishing is the last step and updates the season file last. If a check fails, nothing changes for visitors.
+
+### What the data taught us
+
+Found while comparing every session with its official result.
+
+| Problem | What the pipeline does |
+|---|---|
+| The live clock is often a few hundredths off, and in a few races a minute | Adds up a driver's lap times, unless one is missing or they do not lead to the official race time |
+| About one official lap time in 2,500 is wrong | Corrects it when the sectors and the live clock agree with each other against it |
+| The live feed skipped a lap of five cars in Bahrain 2018 | Moves their later rows back to the right lap |
+| The track is reported clear minutes after a red flag, long before the restart | Keeps the red flag until the session runs again |
+| Results change months later (Monaco 2026) | Reads the official record, not a mirror of it. Downloads are kept, so a scheduled run starts clean |
+| Some cars lose their position and stand on one spot at 150 km/h | Treats the position as missing, and marks cars the replay cannot show |
+| A total time can include a lap the official count leaves out (Sainz, Britain 2026) | Never explains a difference of more than 50 s as a penalty |
+
+### Sessions of 2026 that do not pass yet
+
+98 of 115 pass without car positions, which were checked for five. In the other 17 the sources contradict each other, so they are settled one by one before launch:
+
+- **Times of a disqualified driver, or another lap the official result leaves out:** qualifying in Miami, Belgium, Bahrain, Mexico City and Abu Dhabi, and practice in Australia (2) and Spain (2 and 3).
+- **An official time we have no lap for:** sprint qualifying in Singapore, practice 1 in the United States.
+- **A driver without a place:** qualifying in Australia and Spain, sprint qualifying in Miami.
+- **Sainz's official time:** in Britain it includes a lap the official count leaves out, and in the Netherlands it is 1.6 s off, where Lindblad's clock is also wrong on lap 5.
+- **A time penalty replaced by a drive-through:** Russell in Monaco.
+- **No official result at all:** practice 1 in Las Vegas, stopped after 18 laps.
 
 ### Evidence
 

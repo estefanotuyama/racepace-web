@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 2018,
+      "maximum": 9007199254740991
+    },
+    "weekend": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "session": {
+      "type": "string",
+      "enum": [
+        "practice-1",
+        "practice-2",
+        "practice-3",
+        "sprint-qualifying",
+        "sprint",
+        "qualifying",
+        "race"
+      ]
+    },
+    "framesPerSecond": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "startMs": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "track": {
+      "type": "object",
+      "properties": {
+        "lengthM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "line": {
+          "minItems": 3,
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "rotationDeg": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "corners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "trackM": {
+                "type": "number"
+              },
+              "xM": {
+                "type": "number"
+              },
+              "yM": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "label",
+              "trackM",
+              "xM",
+              "yM"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "lengthM",
+        "line",
+        "rotationDeg",
+        "corners"
+      ],
+      "additionalProperties": false
+    },
+    "cars": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "driver": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "runs": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startFrame": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "progressM": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "leftM": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "speedKph": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "throttlePct": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "gear": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "braking": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "startFrame",
+                "progressM",
+                "leftM",
+                "speedKph",
+                "throttlePct",
+                "gear",
+                "braking"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "driver",
+          "runs"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "formatVersion",
+    "year",
+    "weekend",
+    "session",
+    "framesPerSecond",
+    "startMs",
+    "track",
+    "cars"
+  ],
+  "additionalProperties": false
+}

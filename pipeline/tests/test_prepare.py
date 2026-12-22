@@ -1,0 +1,152 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from pipeline.prepare import prepare
+
+SESSIONS = {
+    "a normal race with a penalty after the finish": (2026, "abu-dhabi/race"),
+    "a race stopped by a red flag": (2026, "mexico-city/race"),
+    "a wet sprint with missing lap times": (2026, "singapore/sprint"),
+    "a race whose clock and teams have holes": (2018, "bahrain/race"),
+    "a wet qualifying stopped twice, without official times": (2026, "sao-paulo/qualifying"),
+    "a practice without teams": (2026, "canadian/practice-1"),
+    "a race two cars never started": (2026, "australian/race"),
+}
+
+
+def published(folder: Path, year: int, place: str) -> dict:
+    season = json.loads((folder / f"{year}.json").read_text())
+    weekend_id, _, session_id = place.partition("/")
+    weekend = next(w for w in season["weekends"] if w["id"] == weekend_id)
+    files = next(s for s in weekend["sessions"] if s["id"] == session_id)["files"]
+    return json.loads((folder / files["session"]).read_text())
+
+
+def of(rows: list[dict], driver: str) -> dict:
+    return next(row for row in rows if row["driver"] == driver)
+
+
+@pytest.mark.parametrize(("year", "place"), SESSIONS.values(), ids=SESSIONS)
+def test_awkward_sessions_match_the_official_result(downloads, tmp_path, year, place):
+    report = prepare(downloads, tmp_path / "out", year, [place])
+
+    assert [c for checks in report.checks.values() for c in checks if not c.passed] == []
+    assert published(tmp_path / "out", year, place)["laps"]
+
+
+def test_a_penalty_after_the_finish_is_kept_apart_from_the_gap_on_the_road(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["abu-dhabi/race"])
+    result = published(tmp_path, 2026, "abu-dhabi/race")["result"]
+
+    # Officially Norris is fifth, 13.790 s back. He crossed fourth, ahead of Russell's 9.533 s.
+    norris, russell = of(result, "NOR"), of(result, "RUS")
+    assert (norris["position"], norris["gapMs"], norris["penaltyMs"]) == (5, 13_790, 5_000)
+    assert norris["roadGapMs"] < russell["roadGapMs"] == 9_533
+    # Gasly served his in the pits, so nothing was added.
+    assert of(result, "GAS")["penaltyMs"] == 0
+
+
+def test_a_red_flag_lasts_until_the_restart(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["mexico-city/race"])
+    race = published(tmp_path, 2026, "mexico-city/race")
+
+    # The feed says the track is clear after two minutes. The race restarted after 39.
+    (red,) = [i for i in race["intervals"] if i["state"] == "red"]
+    assert (red["startMs"], red["endMs"]) == (7_048_360, 9_386_504)
+    stopped = [lap for lap in race["laps"] if lap["driver"] == "VER" and "red" in lap["track"]]
+    assert [lap["lap"] for lap in stopped] == [45, 46]
+
+
+def test_a_lap_with_a_stoppage_carries_the_red_flag_for_every_car(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["mexico-city/race"])
+    race = published(tmp_path, 2026, "mexico-city/race")
+
+    # Bearman retired later, so he has no official race time and his clock was once built apart.
+    long = [lap for lap in race["laps"] if (lap["timeMs"] or 0) > 30 * 60_000]
+    assert "BEA" in {lap["driver"] for lap in long}
+    assert all("red" in lap["track"] for lap in long)
+
+
+def test_a_retired_car_has_no_end_on_its_last_lap(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["mexico-city/race"])
+    laps = [
+        lap
+        for lap in published(tmp_path, 2026, "mexico-city/race")["laps"]
+        if lap["driver"] == "STR"
+    ]
+
+    # Officially he completed 5 laps. The source adds two more with invented ends.
+    assert [lap["endMs"] is None for lap in laps] == [False] * 5 + [True]
+
+
+def test_a_race_whose_feed_clock_is_a_minute_off_still_gets_the_official_gaps(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2018, ["bahrain/race"])
+    race = published(tmp_path, 2018, "bahrain/race")
+
+    assert of(race["result"], "GAS")["roadGapMs"] == pytest.approx(62_234, abs=200)
+    assert race["lacks"] == ["notice-times"]
+    assert not any(entry["hasPositions"] for entry in race["entries"])
+
+
+def test_teams_lost_by_one_source_come_from_the_other(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["canadian/practice-1"])
+    entries = published(tmp_path, 2026, "canadian/practice-1")["entries"]
+
+    assert of(entries, "HAM")["team"] == "ferrari"
+
+
+def test_nothing_is_published_when_a_check_fails(downloads, tmp_path):
+    out = tmp_path / "out"
+    prepare(downloads, out, 2026, ["abu-dhabi/race"])
+    before = {path: path.read_bytes() for path in out.rglob("*.json")}
+
+    # Piastri's official time, moved by one second.
+    for page in downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/results/*"):
+        page.write_text(page.read_text().replace('"5258307"', '"5259307"'))
+    report = prepare(downloads, out, 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for checks in report.checks.values() for c in checks if not c.passed]
+    assert "finish times match the official times" in failed
+    assert {path: path.read_bytes() for path in out.rglob("*.json")} == before
+
+
+@pytest.mark.parametrize(
+    ("page", "right", "wrong", "check"),
+    [
+        # Piastri's race time, 125 s more: one lap too many, not a penalty.
+        ("results/*", '"5258307"', '"5383307"', "finish times match the official times"),
+        # Antonelli's points after the last round.
+        ("23/driverstandings/*", '"442"', '"441"', "points add up to the standings"),
+    ],
+)
+def test_a_wrong_official_figure_is_caught(downloads, tmp_path, page, right, wrong, check):
+    for path in downloads.folder.glob(f"api.jolpi.ca/ergast/f1/2026/{page}"):
+        path.write_text(path.read_text().replace(right, wrong))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    assert check in [c.name for checks in report.checks.values() for c in checks if not c.passed]
+
+
+def test_a_season_without_its_last_round_is_refused(downloads, tmp_path):
+    (weekends,) = downloads.folder.glob("api.github.com/repos/TracingInsights/2026/git/trees/main")
+    weekends.write_text(weekends.read_text().replace("Abu Dhabi Grand Prix", "Abu Dhabi"))
+    report = prepare(downloads, tmp_path / "out", 2026, ["mexico-city/race"])
+
+    assert [c.name for c in report.checks["season"] if not c.passed] == [
+        "every round is there once"
+    ]
+
+
+def test_a_wrong_lap_time_does_not_move_a_retired_car(downloads, tmp_path):
+    # Stroll retired in Australia, so no official race time can confirm his laps.
+    (laps,) = downloads.folder.glob("**/2026/main/Australian Grand Prix/Race/session_laptimes.json")
+    table = json.loads(laps.read_text())
+    row = next(i for i, d in enumerate(table["drv"]) if d == "STR" and table["lap"][i] == 34)
+    table["time"][row] += 20
+    laps.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["australian/race"])
+
+    failed = [c for c in report.checks["australian/race"] if not c.passed]
+    assert [c.name for c in failed] == ["lap times match the clock"]

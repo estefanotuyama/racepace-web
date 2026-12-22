@@ -21,3 +21,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check
+      # The formats Python checks against must be the ones the site reads.
+      - run: npm run formats && git diff --exit-code pipeline/formats
+
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --project pipeline --locked
+      - run: uv run --project pipeline ruff check pipeline
+      - run: uv run --project pipeline ruff format --check pipeline
+      - run: uv run --project pipeline pytest pipeline
