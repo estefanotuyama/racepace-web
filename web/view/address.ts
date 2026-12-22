@@ -14,7 +14,9 @@ export type SeasonView = Extract<View, { page: 'season' }>
 /** `/2026/abu-dhabi/race` in parts. Missing parts are null. */
 export type Place = { year: number; weekend: string | null; session: string | null }
 
-export const LATEST_YEAR = 2026
+/** Every season that has files, the latest first. A new one is added here when they are ready. */
+export const YEARS = [2026, 2025] as const
+export const LATEST_YEAR = YEARS[0]
 
 export function placeIn(pathname: string): Place {
   const [year, weekend, session] = pathname.split('/').filter(Boolean)

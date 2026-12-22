@@ -33,7 +33,7 @@ Approved by Estéfano, 2026-12-21. Screens: [RacePace design](https://claude.ai/
 - **Pressing a driver in a list adds them, and pressing them again takes them out.** A race and a qualifying compare exactly two. With one place free, the old comparison fades and the page asks for a driver. With both taken, another driver replaces the second.
 - A weekend is called by its city, with the first three of the race.
 - Another weekend opens the same kind of session as the one on screen.
-- The year becomes a choice when there is a second season. Until then it is not a button.
+- Every season is one press away on the season page, and inside the list of weekends on every other page.
 
 ## Look
 - Day only for now. Colours are named by role so a night theme can be added later.

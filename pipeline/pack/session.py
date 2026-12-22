@@ -1,6 +1,7 @@
 """Builds the session file from what the sources say."""
 
 import re
+from dataclasses import replace
 
 from ..sources import (
     OfficialPracticeRow,
@@ -15,6 +16,10 @@ from .clock import LapSpan, RaceClock, feed_spans, nearest_penalty, race_clock
 from .track_state import intervals, states_during
 from .version import FORMAT_VERSION
 
+SECTOR_ERROR_MS = 3
+FASTER_LAP_TAKEN = {(2025, "emilia-romagna", "BEA")}
+"""Their best lap was taken away after a review. Bearman's in Imola ended as the red flag came out.
+Without a name here, a lap faster than the official best is an error of the timing source."""
 DRIVER_IN_TEXT = re.compile(r"\(([A-Z]{3})\)")
 
 Official = (
@@ -41,8 +46,12 @@ def pack_session(
     timeline = intervals(source)
 
     extra: dict = {}
+    taken: set[tuple[str, int]] = set()
     if kind in {"race", "sprint"}:
-        rows = {driver_of[row.number]: row for row in official}
+        rows = {
+            driver_of[row.number]: _with_laps(row, driver_of[row.number], source)
+            for row in official
+        }
         clock = race_clock(source.laps, rows)
         spans = clock.spans
         result = _race_result(rows, clock)
@@ -53,6 +62,16 @@ def pack_session(
     else:
         spans = feed_spans(source.laps)
         result = [_timed_result(driver_of[row.number], row) for row in official]
+        if kind != "practice":
+            taken = _times_taken_away(
+                source,
+                {driver_of[row.number]: row for row in official},
+                {
+                    driver
+                    for at, where, driver in FASTER_LAP_TAKEN
+                    if (at, where) == (year, weekend)
+                },
+            )
 
     no_times = any(notice.at_ms is None for notice in source.notices)
     return {
@@ -73,7 +92,7 @@ def pack_session(
             for entry in source.entries
         ],
         "laps": [
-            _lap(lap, spans[lap.driver, lap.lap], timeline)
+            _lap(lap, spans[lap.driver, lap.lap], timeline, (lap.driver, lap.lap) in taken)
             for lap in source.laps
             if (lap.driver, lap.lap) in spans
         ],
@@ -85,14 +104,14 @@ def pack_session(
     }
 
 
-def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict]) -> dict:
+def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict], is_taken: bool) -> dict:
     return {
         "driver": lap.driver,
         "lap": lap.lap,
         "startMs": span.start_ms,
         "endMs": span.end_ms,
         "timeMs": lap.time_ms,
-        "sectorsMs": list(lap.sectors_ms),
+        "sectorsMs": list(lap.sectors_ms) if _adds_up(lap) else [None, None, None],
         "tyre": lap.tyre,
         "tyreAgeLaps": lap.tyre_age,
         "stint": lap.stint,
@@ -100,9 +119,16 @@ def _lap(lap: SourceLap, span: LapSpan, timeline: list[dict]) -> dict:
         "pitInMs": lap.pit_in_ms,
         "pitOutMs": lap.pit_out_ms,
         "track": states_during(timeline, span.start_ms, span.end_ms),
-        "deleted": lap.deleted,
+        "deleted": True if is_taken else lap.deleted,
         "segment": lap.segment,
     }
+
+
+def _adds_up(lap: SourceLap) -> bool:
+    """When the sectors are not the lap, one of the three is wrong and nobody knows which."""
+    if lap.time_ms is None or None in lap.sectors_ms:
+        return True
+    return abs(sum(lap.sectors_ms) - lap.time_ms) <= SECTOR_ERROR_MS
 
 
 def _notice(notice: SourceNotice, driver_of: dict[int, str]) -> dict:
@@ -118,6 +144,42 @@ def _notice(notice: SourceNotice, driver_of: dict[int, str]) -> dict:
     }
 
 
+def _times_taken_away(
+    source: SourceSession, official: dict[str, OfficialQualifyingRow], reviewed: set[str]
+) -> set[tuple[str, int]]:
+    """Qualifying laps that lost their time after the timing screens had shown it. Two sources have
+    to agree on what is left, because a hole in one of them looks the same.
+
+    The driver was disqualified and has no times. Or they took part in a part they had not reached,
+    as Hulkenberg in Bahrain 2025. Or it is a known case: `reviewed` holds those drivers.
+    """
+    # Ten cars reach the third part, and half of the others go out in each of the first two. Teams
+    # are counted, because a car that sets no time or stays in the garage is missing elsewhere.
+    cars = 2 * len({entry.team_name for entry in source.entries})
+    admitted = {1: cars, 2: 10 + (cars - 10) // 2, 3: 10}
+    taken = set()
+    for driver, row in official.items():
+        if not row.confirmed:
+            continue
+        for lap in source.laps:
+            if lap.driver != driver or lap.segment is None or not _is_flying(lap):
+                continue
+            best = row.segments_ms[lap.segment - 1]
+            if best is None:
+                is_taken = not any(row.segments_ms) or row.position > admitted[lap.segment]
+            else:
+                is_taken = driver in reviewed and lap.time_ms < best
+            if is_taken:
+                taken.add((driver, lap.lap))
+    return taken
+
+
+def _is_flying(lap: SourceLap) -> bool:
+    """A lap that began or ended in the pits never counted, so nobody took its time away."""
+    ended_in_pits = None not in (lap.pit_in_ms, lap.end_ms) and lap.pit_in_ms < lap.end_ms
+    return lap.time_ms is not None and lap.pit_out_ms is None and not ended_in_pits
+
+
 def _timed_result(driver: str, row: OfficialQualifyingRow | OfficialPracticeRow) -> dict:
     best = (
         {"segmentsMs": list(row.segments_ms)}
@@ -125,6 +187,18 @@ def _timed_result(driver: str, row: OfficialQualifyingRow | OfficialPracticeRow)
         else {"bestMs": row.best_ms}
     )
     return {"driver": driver, "position": row.position, **best}
+
+
+def _with_laps(row: OfficialRaceRow, driver: str, source: SourceSession) -> OfficialRaceRow:
+    """Where the record has no number of laps, the ones the timing source saw completed."""
+    if row.laps is not None:
+        return row
+    done = [
+        lap.lap
+        for lap in source.laps
+        if lap.driver == driver and lap.end_ms is not None and not lap.end_invented
+    ]
+    return replace(row, laps=max(done, default=0))
 
 
 def _race_result(official: dict[str, OfficialRaceRow], clock: RaceClock) -> list[dict]:

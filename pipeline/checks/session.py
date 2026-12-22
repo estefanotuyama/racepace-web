@@ -1,12 +1,14 @@
 """Compares a packed session with the official result, which is always right."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from itertools import pairwise
 
-from ..pack import CLOCK_ERROR_MS, nearest_penalty
+from ..pack import CLOCK_ERROR_MS, SECTOR_ERROR_MS, nearest_penalty
 from .report import Check
 
-SECTOR_ERROR_MS = 3
+CANCELLED_PENALTIES = {(2025, "australian", "ANT")}
+"""Announced in the race and cancelled by the stewards afterwards, which no source says. In the
+official result Antonelli is fourth without it."""
 
 
 def check_session(file: dict) -> list[Check]:
@@ -170,25 +172,37 @@ def _positions(file: dict) -> Check:
 def _penalties(file: dict) -> Check:
     """A penalty announced during the race must be served, replaced or in the result."""
     owed: dict[str, list[int]] = defaultdict(list)
+    reported: Counter[str] = Counter()
     for notice in file["notices"]:
         text = notice["text"]
         if len(notice["drivers"]) != 1:
             continue
-        penalties = owed[notice["drivers"][0]]
+        driver = notice["drivers"][0]
+        penalties = owed[driver]
         served = "PENALTY SERVED" in text
-        if "DRIVE THROUGH PENALTY" in text and "FAILING TO SERVE TIME PENALTY" in text:
-            # It replaces the penalty that was not served correctly. The oldest is served first.
-            if penalties and not served:
+        if "FAILING TO SERVE TIME PENALTY" in text and not served:
+            # A penalty that was not served correctly is replaced by this one. When the stewards
+            # find that it was served after all, there is nothing more to it. It is the one that was
+            # reported as served, if any, and else the oldest.
+            is_settled = "PENALTY FOR CAR" in text or "NO FURTHER INVESTIGATION" in text
+            if is_settled and reported[driver]:
+                reported[driver] -= 1
+            elif is_settled and penalties:
                 penalties.pop(0)
-        elif "SECOND TIME PENALTY" in text:
+        if "DRIVE THROUGH PENALTY" in text:
+            continue
+        if "SECOND TIME PENALTY" in text:
             seconds = int(text.split(" SECOND TIME PENALTY")[0].split()[-1])
             if not served:
                 penalties.append(seconds)
             elif seconds in penalties:
                 penalties.remove(seconds)
+                reported[driver] += 1
     problems, silent = [], []
     for row in file["result"]:
         if row["penaltyMs"] is None:
+            continue
+        if (file["year"], file["weekend"], row["driver"]) in CANCELLED_PENALTIES:
             continue
         announced = sum(owed[row["driver"]]) * 1000
         if announced > row["penaltyMs"]:
@@ -204,10 +218,7 @@ def _penalties(file: dict) -> Check:
 def _best_times(file: dict, bests) -> Check:
     laps = _by_driver(file)
     problems, compared = [], 0
-    timeless = _last_without_times(file)
     for row in file["result"]:
-        if row["driver"] in timeless:
-            continue
         for segment, official in bests(row):
             times = [
                 lap["timeMs"]
@@ -218,29 +229,7 @@ def _best_times(file: dict, bests) -> Check:
             compared += official is not None
             if ours != official:
                 problems.append(f"{row['driver']} segment {segment}: {ours}, officially {official}")
-    note = f"{compared} times" + (f", last without any: {', '.join(timeless)}" if timeless else "")
-    return Check("best laps match the official times", tuple(problems), note)
-
-
-def _last_without_times(file: dict) -> list[str]:
-    """A driver disqualified from qualifying is placed last and loses every time.
-
-    Hadjar in Miami 2026 and Lawson in Mexico City 2026 both drove in Q3. Anyone else behind the
-    last official time went out no later than the driver who set it, so their own time is missing.
-    """
-    if file["kind"] == "practice":
-        return []
-    reached = {
-        driver: max(lap["segment"] or 0 for lap in laps)
-        for driver, laps in _by_driver(file).items()
-    }
-    result = file["result"]
-    timed = [place for place, row in enumerate(result) if any(row["segmentsMs"])]
-    if not timed:
-        return []
-    last = reached[result[timed[-1]]["driver"]]
-    behind = [row["driver"] for row in result[timed[-1] + 1 :]]
-    return [driver for driver in behind if reached.get(driver, 0) > last]
+    return Check("best laps match the official times", tuple(problems), f"{compared} times")
 
 
 def _is_timed(lap: dict) -> bool:

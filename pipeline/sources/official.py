@@ -232,7 +232,8 @@ def _row(row: _Finisher) -> OfficialRaceRow:
         position=row.position,
         outcome=outcome,
         classified=classified,
-        laps=row.laps,
+        # Somebody disqualified after the flag is listed with 0 laps, which is no count.
+        laps=None if outcome == "disqualified" and row.laps == 0 else row.laps,
         grid=row.grid or None,
         points=row.points,
         time_ms=None if row.Time is None else row.Time.millis,

@@ -22,7 +22,7 @@ def check_replay(replay: dict, session: dict) -> list[Check]:
     return [
         _coverage(replay, paths, session),
         _finish_line(replay, paths, session),
-        _movement(replay),
+        _lengths(replay),
     ]
 
 
@@ -44,7 +44,8 @@ def _finish_line(replay: dict, paths: Paths, session: dict) -> Check:
     length = replay["track"]["lengthM"]
     errors = []
     for lap in session["laps"]:
-        if lap["endMs"] is None or lap["pitInMs"] is not None:
+        # Where the feed missed the start of a lap, it missed a visit to the pits at its end too.
+        if None in (lap["startMs"], lap["endMs"]) or lap["pitInMs"] is not None:
             continue
         progress = _progress_at(replay, paths, lap["driver"], lap["endMs"])
         if progress is not None:
@@ -55,13 +56,21 @@ def _finish_line(replay: dict, paths: Paths, session: dict) -> Check:
     return Check("cars are at the finish line when a lap ends", problems, note)
 
 
-def _movement(replay: dict) -> Check:
+def _lengths(replay: dict) -> Check:
+    problems = [
+        f"{car['driver']} has series of different lengths"
+        for car in replay["cars"]
+        for run in car["runs"]
+        if len({len(values) for name, values in run.items() if name != "startFrame"}) != 1
+    ]
+    return Check("every frame has every value", tuple(problems))
+
+
+def check_movement(replay: dict) -> Check:
+    """The source moves a car now and then in a way no car can."""
     problems, fastest, longest, backwards = [], 0, 0, 0
     for car in replay["cars"]:
         for run in car["runs"]:
-            lengths = {len(values) for name, values in run.items() if name != "startFrame"}
-            if len(lengths) != 1:
-                problems.append(f"{car['driver']} has series of different lengths")
             speed = max(accumulate(run["speedKph"]))
             fastest = max(fastest, speed)
             if speed > TOP_SPEED_KPH:

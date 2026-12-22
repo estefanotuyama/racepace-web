@@ -1,12 +1,15 @@
 """Prepares sessions of one season: fetch, pack, check, and publish only if every check passes."""
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .checks import (
     Check,
+    check_corrections,
     check_format,
+    check_movement,
     check_replay,
     check_season,
     check_session,
@@ -17,6 +20,7 @@ from .publish import file_name, published_files, write
 from .sources import (
     DOWNLOADS_AT_ONCE,
     Downloads,
+    OfficialQualifyingRow,
     OfficialRaceRow,
     OfficialRound,
     OfficialSource,
@@ -108,16 +112,27 @@ def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, lis
     traces = season.timing.traces(weekend.event, session, source.laps)
 
     where = {"year": season.year, "weekend": weekend.id, "session": session}
+
+    def pack(replay: dict | None) -> dict:
+        seen = {car["driver"] for car in replay["cars"]} if replay else set()
+        ids = team_ids(season.weekends)
+        return pack_session(source, official, ids, with_positions=seen, **where)
+
     replay = pack_replay(source, traces, **where) if traces else None
-    seen = {car["driver"] for car in replay["cars"]} if replay else set()
-    packed = pack_session(source, official, team_ids(season.weekends), with_positions=seen, **where)
+    without = "too few laps with sound car positions" if traces else None
+    packed = pack(replay)
+    movement = None if replay is None else check_movement(replay)
+    if movement is not None and not movement.passed:
+        replay, without = None, movement.problems[0]
+        packed = pack(None)
     checks = [check_format("session", packed), *check_session(packed)]
+    checks += check_corrections(source, official, packed)
     if session in {"race", "sprint"}:
         checks.append(check_teams(packed, {row.number: row.team for row in official}))
     if replay is not None:
-        checks += [check_format("replay", replay), *check_replay(replay, packed)]
-    elif traces:
-        checks.append(Check("goes without a replay", (), "too few laps with sound car positions"))
+        checks += [check_format("replay", replay), movement, *check_replay(replay, packed)]
+    elif without:
+        checks.append(Check("goes without a replay", (), without))
     return packed, replay, checks
 
 
@@ -144,7 +159,31 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
     if session == "sprint":
         return weekend.sprint
     if session == "qualifying":
-        return season.official.qualifying(weekend.round) or season.openf1.qualifying(key)
+        rows = season.official.qualifying(weekend.round)
+        others = season.openf1.qualifying(key)
+        return _confirmed(rows, others) if rows else others
     if session == "sprint-qualifying":
         return season.openf1.qualifying(key)
     return season.openf1.practice(key)
+
+
+def _confirmed(
+    rows: tuple[OfficialQualifyingRow, ...], others: tuple[OfficialQualifyingRow, ...]
+) -> tuple[OfficialQualifyingRow, ...]:
+    """The official record next to a second source, which also settles a place given to two cars."""
+    other_of = {row.number: row for row in others}
+    shared = {place for place, cars in Counter(row.position for row in rows).items() if cars > 1}
+
+    def compared(row: OfficialQualifyingRow) -> OfficialQualifyingRow:
+        other = other_of.get(row.number)
+        if other is None:
+            return replace(row, confirmed=bool(others) and not any(row.segments_ms))
+        moved = row.position in shared and other.position != row.position
+        return replace(
+            row,
+            position=other.position if moved else row.position,
+            confirmed=other.segments_ms == row.segments_ms,
+            moved=moved,
+        )
+
+    return tuple(sorted(map(compared, rows), key=lambda row: row.position))

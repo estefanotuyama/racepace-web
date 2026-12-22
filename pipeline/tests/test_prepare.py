@@ -17,6 +17,14 @@ SESSIONS = {
     "a qualifying with a driver disqualified": (2026, "miami/qualifying"),
     "a qualifying whose last laps ended in the pits": (2026, "bahrain/qualifying"),
     "a race with a time penalty replaced by a drive-through": (2026, "monaco/race"),
+    "a race whose disqualified have no official laps": (2025, "chinese/race"),
+    "a race with a penalty for a penalty": (2025, "sao-paulo/race"),
+    "a qualifying with two cars in one place": (2025, "emilia-romagna/qualifying"),
+    "a qualifying somebody took part in by mistake": (2025, "bahrain/qualifying"),
+    "a practice with the leader's time for who had none": (2025, "canadian/practice-2"),
+    "a practice whose clock misses the start": (2025, "spanish/practice-3"),
+    "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
+    "a qualifying with a word for a place": (2026, "singapore/qualifying"),
 }
 
 
@@ -137,6 +145,23 @@ def test_a_driver_without_a_time_has_laps_but_no_place(downloads, tmp_path):
             ],
             "best laps match the official times",
         ),
+        # Colapinto was the last of the sixteen in Q2, and has a time in it.
+        (
+            lambda rows: [r | {"Q2": ""} if r["number"] == "43" else r for r in rows],
+            "best laps match the official times",
+        ),
+        # His best lap in Q1 took 1:21.200, and another one 1:22.247.
+        (
+            lambda rows: [r | {"Q1": "1:22.247"} if r["number"] == "43" else r for r in rows],
+            "best laps match the official times",
+        ),
+        # Nobody in 13th place, and everybody behind it one place too low.
+        (
+            lambda rows: [
+                r | {"position": str(int(r["position"]) + (int(r["position"]) >= 13))} for r in rows
+            ],
+            "everyone who drove is in the result",
+        ),
         # The last four went out in Q1, all with a time.
         (
             lambda rows: rows[:-4] + [r | {"Q1": "", "Q2": "", "Q3": ""} for r in rows[-4:]],
@@ -154,6 +179,98 @@ def test_a_hole_in_the_official_qualifying_is_caught(downloads, tmp_path, offici
 
     failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
     assert failed == [check]
+
+
+def test_only_laps_whose_time_was_taken_away_count_as_deleted(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2025, ["emilia-romagna/qualifying", "bahrain/qualifying"])
+    imola = published(tmp_path, 2025, "emilia-romagna/qualifying")
+    bahrain = published(tmp_path, 2025, "bahrain/qualifying")
+
+    def deleted(session: dict, driver: str) -> list[int]:
+        return [lap["lap"] for lap in session["laps"] if lap["driver"] == driver and lap["deleted"]]
+
+    # Bearman's fastest lap ended as the red flag came out. Without it he is behind Lawson.
+    assert deleted(imola, "BEA") == [8]
+    assert [of(imola["result"], driver)["position"] for driver in ("LAW", "BEA")] == [16, 19]
+    # Hulkenberg's lap 8 was over the track limits. That was seen after Q2, where he drove two more.
+    assert deleted(bahrain, "HUL") == [8, 13, 16]
+
+
+def test_a_hole_that_two_sources_share_is_not_a_time_taken_away(downloads, tmp_path):
+    # Colapinto was the last of the sixteen in Q2. Verstappen has no row, so there are nineteen.
+    (page,) = downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/1/qualifying/*")
+    page.write_text(page.read_text().replace("1:21.270", ""))
+    (other,) = downloads.folder.glob("api.openf1.org/v1/session_result*11230*")
+    rows = json.loads(other.read_text())
+    of_colapinto = next(row for row in rows if row["driver_number"] == 43)
+    of_colapinto["duration"][1] = None
+    other.write_text(json.dumps(rows))
+    report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
+
+    failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+def test_a_lap_faster_than_the_official_best_is_refused(downloads, tmp_path):
+    (page,) = downloads.folder.glob(
+        "**/2026/main/Australian Grand Prix/Qualifying/session_laptimes.json"
+    )
+    table = json.loads(page.read_text())
+    row = next(
+        i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True)) if at == ("COL", 5)
+    )
+    table["time"][row], table["s1"][row] = 80.0, None
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
+
+    failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+def test_one_car_with_wrong_sectors_is_refused(downloads, tmp_path):
+    (page,) = downloads.folder.glob("**/2026/main/Abu Dhabi Grand Prix/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    table["s1"] = [
+        s + 1 if driver == "PIA" and isinstance(s, float) else s
+        for driver, s in zip(table["drv"], table["s1"], strict=True)
+    ]
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert failed == ["few sectors are wrong"]
+
+
+def test_a_source_with_wrong_sectors_in_every_lap_is_refused(downloads, tmp_path):
+    (page,) = downloads.folder.glob("**/2026/main/Abu Dhabi Grand Prix/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    table["s1"] = [s + 1 if isinstance(s, float) else s for s in table["s1"]]
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert failed == ["few sectors are wrong"]
+
+
+def test_a_penalty_that_was_served_settles_no_other(downloads, tmp_path):
+    # Leclerc serves 5 s, the stewards look at it again and leave it, and 10 s are still open.
+    (page,) = downloads.folder.glob("**/2026/main/Abu Dhabi Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    for text in (
+        "FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 16 (LEC) - TRACK LIMITS",
+        "FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 16 (LEC) - TRACK LIMITS",
+        "FIA STEWARDS: 10 SECOND TIME PENALTY FOR CAR 16 (LEC) - CAUSING A COLLISION",
+        "FIA STEWARDS: INCIDENT INVOLVING CAR 16 (LEC) REVIEWED NO FURTHER INVESTIGATION"
+        " - FAILING TO SERVE TIME PENALTY CORRECTLY",
+    ):
+        for column in table.values():
+            column.append(column[-1])
+        table["msg"][-1], table["dNum"][-1] = text, "16"
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    (failed,) = [c for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert failed.problems == ("LEC still owed 10000 ms, result has 0",)
 
 
 def test_a_drive_through_replaces_only_the_penalty_that_was_not_served(downloads, tmp_path):

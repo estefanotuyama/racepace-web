@@ -265,16 +265,16 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
         return SourceLap(
             driver=columns.drv[i],
             lap=columns.lap[i],
-            start_ms=columns.lST[i],
-            end_ms=columns.sesT[i],
+            start_ms=_on_clock(columns.lST[i]),
+            end_ms=_on_clock(columns.sesT[i]),
             time_ms=columns.time[i],
             sectors_ms=(columns.s1[i], columns.s2[i], columns.s3[i]),
             tyre=None if tyre is None or tyre in NO_TYRE else tyre.lower(),
             tyre_age=columns.life[i],
             stint=columns.stint[i],
             position=columns.pos[i],
-            pit_in_ms=columns.pin[i],
-            pit_out_ms=columns.pout[i],
+            pit_in_ms=_on_clock(columns.pin[i]),
+            pit_out_ms=_on_clock(columns.pout[i]),
             deleted=columns.deleted[i],
             segment=None if segment is None else int(segment[-1]),
             end_invented=columns.ff1G[i] is True and columns.time[i] is None,
@@ -284,6 +284,12 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
     return tuple(_timed(lap) for _, rows in by_driver for lap in _realigned(list(rows)))
+
+
+def _on_clock(at_ms: int | None) -> int | None:
+    """In the third practice in Spain 2025 the source writes 0 for what the feed missed at first.
+    Before 0 is a time like any other: some cars are on the track before the session begins."""
+    return at_ms or None
 
 
 def _realigned(laps: list[SourceLap]) -> list[SourceLap]:

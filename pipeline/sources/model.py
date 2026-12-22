@@ -86,7 +86,8 @@ class OfficialRaceRow:
     position: int
     outcome: Outcome
     classified: bool
-    laps: int
+    laps: int | None
+    """None when the record has no count, as for the three disqualified in China 2025."""
     grid: int | None
     points: float
     time_ms: int | None
@@ -97,6 +98,10 @@ class OfficialQualifyingRow:
     number: int
     position: int
     segments_ms: tuple[int | None, int | None, int | None]
+    confirmed: bool = False
+    """Whether a second source has the same times, or no place for somebody without any."""
+    moved: bool = False
+    """Whether the place is from the second source, because the record has two cars in it."""
 
 
 @dataclass(frozen=True)

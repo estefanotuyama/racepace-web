@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pydantic import TypeAdapter
 
 from .download import Downloads
-from .fields import Seconds, Source
+from .fields import PlaceOrNone, Seconds, Source
 from .model import OfficialPracticeRow, OfficialQualifyingRow, SourceEntry
 
 
@@ -20,13 +20,13 @@ class _Driver(Source):
 
 class _Best(Source):
     driver_number: int
-    position: int
+    position: PlaceOrNone
     duration: Seconds | None
 
 
 class _Segments(Source):
     driver_number: int
-    position: int
+    position: PlaceOrNone
     duration: tuple[Seconds | None, Seconds | None, Seconds | None]
 
 
@@ -55,8 +55,22 @@ class OpenF1Source:
 
     def practice(self, session_key: int) -> tuple[OfficialPracticeRow, ...]:
         rows = self._read(_Best, "session_result", session_key)
-        return tuple(OfficialPracticeRow(r.driver_number, r.position, r.duration) for r in rows)
+        placed = sorted((r for r in rows if r.position is not None), key=lambda r: r.position)
+        best = min((r.duration for r in placed if r.duration is not None), default=None)
+        return tuple(
+            OfficialPracticeRow(
+                r.driver_number,
+                r.position,
+                # Whoever set no time is listed last, with the time of the leader.
+                None if r.duration == best and r.position > 1 else r.duration,
+            )
+            for r in placed
+        )
 
     def qualifying(self, session_key: int) -> tuple[OfficialQualifyingRow, ...]:
         rows = self._read(_Segments, "session_result", session_key)
-        return tuple(OfficialQualifyingRow(r.driver_number, r.position, r.duration) for r in rows)
+        return tuple(
+            OfficialQualifyingRow(r.driver_number, r.position, r.duration)
+            for r in rows
+            if r.position is not None
+        )
