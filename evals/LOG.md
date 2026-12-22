@@ -119,7 +119,7 @@ A car also passes the finish line in the pit lane, and `compareLaps` counted tha
 
 Only the last step of an answer used to be kept, so on a follow-up the engineer saw its own sentence without the evidence behind it. A unit test caught that. The prompt, the tools and the model are the same, so only the three follow-up questions ran again: 15 of 15 (`192653`, `192719`, `192722`). They reach the model about 6% longer, for the same price.
 
-They passed most of the time before too, and these questions make it calculate again. So this shows that nothing broke, not that the answers got better.
+The last full run had 8 of 15, but the checks and tools have changed since, and these questions make it calculate again. So this shows that nothing broke, not that the fix made the answers better.
 
 ## Still open
 
