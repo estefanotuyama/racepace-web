@@ -12,6 +12,17 @@ export function coloursOf(season: Season, session: Session): (driver: string) =>
   return (driver) => colours.get(driver) ?? UNKNOWN
 }
 
+/** The same for a whole season: teams by their id, drivers by the last team they raced for. */
+export function seasonColours(season: Season): (name: string) => string {
+  const colours = new Map(season.teams.map((team) => [team.id, standOut(team.colour)]))
+  for (const { drivers } of season.weekends) {
+    for (const { driver, team } of drivers) {
+      if (team) colours.set(driver, colours.get(team) ?? UNKNOWN)
+    }
+  }
+  return (name) => colours.get(name) ?? UNKNOWN
+}
+
 /** Darkens an official colour only until it can be seen on the page. White becomes a light grey. */
 function standOut(colour: string): string {
   const ground = luminance(channels(GROUND))

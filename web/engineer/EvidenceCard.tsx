@@ -53,6 +53,19 @@ function summary(evidence: Evidence, nameOf: (driver: string) => string) {
           }
         : { figure: null, line: `The gap between ${pair}` }
     }
+    case 'laps': {
+      const { by, faster } = outcome.values
+      return by?.is === 'time' && faster?.is === 'driver-lap'
+        ? {
+            figure: `${(by.ms / 1000).toFixed(3)} s`,
+            line: `${nameOf(faster.driver)}’s lap ${faster.lap} was faster`,
+          }
+        : { figure: null, line: 'Two laps, corner by corner' }
+    }
+    case 'long-runs':
+      return { figure: null, line: 'The long runs, by typical lap' }
+    case 'season':
+      return { figure: null, line: `The championship of ${names.slice(1).join(' and ')}` }
     case 'moments':
       return { figure: null, line: `What happened${laps}` }
     case 'without-penalty':

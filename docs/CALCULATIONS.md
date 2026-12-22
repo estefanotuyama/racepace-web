@@ -113,6 +113,10 @@ The answer gives who led at the end of the range and by how much, who gained ove
 
 Checked against the official list of pit stops: every driver matches in Abu Dhabi 2026 and Bahrain 2018. In Mexico City 2026 the official list also counts visits during the red flag, and one on lap 59 where Hülkenberg's tyres kept their age.
 
+## Behind the first: `behindFirst(session, driver)`
+
+In practice, the driver's best time minus that of the first in the result. In qualifying the same with their times in Q3. Unknown when either has no such time.
+
 ## Laps behind the winner: `lapsBehindWinner(session, driver)`
 
 The official number of laps of the winner, minus the driver's.
@@ -150,7 +154,14 @@ Each lap is a driver and a lap number, and they can be the same driver's.
 
 - Overall: the faster lap and by how much. **Can't tell**, `no-time`, if either has no time.
 - Each sector: the faster lap and by how much, if both have the sector.
-- Each corner: the lowest stored speed of each lap between 60 m before and 60 m after the corner, both included. Only corners where the two differ by 5 km/h or more are listed. A corner can only be compared if each car has one unbroken run over the whole stretch. The corners that cannot are listed too, so no data never looks like no difference.
+- Each corner: the lowest stored speed of each lap between 60 m before and 60 m after the corner, both included. Only corners where the two differ by 5 km/h or more are listed. Only values stored between 5 s before the start of the lap and 5 s after its end count, because a car also passes the finish line in the pit lane. A corner can only be compared if each car has one unbroken run of those over the whole stretch. The corners that cannot are listed too, so no data never looks like no difference.
+
+**On the chart:** `speedAround` is the speed at evenly spaced places around a lap, between the two nearest of those stored values. It only draws the line: the figures come from `compareLaps`.
+
+## The parts of qualifying: `orderInPart(session, part)`, `partReached(session, driver)`
+
+- **Order:** the drivers with an official time in that part, fastest first.
+- **Reached:** Q3 for the first ten of the result. Of the other entries, the same number goes out in Q1 and in Q2: five each with 20 cars, six each with 22. So a driver who went on but set no time is not shown as out too early.
 
 ## Long runs in practice: `longRuns(session, drivers)`
 

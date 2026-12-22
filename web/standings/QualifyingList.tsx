@@ -1,0 +1,66 @@
+import { orderInPart, partReached } from '@racepace/core/analysis'
+import type { QualifyingSession } from '@racepace/core/session'
+import { useState } from 'react'
+import { lapTimeText } from '../ui'
+
+type Props = {
+  session: QualifyingSession
+  /** The drivers whose laps are on screen. */
+  compared: readonly string[]
+  colourOf: (driver: string) => string
+  nameOf: (driver: string) => string
+  onChoose: (driver: string) => void
+}
+
+const TABS = ['Result', 'Q1', 'Q2', 'Q3'] as const
+const PARTS = { Q1: 1, Q2: 2, Q3: 3 } as const
+
+/** Who qualified where, or the order of one part. Pressing a driver compares their lap. */
+export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }: Props) {
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Result')
+  const rows =
+    tab === 'Result'
+      ? session.result.map(({ driver, segmentsMs }) => ({
+          driver,
+          timeMs: segmentsMs.findLast((ms) => ms !== null) ?? null,
+        }))
+      : orderInPart(session, PARTS[tab])
+  return (
+    <section className="standings" aria-label="Qualifying">
+      <div className="tabs">
+        {TABS.map((one) => (
+          <button key={one} type="button" aria-pressed={tab === one} onClick={() => setTab(one)}>
+            {one}
+          </button>
+        ))}
+      </div>
+      <ol>
+        {rows.map(({ driver, timeMs }, i) => {
+          const reached = partReached(session, driver)
+          const before = rows[i - 1]
+          const isCut = tab === 'Result' && before && partReached(session, before.driver) > reached
+          return (
+            <li key={driver}>
+              {isCut && <p className="list-note list-cut">Out in Q{reached}</p>}
+              <button
+                type="button"
+                className={timeMs === null ? 'row row-out' : 'row'}
+                aria-pressed={compared.includes(driver)}
+                disabled={timeMs === null}
+                onClick={() => onChoose(driver)}
+              >
+                <span className="row-place">{i + 1}</span>
+                <span className="row-team" style={{ background: colourOf(driver) }} />
+                <span className="row-code">{driver}</span>
+                <span className="row-name">{nameOf(driver)}</span>
+                <span className="row-value">
+                  {timeMs === null ? 'No time' : lapTimeText(timeMs)}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}

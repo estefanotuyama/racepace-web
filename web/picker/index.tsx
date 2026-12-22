@@ -14,7 +14,7 @@ export function WeekendPicker({ season, weekend }: { season: Season; weekend: We
   }, [])
   return (
     <>
-      <h1>
+      <h1 className="weekend-choice">
         <button type="button" className="button choice" onClick={() => dialog.current?.showModal()}>
           {weekendName(weekend.name)} <Chevron />
         </button>

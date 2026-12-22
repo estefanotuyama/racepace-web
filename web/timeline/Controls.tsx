@@ -1,9 +1,10 @@
 import type { RaceSession } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
 import type { ReactNode } from 'react'
-import { type Clock, useClock } from '../playback'
+import type { Clock } from '../playback'
 import { Chevron, Cross } from '../ui'
 import type { RaceView } from '../view'
+import { PlayButtons } from './PlayButtons'
 
 type Props = {
   session: RaceSession
@@ -19,32 +20,12 @@ type Props = {
 const SPEEDS = [1, 10, 30]
 
 export function Controls({ session, view, clock, colourOf, nameOf, send, children }: Props) {
-  const isPlaying = useClock(clock, (c) => c.isPlaying())
-  const speed = useClock(clock, (c) => c.speed())
   const [first, second] = view.pair
   const drivers = session.result.map((row) => row.driver)
-  const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 10
   const free = drivers.filter((d) => !view.pair.includes(d) && !view.others.includes(d))
   return (
     <div className="controls">
-      <button
-        type="button"
-        className="button button-play"
-        aria-label={isPlaying ? 'Pause' : 'Play'}
-        onClick={() => (isPlaying ? clock.pause() : clock.play())}
-      >
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
-          <path d={isPlaying ? 'M3 2h3v10H3zM8 2h3v10H8z' : 'M3 1.5v11l9-5.5z'} />
-        </svg>
-      </button>
-      <button
-        type="button"
-        className="button button-speed"
-        aria-label={`Speed ${speed} times. Change to ${nextSpeed}`}
-        onClick={() => clock.setSpeed(nextSpeed)}
-      >
-        {speed}×
-      </button>
+      <PlayButtons clock={clock} speeds={SPEEDS} />
       <DriverChoice
         label="First driver"
         driver={first}

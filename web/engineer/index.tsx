@@ -5,10 +5,18 @@ import { EvidenceCard } from './EvidenceCard'
 import type { Opening } from './opening'
 import { type Exchange, useEngineer } from './useEngineer'
 
-export { type Opening, openingOf } from './opening'
+export {
+  type Opening,
+  openingOf,
+  practiceOpening,
+  qualifyingOpening,
+  seasonOpening,
+} from './opening'
 
 type Props = {
   opening: Opening
+  /** In the empty question box. */
+  hint: string
   /** What is on screen when a question is asked. */
   readView: () => View
   nameOf: (code: string) => string
@@ -19,7 +27,8 @@ type Props = {
   onShow: (view: View) => void
 }
 
-export function EngineerPanel({ opening, readView, nameOf, onAsk, onView, onShow }: Props) {
+export function EngineerPanel(props: Props) {
+  const { opening, hint, readView, nameOf, onAsk, onView, onShow } = props
   const { exchanges, isBusy, ask, stop } = useEngineer(onView)
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
@@ -74,7 +83,7 @@ export function EngineerPanel({ opening, readView, nameOf, onAsk, onView, onShow
               ? 'That was the last question. Reload to start again'
               : exchanges.length
                 ? 'Reply, or ask something else'
-                : 'Ask about this race'
+                : hint
           }
           maxLength={500}
           disabled={isFull}

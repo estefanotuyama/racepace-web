@@ -49,6 +49,3 @@ export const FLAGS: Record<
   'virtual-safety-car': { name: 'Virtual safety car', colour: 'var(--safety-car)' },
   red: { name: 'Red flag', colour: 'var(--red-flag)' },
 }
-
-export const teamOf = (season: Season, session: Session, driver: string) =>
-  season.teams.find((team) => team.id === session.entries.find((e) => e.driver === driver)?.team)

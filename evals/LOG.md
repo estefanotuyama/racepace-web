@@ -111,6 +111,10 @@ In `053917` it flagged 10 answers. Read by hand, 6 were real mistakes that the o
 
 The review of the race screen found that an impossible view, such as laps 30 to 20, passed the tool and then broke the answer on the page. Now the tool refuses it and tells the model why. Moving the screen, run again: 12 of 12 (`2026-12-22T061429`).
 
+### 8. A lap is only what a car did during it
+
+A car also passes the finish line in the pit lane, and `compareLaps` counted that as part of the lap. No answer to the 43 questions changes, and neither do 465 other pairs of laps. The three questions about qualifying laps and long runs, run again: 9 of 9 (`063005`, `063016`, `063025`).
+
 ## Still open
 
 - **No verdict for "too close to call".** With 0.017 s between two equal drivers, the calculation still names a winner, and so does the engineer. This needs a change in CALCULATIONS.md.

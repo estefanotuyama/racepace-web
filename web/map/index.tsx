@@ -2,7 +2,10 @@ import type { RaceSession, Replay } from '@racepace/core/session'
 import { useEffect, useMemo, useRef } from 'react'
 import { type CarState, type Clock, carsOf } from '../playback'
 import { useWidth } from '../ui'
-import { layOut } from './track'
+import { layOut } from './layOut'
+import { Track } from './Track'
+
+export { LapMap } from './LapMap'
 
 type Props = {
   session: RaceSession
@@ -11,16 +14,19 @@ type Props = {
   pair: readonly [string, string]
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
+  /** Smaller than usual, and without the speeds under it. */
+  height?: number
 }
 
 const HEIGHT = 440
 const PHONE_HEIGHT = 222
 
 /** The track with every car on it. Cars are moved directly on every frame, not through React. */
-export function TrackMap({ session, replay, clock, pair, colourOf, nameOf }: Props) {
+export function TrackMap(props: Props) {
+  const { session, replay, clock, pair, colourOf, nameOf } = props
   const [box, width] = useWidth<HTMLDivElement>()
   const isSmall = width < 500
-  const height = isSmall ? PHONE_HEIGHT : HEIGHT
+  const height = props.height ?? (isSmall ? PHONE_HEIGHT : HEIGHT)
   const drawing = useMemo(
     () => (width ? layOut(replay.track, width, height, isSmall ? 26 : 40) : null),
     [replay, width, height, isSmall],
@@ -61,18 +67,7 @@ export function TrackMap({ session, replay, clock, pair, colourOf, nameOf }: Pro
             role="img"
             aria-label="The track, with every car on it"
           >
-            <polygon className="track-edge" points={drawing.line.join(' ')} />
-            <polygon className="track" points={drawing.line.join(' ')} />
-            <FinishLine line={drawing.line} />
-            {!isSmall &&
-              replay.track.corners.map(({ label, xM, yM }) => {
-                const [x, y] = drawing.labelAt(xM, yM, 21)
-                return (
-                  <text key={label} className="corner" x={x} y={y + 4}>
-                    {label}
-                  </text>
-                )
-              })}
+            <Track {...{ drawing, replay }} hasLabels={!isSmall} />
           </svg>
         )}
         {/* Each car is its own layer. The browser moves it without drawing the track again. */}
@@ -95,28 +90,30 @@ export function TrackMap({ session, replay, clock, pair, colourOf, nameOf }: Pro
           </div>
         ))}
       </div>
-      <div className="readouts">
-        {pair.map((driver) => (
-          <div
-            key={driver}
-            className="readout"
-            style={{ borderColor: colourOf(driver) }}
-            ref={(element) => {
-              if (element) readouts.current.set(driver, element)
-              return () => void readouts.current.delete(driver)
-            }}
-          >
-            <span className="readout-name">{nameOf(driver)}</span>
-            <span className="quiet" data-value="gear" />
-            <span className="readout-speed" data-value="speed" />
-            <span className="quiet">km/h</span>
-            <span className="readout-bar">
-              <span data-value="bar" />
-            </span>
-            <span className="quiet readout-pedal" data-value="pedal" />
-          </div>
-        ))}
-      </div>
+      {!props.height && (
+        <div className="readouts">
+          {pair.map((driver) => (
+            <div
+              key={driver}
+              className="readout"
+              style={{ borderColor: colourOf(driver) }}
+              ref={(element) => {
+                if (element) readouts.current.set(driver, element)
+                return () => void readouts.current.delete(driver)
+              }}
+            >
+              <span className="readout-name">{nameOf(driver)}</span>
+              <span className="quiet" data-value="gear" />
+              <span className="readout-speed" data-value="speed" />
+              <span className="quiet">km/h</span>
+              <span className="readout-bar">
+                <span data-value="bar" />
+              </span>
+              <span className="quiet readout-pedal" data-value="pedal" />
+            </div>
+          ))}
+        </div>
+      )}
     </>
   )
 }
@@ -127,22 +124,6 @@ function placeNames(cars: ReadonlyMap<string, HTMLElement>, pair: readonly [stri
   const isFirstUpper = Number(first?.dataset.y) <= Number(second?.dataset.y)
   first?.setAttribute('data-name', isFirstUpper ? 'above' : 'below')
   second?.setAttribute('data-name', isFirstUpper ? 'below' : 'above')
-}
-
-function FinishLine({ line }: { line: readonly (readonly [number, number])[] }) {
-  const [from, to] = [line[0], line[2]]
-  if (!from || !to) return null
-  const direction = Math.atan2(to[1] - from[1], to[0] - from[0]) + Math.PI / 2
-  const [dx, dy] = [10 * Math.cos(direction), 10 * Math.sin(direction)]
-  return (
-    <line
-      className="finish-line"
-      x1={from[0] - dx}
-      y1={from[1] - dy}
-      x2={from[0] + dx}
-      y2={from[1] + dy}
-    />
-  )
 }
 
 function writeReadout(element: HTMLElement, car: CarState | null) {

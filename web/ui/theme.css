@@ -7,6 +7,8 @@
   --grid: #cdd3ce;
   --ink: #15181a;
   --quiet-ink: #4c5458;
+  /* The second of two teammates, on the dark track and on the light page */
+  --same-team: #8a9499;
   --on-ink: #f4f6f3;
   --track: #2a2d30;
   --track-edge: #ffffff;
@@ -281,6 +283,8 @@ main {
 }
 .engineer {
   display: flex;
+  grid-row: 1;
+  grid-column: 3;
   flex-direction: column;
   min-width: 0;
   padding: 16px 18px;
@@ -684,6 +688,7 @@ main {
   will-change: transform;
 }
 .playhead span {
+  transform: translateX(-50%);
   position: absolute;
   top: 2px;
   left: 50%;
@@ -827,12 +832,272 @@ main {
   color: var(--quiet-ink);
 }
 
+/* Two laps */
+.stretch {
+  fill: none;
+  stroke-width: 8px;
+  stroke-linejoin: round;
+}
+.car[data-is="ring"] {
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border-width: 4px;
+  background: none;
+}
+.stage-caption {
+  margin-top: auto;
+  padding: 0 24px 16px;
+  font-size: 13px;
+}
+.laps-timeline {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.speed-line {
+  fill: none;
+  stroke-width: 2px;
+}
+.sectors {
+  display: flex;
+  gap: 2px;
+  padding: 0 16px 0 46px;
+}
+.sector {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  border-top: 4px solid var(--line);
+  padding: 3px 0 4px 8px;
+  background: var(--surface);
+  line-height: 1.25;
+}
+.sector .quiet {
+  font-size: 12px;
+}
+.list-cut {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.row:disabled {
+  cursor: default;
+}
+
+/* Practice */
+.stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 20px 0;
+  font-size: 13px;
+}
+.stage-head b {
+  font-size: 17px;
+  font-weight: 650;
+}
+.runs-chart {
+  margin: 8px 14px 10px;
+}
+.runs-chart path {
+  fill: none;
+  stroke-width: 1.3px;
+  stroke-linejoin: round;
+}
+.run-chosen path {
+  stroke-width: 3px;
+}
+.row-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.best-laps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 12px;
+}
+.best-laps li {
+  border-top: 4px solid;
+  padding-top: 6px;
+}
+.best-laps li > span:last-child {
+  display: block;
+}
+
+/* The season */
+.motto {
+  margin-left: 4px;
+}
+.season-stage {
+  gap: 14px;
+  padding: 16px 20px;
+}
+.featured {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  border-radius: var(--corner);
+  padding: 14px 20px 16px;
+  background: var(--surface);
+}
+.featured:hover {
+  text-decoration: none;
+}
+.featured b {
+  max-width: 24em;
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 750;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.featured .button {
+  padding: 9px 16px;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 10px;
+  font-weight: 550;
+}
+.points-line {
+  fill: none;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.label-end {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.round-mark line {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+.round-mark rect {
+  fill: var(--ink);
+}
+.round-mark text {
+  fill: var(--on-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-anchor: middle;
+}
+
+/* The welcome */
+.welcome {
+  width: min(720px, calc(100% - 32px));
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+}
+.welcome::backdrop {
+  background: rgb(21 24 26 / 50%);
+}
+.welcome-picture {
+  display: grid;
+  align-items: center;
+  height: 318px;
+  padding: 20px 28px;
+  background: var(--surface);
+}
+.welcome-words {
+  padding: 24px 28px 22px;
+}
+.welcome h2 {
+  font-size: 28px;
+  font-weight: 750;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.welcome h2:focus {
+  outline: none;
+}
+.welcome-words > p {
+  min-height: 48px;
+  max-width: 34em;
+  margin-top: 8px;
+  font-size: 17px;
+}
+.welcome-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.welcome-steps > .quiet {
+  margin-right: auto;
+}
+.welcome-steps .button {
+  min-height: 40px;
+  padding: 0 17px;
+}
+.dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.dots [data-on="true"] {
+  width: 22px;
+  background: var(--ink);
+}
+.welcome-talk {
+  flex: none;
+  width: 100%;
+  max-width: 520px;
+  min-height: 0;
+  margin: 0 auto;
+  font-size: 16px;
+}
+.shared-note {
+  position: absolute;
+  top: 64px;
+  /* Over the picture, because the headline beside it is what a newcomer reads first */
+  right: 360px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--corner);
+  padding: 4px 4px 4px 14px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+.shared-note button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+}
+
 /* Between a phone and a desk, the engineer goes under the map */
 @media (max-width: 1100px) and (min-width: 760px) {
   main {
     grid-template-columns: 264px minmax(0, 1fr);
   }
+  .shared-note {
+    right: 20px;
+  }
   .engineer {
+    grid-row: 3;
     grid-column: 1 / 3;
     border-top: 1px solid var(--line);
     border-left: 0;
@@ -851,7 +1116,8 @@ main {
     border: 0;
     padding: 10px 14px 8px;
   }
-  .brand,
+  .page:has(.weekend-choice) .brand,
+  .motto,
   .season-link span,
   .lap-of,
   .flag:not([data-flag="red"]),
@@ -890,7 +1156,7 @@ main {
     min-height: 0;
     overflow-y: auto;
   }
-  .page:not([data-part="race"]) main {
+  .page:not([data-part="picture"]) main {
     flex: 1;
   }
   .engineer {
@@ -901,11 +1167,11 @@ main {
   .engineer h2 {
     font-size: 22px;
   }
-  .page[data-part="race"] .standings,
-  .page[data-part="race"] .engineer > :not(h2),
-  .page:not([data-part="race"]) .stage,
-  .page:not([data-part="race"]) .timeline,
-  .page[data-part="standings"] .engineer,
+  .page[data-part="picture"] .standings,
+  .page[data-part="picture"] .engineer > :not(h2),
+  .page:not([data-part="picture"]) .stage,
+  .page:not([data-part="picture"]) .timeline,
+  .page[data-part="list"] .engineer,
   .page[data-part="engineer"] .standings {
     display: none;
   }
@@ -998,8 +1264,66 @@ main {
   .one-phase .quiet {
     font-size: 13px;
   }
-  .pace-verdict {
-    padding-left: 0;
+  .pace-verdict,
+  .sectors {
+    padding: 0;
+  }
+  .runs-chart {
+    margin: 4px 8px;
+  }
+  .stage-caption {
+    padding: 0 16px 8px;
+  }
+  .best-laps {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    font-size: 13px;
+  }
+  .welcome {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+  .welcome[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .welcome-picture {
+    height: 340px;
+    padding: 0 18px;
+  }
+  .welcome-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 28px 20px 24px;
+  }
+  .welcome-steps {
+    margin-top: auto;
+  }
+  .welcome-steps .button {
+    min-height: 48px;
+    padding: 0 14px;
+  }
+  .welcome-steps .button-ask {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .shared-note {
+    top: auto;
+    right: 14px;
+    bottom: 84px;
+    left: 14px;
+    justify-content: space-between;
+  }
+  .shared-note button {
+    width: 44px;
+    height: 44px;
+  }
+  .button-tour {
+    margin-left: auto;
   }
   .parts {
     display: flex;

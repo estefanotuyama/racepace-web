@@ -1,4 +1,4 @@
-import type { Lap, QualifyingSession, Session } from '../session'
+import type { Lap, PracticeSession, QualifyingSession, Session } from '../session'
 import type { View } from '../view'
 import {
   count,
@@ -34,6 +34,21 @@ export function getFacts(session: Session, drivers: readonly [string, ...string[
     view: viewOf(session, drivers),
     outcome: { found: true, values: wonBy(session), tables },
   })
+}
+
+/**
+ * How much slower a driver's best lap was than that of the first in the result. In qualifying only
+ * laps from Q3 are compared, because the track changes between the parts.
+ */
+export function behindFirst(
+  session: QualifyingSession | PracticeSession,
+  driver: string,
+): number | null {
+  const timeOf = (row: (typeof session.result)[number] | undefined) =>
+    row && 'bestMs' in row ? row.bestMs : (row?.segmentsMs[2] ?? null)
+  const first = timeOf(session.result[0])
+  const own = timeOf(session.result.find((row) => row.driver === driver))
+  return first === null || own === null ? null : own - first
 }
 
 /** The margin of the win, and whose it is, whoever was asked about. */

@@ -1,0 +1,273 @@
+{
+ "at": "2026-12-22T06:30:25.958Z",
+ "commit": "db94a9a",
+ "who": "engineer",
+ "model": "gpt-6-luna",
+ "note": "a lap is only what a car did during it",
+ "tries": 3,
+ "stopped": null,
+ "judge": {
+  "usd": 0.0007287,
+  "calls": 3,
+  "inputTokens": 2522,
+  "cachedTokens": 0,
+  "outputTokens": 953,
+  "payers": {
+   "developer": 3
+  }
+ },
+ "questions": [
+  {
+   "id": "long-run",
+   "group": "pace-and-gap",
+   "turns": [
+    "Who looked best on the long runs?"
+   ],
+   "tries": [
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen looked best on the raw long-run pace: his median was {e1.runs.VER.median}, ahead of Norris at {e1.runs.NOR.median}.",
+       "written": "Verstappen looked best on the raw long-run pace: his median was 1:29.444, ahead of Norris at 1:29.761."
+      },
+      {
+       "tag": "inferred",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That comparison is not fully like-for-like: both ran soft tyres, but fuel loads are unknown, so the data can’t establish who would be quickest on equal fuel.",
+       "written": "That comparison is not fully like-for-like: both ran soft tyres, but fuel loads are unknown, so the data can’t establish who would be quickest on equal fuel."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00018244000000000002,
+      "calls": 2,
+      "inputTokens": 3462,
+      "cachedTokens": 3414,
+      "outputTokens": 287,
+      "payers": {
+       "developer": 2
+      }
+     },
+     "seconds": 6.4
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen looked best by median long-run pace: he had the quickest listed median, on soft tyres, with Norris next on soft tyres: {e1.runs.VER.median} and {e1.runs.NOR.median}.",
+       "written": "Verstappen looked best by median long-run pace: he had the quickest listed median, on soft tyres, with Norris next on soft tyres: 1:29.444 and 1:29.761."
+      },
+      {
+       "tag": "cant-tell",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That doesn’t prove Verstappen had the best underlying race pace: fuel loads are unknown, and the runs used different tyres and lengths.",
+       "written": "That doesn’t prove Verstappen had the best underlying race pace: fuel loads are unknown, and the runs used different tyres and lengths."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025944,
+      "calls": 2,
+      "inputTokens": 3462,
+      "cachedTokens": 2964,
+      "outputTokens": 360,
+      "payers": {
+       "developer": 2
+      }
+     },
+     "seconds": 7.1
+    },
+    {
+     "claims": [
+      {
+       "tag": "measured",
+       "evidence": [
+        "e1"
+       ],
+       "text": "Verstappen looked best by the listed long-run median, {e1.runs.VER.median}, ahead of Norris at {e1.runs.NOR.median}. Both ran on soft tyres.",
+       "written": "Verstappen looked best by the listed long-run median, 1:29.444, ahead of Norris at 1:29.761. Both ran on soft tyres."
+      },
+      {
+       "tag": "cant-tell",
+       "evidence": [
+        "e1"
+       ],
+       "text": "That points to Verstappen on the times shown, but fuel loads are unknown, so the runs can’t establish who had the strongest underlying race pace.",
+       "written": "That points to Verstappen on the times shown, but fuel loads are unknown, so the runs can’t establish who had the strongest underlying race pace."
+      }
+     ],
+     "calls": [
+      {
+       "tool": "long_runs",
+       "input": {
+        "drivers": null
+       }
+      }
+     ],
+     "grades": [
+      {
+       "name": "figures come from evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references exist",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "plain words",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "references are in the sentence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "claims rest on evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "agrees with the evidence",
+       "pass": true,
+       "why": ""
+      },
+      {
+       "name": "says /Verstappen/",
+       "pass": true,
+       "why": "not said"
+      },
+      {
+       "name": "says /fuel/i",
+       "pass": true,
+       "why": "not said"
+      }
+     ],
+     "spending": {
+      "usd": 0.00025044,
+      "calls": 2,
+      "inputTokens": 3462,
+      "cachedTokens": 3414,
+      "outputTokens": 423,
+      "payers": {
+       "developer": 2
+      }
+     },
+     "seconds": 8.3
+    }
+   ]
+  }
+ ]
+}

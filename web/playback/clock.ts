@@ -20,9 +20,14 @@ export type Clock = {
 /** A hidden tab draws no frames. When it comes back, the replay goes on where it was. */
 const LONGEST_FRAME_MS = 250
 
-export function createClock(startMs: number, endMs: number, atMs: number): Clock {
+export function createClock(
+  startMs: number,
+  endMs: number,
+  atMs: number,
+  startSpeed: number,
+): Clock {
   let nowMs = atMs
-  let speed = 10
+  let speed = startSpeed
   let playing = false
   let frame = 0
   let lastFrameMs = 0
