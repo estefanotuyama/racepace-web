@@ -161,7 +161,7 @@ Each lap is a driver and a lap number, and they can be the same driver's.
 ## The parts of qualifying: `orderInPart(session, part)`, `partReached(session, driver)`
 
 - **Order:** the drivers with an official time in that part, fastest first.
-- **Reached:** Q3 for the first ten of the result. Of the other entries, the same number goes out in Q1 and in Q2: five each with 20 cars, six each with 22. So a driver who went on but set no time is not shown as out too early.
+- **Reached:** the last part the driver took part in. Q3 has ten places. Q2 has 15 until 2025, with 20 cars in the season, and 16 since 2026, with 22. The places in a part go first to whoever has a lap in it or in a later part, and the ones left over to the best placed of the others. So a driver who went on but did not drive is not shown as out too early, and one who lost every time afterwards does not push somebody else into the wrong part.
 
 ## Long runs in practice: `longRuns(session, drivers)`
 

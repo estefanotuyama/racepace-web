@@ -13,6 +13,10 @@ SESSIONS = {
     "a wet qualifying stopped twice, without official times": (2026, "sao-paulo/qualifying"),
     "a practice without teams": (2026, "canadian/practice-1"),
     "a race two cars never started": (2026, "australian/race"),
+    "a qualifying a driver left without a time": (2026, "australian/qualifying"),
+    "a qualifying with a driver disqualified": (2026, "miami/qualifying"),
+    "a qualifying whose last laps ended in the pits": (2026, "bahrain/qualifying"),
+    "a race with a time penalty replaced by a drive-through": (2026, "monaco/race"),
 }
 
 
@@ -109,6 +113,65 @@ def test_teams_lost_by_one_source_come_from_the_other(downloads, tmp_path):
     entries = published(tmp_path, 2026, "canadian/practice-1")["entries"]
 
     assert of(entries, "HAM")["team"] == "ferrari"
+
+
+def test_a_driver_without_a_time_has_laps_but_no_place(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2026, ["australian/qualifying"])
+    qualifying = published(tmp_path, 2026, "australian/qualifying")
+
+    # Officially 19 drivers have a place. Verstappen stopped on his second lap.
+    assert len(qualifying["result"]) == 19
+    assert "VER" not in {row["driver"] for row in qualifying["result"]}
+    assert [lap["lap"] for lap in qualifying["laps"] if lap["driver"] == "VER"] == [1, 2]
+
+
+@pytest.mark.parametrize(
+    ("official", "check"),
+    [
+        # Bottas set a time in Q1. Without his row, nobody says where he finished.
+        (lambda rows: rows[:-1], "everyone who drove is in the result"),
+        # Bortoleto was tenth. A disqualified driver is last.
+        (
+            lambda rows: [
+                r | {"Q1": "", "Q2": "", "Q3": ""} if r["number"] == "5" else r for r in rows
+            ],
+            "best laps match the official times",
+        ),
+        # The last four went out in Q1, all with a time.
+        (
+            lambda rows: rows[:-4] + [r | {"Q1": "", "Q2": "", "Q3": ""} for r in rows[-4:]],
+            "best laps match the official times",
+        ),
+    ],
+)
+def test_a_hole_in_the_official_qualifying_is_caught(downloads, tmp_path, official, check):
+    (page,) = downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/1/qualifying/*")
+    record = json.loads(page.read_text())
+    (race,) = record["MRData"]["RaceTable"]["Races"]
+    race["QualifyingResults"] = official(race["QualifyingResults"])
+    page.write_text(json.dumps(record))
+    report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
+
+    failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == [check]
+
+
+def test_a_drive_through_replaces_only_the_penalty_that_was_not_served(downloads, tmp_path):
+    # Russell got 5 s in Monaco, did not serve it correctly and got a drive-through instead. Here he
+    # also gets 10 s for something else, which the official result does not have.
+    (page,) = downloads.folder.glob("**/2026/main/Monaco Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    row = next(i for i, text in enumerate(table["msg"]) if "PENALTY FOR CAR 63 (RUS)" in text) + 1
+    for column in table.values():
+        column.insert(row, column[row - 1])
+    table["msg"][row] = (
+        "FIA STEWARDS: 10 SECOND TIME PENALTY FOR CAR 63 (RUS) - CAUSING A COLLISION"
+    )
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2026, ["monaco/race"])
+
+    (failed,) = [c for c in report.checks["monaco/race"] if not c.passed]
+    assert failed.problems == ("RUS still owed 10000 ms, result has 0",)
 
 
 def test_nothing_is_published_when_a_check_fails(downloads, tmp_path):

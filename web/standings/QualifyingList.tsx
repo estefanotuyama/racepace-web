@@ -25,6 +25,8 @@ export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }
           timeMs: segmentsMs.findLast((ms) => ms !== null) ?? null,
         }))
       : orderInPart(session, PARTS[tab])
+  const ranked = new Set(session.result.map((row) => row.driver))
+  const unplaced = session.entries.filter(({ driver }) => !ranked.has(driver))
   return (
     <section className="standings" aria-label="Qualifying">
       <div className="tabs">
@@ -38,10 +40,17 @@ export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }
         {rows.map(({ driver, timeMs }, i) => {
           const reached = partReached(session, driver)
           const before = rows[i - 1]
-          const isCut = tab === 'Result' && before && partReached(session, before.driver) > reached
+          const went = before && partReached(session, before.driver)
+          // Later than the driver before: placed last, because the times were taken away.
+          const head =
+            tab !== 'Result' || !went || went === reached
+              ? null
+              : went > reached
+                ? `Out in Q${reached}`
+                : 'Lost their times'
           return (
             <li key={driver}>
-              {isCut && <p className="list-note list-cut">Out in Q{reached}</p>}
+              {head && <p className="list-note list-cut">{head}</p>}
               <button
                 type="button"
                 className={timeMs === null ? 'row row-out' : 'row'}
@@ -60,6 +69,19 @@ export function QualifyingList({ session, compared, colourOf, nameOf, onChoose }
             </li>
           )
         })}
+        {tab === 'Result' &&
+          unplaced.map(({ driver }, i) => (
+            <li key={driver}>
+              {i === 0 && <p className="list-note list-cut">No official place</p>}
+              <span className="row row-out">
+                <span className="row-place" />
+                <span className="row-team" style={{ background: colourOf(driver) }} />
+                <span className="row-code">{driver}</span>
+                <span className="row-name">{nameOf(driver)}</span>
+                <span className="row-value">No time</span>
+              </span>
+            </li>
+          ))}
       </ol>
     </section>
   )

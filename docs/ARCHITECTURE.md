@@ -89,18 +89,23 @@ Found while comparing every session with its official result.
 | The track is reported clear minutes after a red flag, long before the restart | Keeps the red flag until the session runs again |
 | Results change months later (Monaco 2026) | Reads the official record, not a mirror of it. Downloads are kept, so a scheduled run starts clean |
 | Some cars lose their position and stand on one spot at 150 km/h | Treats the position as missing, and marks cars the replay cannot show |
+| In some sessions the positions run seconds early or late for the whole field | A lap that begins or ends more than 60 m from the finish line has no positions |
+| Cars are moved back by more than 10 m in a quarter of a second, mostly at the pit entry | Starts a new run, so the car is hidden for a moment instead of driving backwards |
+| The fastest lap can end past where it began | Draws the track from the fastest lap that closes within 20 m |
+| Fewer than 85% of the laps have sound positions (eight sessions of 2026) | Publishes the session without a replay |
+| A qualifying lap that began or ended in the pit lane has a time, which the official result leaves out | Does not count it as a best lap |
 | A total time can include a lap the official count leaves out (Sainz, Britain 2026) | Never explains a difference of more than 50 s as a penalty |
 
-### Sessions of 2026 that do not pass yet
+### Sessions of 2026 that are closed
 
-98 of 115 pass without car positions, which were checked for five. In the other 17 the sources contradict each other, so they are settled one by one before launch:
+109 of 115 are published, eight of them without a replay. Six are refused, because the sources contradict each other or lack something, and nothing says what is right:
 
-- **Times of a disqualified driver, or another lap the official result leaves out:** qualifying in Miami, Belgium, Bahrain, Mexico City and Abu Dhabi, and practice in Australia (2) and Spain (2 and 3).
-- **An official time we have no lap for:** sprint qualifying in Singapore, practice 1 in the United States.
-- **A driver without a place:** qualifying in Australia and Spain, sprint qualifying in Miami.
-- **Sainz's official time:** in Britain it includes a lap the official count leaves out, and in the Netherlands it is 1.6 s off, where Lindblad's clock is also wrong on lap 5.
-- **A time penalty replaced by a drive-through:** Russell in Monaco.
-- **No official result at all:** practice 1 in Las Vegas, stopped after 18 laps.
+- **The race in Britain:** Sainz's official time includes a lap the official count leaves out.
+- **The race in the Netherlands:** the feed missed Lindblad crossing the line on lap 3, and Sainz's clock is 1.6 s off.
+- **Qualifying in Abu Dhabi:** Bortoleto has a lap in Q2 that the official result leaves out.
+- **Sprint qualifying in Miami:** Alonso has an official time but no place.
+- **Sprint qualifying in Singapore:** official times in the first part that we have no lap for.
+- **Practice 1 in Las Vegas:** stopped after 18 laps, without an official result.
 
 ### Evidence
 

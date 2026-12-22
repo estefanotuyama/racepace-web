@@ -14,6 +14,21 @@ Run it from the root of the repository. Files land in `pipeline/out/`. Downloads
 | [Jolpica](https://github.com/jolpica/jolpica-f1) | Calendar, official results, points | CC BY-NC-SA 4.0 |
 | [OpenF1](https://openf1.org) | Official practice and sprint qualifying results, and what the others lack, from 2023 | CC BY-NC-SA 4.0 |
 
+## When a source is wrong
+
+A check never gives way. What the source got wrong is left out, and the report says so.
+
+| What the source does | What happens |
+|---|---|
+| Moves a car back by more than 10 m in a quarter of a second, mostly at the pit entry | A new run starts there, so the car is hidden for a moment instead of driving backwards |
+| Has a car more than 60 m from the finish line when a lap begins or ends | That lap has no positions |
+| Puts a car more than 150 m from the track | No position |
+| Loses a car's speed, and the distance with it | The car is found by the distance between its positions |
+| Does any of this in more than 15% of the laps | The session is published without a replay |
+| Gives a qualifying time to a lap that began or ended in the pit lane | It does not count as a best lap, as in the official result |
+
+A session is refused when its laps, clock or result contradict the official record.
+
 `formats/` is generated from `core/session` by `npm run formats`. Do not edit it.
 
 ```bash
