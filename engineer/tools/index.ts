@@ -60,7 +60,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
     get_facts: factsTool(session, desk, says),
     compare_pace: tool({
       description:
-        'Who was faster, measured fairly: laps where both ran freely, side by side. Also says whether the answer holds when the laps are counted in other fair ways. The verdict also says when the difference is too close to call, because one that small can come from which laps are compared. Use it for any question about speed or pace. It says nothing about why they were faster, or about time lost in the pits.',
+        'Who was faster, measured fairly: laps where both ran freely, side by side. Also says whether the answer holds when the laps are counted in other fair ways. The verdict also says when the difference is too close to call. Use it for any question about speed or pace. It says nothing about why they were faster, or about time lost in the pits.',
       inputSchema: z.strictObject({
         ...pair,
         rules: z
