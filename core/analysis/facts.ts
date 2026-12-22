@@ -32,8 +32,15 @@ export function getFacts(session: Session, drivers: readonly [string, ...string[
     calculation: 'facts',
     names: drivers,
     view: viewOf(session, drivers),
-    outcome: { found: true, values: {}, tables },
+    outcome: { found: true, values: wonBy(session), tables },
   })
+}
+
+/** The winner's own row has no gap, so the margin of the win stands on its own. */
+function wonBy(session: Session): Row {
+  if (session.kind !== 'race' && session.kind !== 'sprint') return {}
+  const second = session.result.find((row) => row.position === 2)
+  return { wonBy: orNull(second?.gapMs, time) }
 }
 
 function resultRows(session: Session, laps: LapsOf, drivers: readonly string[]): Row[] {

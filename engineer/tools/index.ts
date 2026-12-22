@@ -63,7 +63,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
         rules: z
           .array(z.enum(RULES))
           .describe(
-            'same-tyre: only laps on the same compound and a similar age. clear-air: only laps not started within a second of another car. Empty for all fair laps',
+            'same-tyre: only laps on the same compound and a similar age. clear-air: only laps not started within a second of another car. Empty for all fair laps. Each rule leaves fewer laps, so add only the ones the question asks for',
           ),
       }),
       execute: async ({ first, second, fromLap, toLap, rules }) =>
@@ -71,7 +71,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
     }),
     explain_gap: tool({
       description:
-        'Where the time between two drivers came from: the gap split into phases (start, racing, pit lane, safety car, red flag) that add up to the total. Use it for where a race was won or lost, and what a stop cost.',
+        'Where the time between two drivers came from: the gap split into phases (start, racing, pit lane, safety car, red flag) that add up to the total. Use it for where a race was won or lost, and what a stop cost: that is the time lost in the pit lane phase where only that driver was in the pits.',
       inputSchema: z.strictObject(pair),
       execute: async ({ first, second, fromLap, toLap }) =>
         desk.keep(explainGap(session, first, second, range(fromLap, toLap))),

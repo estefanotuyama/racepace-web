@@ -1,5 +1,5 @@
 import type { Evidence, Row } from '@racepace/core/analysis'
-import { write } from '@racepace/core/protocol'
+import { rowNames, write } from '@racepace/core/protocol'
 import { applyCommand, type Command, type View } from '@racepace/core/view'
 
 /** What one answer has in hand: the evidence so far, and what is on screen. */
@@ -69,11 +69,12 @@ function table(ref: string, key: string, rows: Row[]): string[] {
   const [first] = rows
   if (!first) return [`${key}: none`]
   const columns = Object.keys(first)
+  const names = rowNames(rows)
   return [
-    `${key}, cite a cell as {${ref}.${key}.ROW.COLUMN}`,
-    ['ROW', ...columns].join(' | '),
+    `${key}, cite a cell as {${ref}.${key}.${names[0]}.${columns.at(-1)}}`,
+    ['', ...columns].join(' | '),
     ...rows.map((row, i) =>
-      [i + 1, ...columns.map((column) => (row[column] ? write(row[column]) : '-'))].join(' | '),
+      [names[i], ...columns.map((column) => (row[column] ? write(row[column]) : '-'))].join(' | '),
     ),
   ]
 }

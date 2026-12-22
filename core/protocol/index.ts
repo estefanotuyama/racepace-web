@@ -6,6 +6,7 @@ export {
   type Claim,
   type EvidenceByRef,
   fillIn,
+  rowNames,
   write,
 } from './answer'
 

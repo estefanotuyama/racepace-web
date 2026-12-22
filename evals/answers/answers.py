@@ -322,7 +322,10 @@ def get_facts(session, drivers):
             row |= {"laps": result["lapsCompleted"], "points": plain(result["points"])}
             row |= {"tyres": tyres(session, driver), "stops": stops(session, driver)}
         rows.append(row)
-    return {"rows": rows}
+    if session["kind"] not in ("race", "sprint"):
+        return {"rows": rows}
+    second = next((r for r in session["result"] if r["position"] == 2), None)
+    return {"rows": rows, "wonByMs": second and second["gapMs"]}
 
 
 def standings_change(rows, name_key, extra):

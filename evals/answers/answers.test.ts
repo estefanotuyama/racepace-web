@@ -170,7 +170,7 @@ function gapAnswer(evidence: Evidence) {
 }
 
 function factsAnswer(evidence: Evidence) {
-  const tables = found(evidence)?.tables ?? {}
+  const { values = {}, tables = {} } = found(evidence) ?? {}
   const listed = (table: string, key: string, driver: unknown) =>
     (tables[table] ?? []).filter((row) => bare(row, 'driver') === driver).map((r) => bare(r, key))
   return {
@@ -194,6 +194,7 @@ function factsAnswer(evidence: Evidence) {
         stops: listed('stops', 'lap', driver),
       }
     }),
+    ...('wonBy' in values && { wonByMs: bare(values, 'wonBy') }),
   }
 }
 

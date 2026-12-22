@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Evidence, Value } from '../analysis'
+import type { Evidence, Row, Value } from '../analysis'
 
 /** One sentence of an answer, with what kind of claim it is and what it rests on. */
 export const claimSchema = z.strictObject({
@@ -17,7 +17,7 @@ export type Answer = z.infer<typeof answerSchema>
 /** Evidence by its short name in this answer, such as e1. */
 export type EvidenceByRef = ReadonlyMap<string, Evidence>
 
-const REFERENCE = /\{(e\d+)\.([a-zA-Z]+)(?:\.(\d+)\.([a-zA-Z]+))?\}/g
+const REFERENCE = /\{(e\d+)\.([a-zA-Z]+)(?:\.(\w+)\.([a-zA-Z]+))?\}/g
 
 /** Fills in the references. The ones that point at nothing are listed and left as they are. */
 export function fillIn(
@@ -35,12 +35,23 @@ export function fillIn(
   return { text: filled, unknown }
 }
 
-/** `{e1.by}` is a value. `{e1.phases.2.gained}` is a column of the second row of a table. */
+/**
+ * How each row of a table is called: by its driver when every driver has one row, and by its
+ * number otherwise.
+ */
+export function rowNames(rows: readonly Row[]): string[] {
+  const drivers = rows.flatMap(({ driver }) => (driver?.is === 'driver' ? [driver.driver] : []))
+  const oneEach = drivers.length === rows.length && new Set(drivers).size === rows.length
+  return oneEach ? drivers : rows.map((_, i) => `${i + 1}`)
+}
+
+/** `{e1.by}` is a value. `{e1.phases.2.gained}` and `{e1.result.VER.place}` are table cells. */
 function lookUp(evidence: Evidence | undefined, key: string, row?: string, column?: string) {
   if (!evidence) return null
   const { outcome } = evidence
   if (row === undefined || column === undefined) return outcome.values[key] ?? null
-  return outcome.found ? (outcome.tables[key]?.[Number(row) - 1]?.[column] ?? null) : null
+  const rows = (outcome.found && outcome.tables[key]) || []
+  return rows[rowNames(rows).indexOf(row)]?.[column] ?? null
 }
 
 /** Names that need more than their hyphens removed. */
