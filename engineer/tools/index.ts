@@ -71,7 +71,7 @@ function raceTools(session: RaceSession, season: Season, desk: Desk): ToolSet {
     }),
     explain_gap: tool({
       description:
-        'Where the time between two drivers came from: the gap split into phases (start, racing, pit lane, safety car, red flag) that add up to the total. Use it for where a race was won or lost, and what a stop cost.',
+        'Where the time between two drivers came from: the gap split into phases (start, racing, pit lane, safety car, red flag) that add up to the total. Use it for where a race was won or lost, and what a stop cost. The phases already show every stretch, so give laps only when the question names them.',
       inputSchema: z.strictObject(pair),
       execute: async ({ first, second, fromLap, toLap }) =>
         desk.keep(explainGap(session, first, second, range(fromLap, toLap))),

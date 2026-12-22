@@ -1,8 +1,7 @@
 import { fillIn } from '@racepace/core/protocol'
 import type { Reply } from '@racepace/engineer/agent'
 import type { Case, Check } from '../cases'
-import { wrongCounts } from './counts'
-import { hasLooseReferences, saysFaster, saysNumber, timesIn, typedFigures } from './figures'
+import { hasLooseReferences, saysNumber, timesIn, typedFigures } from './figures'
 import type { Judge } from './judge'
 
 export { type Judge, openJudge } from './judge'
@@ -35,15 +34,25 @@ export async function grade(
   const said: Said = { reply, text: readable(reply, nameOf), judge, question: turns.at(-1) ?? '' }
   const asked: Grade[] = []
   for (const check of checks) asked.push(await one(check, said))
-  return [...always(reply, said.text, nameOf), ...asked]
+  return [...always(reply, said.text), await agrees(reply, said.text, nameOf, judge), ...asked]
+}
+
+/** Whether everything the answer states is what its evidence and the screen show. */
+async function agrees(
+  { desk }: Reply,
+  text: string,
+  nameOf: (code: string) => string,
+  judge: Judge,
+): Promise<Grade> {
+  const mistakes = desk.evidence.size ? await judge.mistakes(desk, nameOf, text) : []
+  return { name: 'agrees with the evidence', pass: mistakes.length === 0, why: mistakes.join(' ') }
 }
 
 /** Names from our code. A visitor does not know them. */
 const OUR_WORDS = /size-changes|same-laps|all-clean-laps|too-few-laps|not-green|no-shared-laps/i
 
-function always({ answer, desk }: Reply, text: string, nameOf: (code: string) => string): Grade[] {
+function always({ answer, desk }: Reply, text: string): Grade[] {
   const typed = answer.claims.flatMap(({ text }) => typedFigures(text))
-  const wrong = wrongCounts(text, desk.evidence, nameOf)
   const broken = answer.claims.flatMap(
     ({ text }) => fillIn(text, desk.evidence, (code) => code).unknown,
   )
@@ -55,7 +64,6 @@ function always({ answer, desk }: Reply, text: string, nameOf: (code: string) =>
   )
   return [
     { name: 'figures come from evidence', pass: typed.length === 0, why: typed.join(', ') },
-    { name: 'counts in words are right', pass: wrong.length === 0, why: wrong.join(', ') },
     { name: 'references exist', pass: broken.length === 0, why: broken.join(', ') },
     {
       name: 'plain words',
@@ -92,13 +100,6 @@ async function one(check: Check, { reply, text, judge, question }: Said): Promis
         }
       case 'text':
         return { name: `says ${check.pattern}`, pass: check.pattern.test(text), why: 'not said' }
-    }
-  }
-  if ('faster' in check) {
-    return {
-      name: `says ${check.faster} was faster than ${check.than}`,
-      pass: saysFaster(text, check.faster, check.than),
-      why: 'not said, or the other way around',
     }
   }
   if ('never' in check) {
@@ -152,8 +153,9 @@ async function one(check: Check, { reply, text, judge, question }: Said): Promis
       why: `${reply.calls.length} calls`,
     }
   }
-  const verdict = await judge(check.judge, question, text)
-  return { name: `judge: ${check.judge}`, pass: verdict.yes, why: verdict.because }
+  const name = `judge: ${check.judge}`
+  const verdict = await judge.ask(check.judge, question, text)
+  return { name, pass: verdict.yes, why: verdict.because }
 }
 
 /** Whether everything in `part` is in `whole`. The order inside lists does not matter. */

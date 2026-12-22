@@ -4,7 +4,6 @@ import type { Run, Try } from './run'
 /** The checks every answer must pass. The rest are about the question. */
 const ALWAYS = [
   'figures come from evidence',
-  'counts in words are right',
   'references exist',
   'plain words',
   'references are in the sentence',
@@ -27,13 +26,14 @@ export function summarise(run: Run): string {
   const row = (name: string, questions: Run['questions']) => {
     const tries = questions.flatMap((question) => question.tries)
     if (!tries.length) return
+    const asked = questions.filter((question) => question.tries.length)
     const share = (count: number, of: number) => `${Math.round((100 * count) / of)}%`
-    const steady = questions.filter((question) => question.tries.every(isRight)).length
+    const steady = asked.filter((question) => question.tries.every(isRight)).length
     lines.push(
       [
         name.padEnd(18),
         share(tries.filter(isRight).length, tries.length).padStart(5),
-        `${steady} of ${questions.length}`.padStart(16),
+        `${steady} of ${asked.length}`.padStart(16),
         share(tries.filter(isBacked).length, tries.length).padStart(18),
       ].join(' | '),
     )

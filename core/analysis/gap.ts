@@ -73,8 +73,6 @@ export function explainGap(
         lead: time(end.by),
         gainedBy: total.who,
         gained: time(total.by),
-        from: lapValue(from),
-        to: lapValue(to),
       },
       tables: {
         phases: phases.map(({ phase, from: first, to: last }) => {

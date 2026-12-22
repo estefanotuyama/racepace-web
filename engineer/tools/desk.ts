@@ -11,6 +11,8 @@ export type Desk = {
   readonly view: View
   /** Keeps the evidence and describes it to the model. The same question keeps its short name. */
   keep(evidence: Evidence): string
+  /** Everything in hand, the way the model read it, but with names people know. */
+  describe(nameOf: (code: string) => string): string
   /** Changes the screen, or says which command does not work here. */
   show(commands: readonly Command[]): string
 }
@@ -33,6 +35,7 @@ export function openDesk(start: View, earlier: ReadonlyMap<string, Evidence> = n
       kept.set(ref, evidence)
       return describe(ref, evidence)
     },
+    describe: (nameOf) => [...kept].map(([ref, one]) => describe(ref, one, nameOf)).join('\n\n'),
     show(commands) {
       let next: View = view
       for (const command of commands) {
@@ -47,8 +50,13 @@ export function openDesk(start: View, earlier: ReadonlyMap<string, Evidence> = n
 }
 
 /** Evidence as compact text. Every value has the reference that puts it in a sentence. */
-function describe(ref: string, { asked, lapsUsed, lapsLeftOut, outcome }: Evidence): string {
-  const lines = [`${ref}: ${asked.names.join(', ') || 'everyone'}`]
+function describe(
+  ref: string,
+  { calculation, asked, lapsUsed, lapsLeftOut, outcome }: Evidence,
+  nameOf?: (code: string) => string,
+): string {
+  const who = asked.names.map((name) => nameOf?.(name) ?? name).join(', ')
+  const lines = [`${ref}, ${calculation}: ${who || 'everyone'}`]
   if (asked.laps) lines.push(`laps ${asked.laps.join(' to ')}`)
   if (asked.rules.length) lines.push(`rules ${asked.rules.join(', ')}`)
   if (lapsUsed.length) lines.push(`laps used: ${ranges(lapsUsed)}`)
@@ -64,15 +72,15 @@ function describe(ref: string, { asked, lapsUsed, lapsLeftOut, outcome }: Eviden
     lines.push(`CAN'T TELL: ${write({ is: 'name', name: outcome.reason })}`)
   }
   for (const [key, value] of Object.entries(outcome.values)) {
-    lines.push(`{${ref}.${key}} = ${value ? write(value) : 'unknown or nobody'}`)
+    lines.push(`{${ref}.${key}} = ${value ? write(value, nameOf) : 'unknown or nobody'}`)
   }
   for (const [key, rows] of Object.entries(outcome.found ? outcome.tables : {})) {
-    lines.push(...table(ref, key, rows))
+    lines.push(...table(ref, key, rows, nameOf))
   }
   return lines.join('\n')
 }
 
-function table(ref: string, key: string, rows: Row[]): string[] {
+function table(ref: string, key: string, rows: Row[], nameOf?: (code: string) => string): string[] {
   const [first] = rows
   if (!first) return [`${key}: none`]
   const columns = Object.keys(first)
@@ -83,7 +91,9 @@ function table(ref: string, key: string, rows: Row[]): string[] {
     `${key}, cite a cell as {${ref}.${key}.${names[0]}.${example}}`,
     ['', ...columns].join(' | '),
     ...rows.map((row, i) =>
-      [names[i], ...columns.map((column) => (row[column] ? write(row[column]) : '-'))].join(' | '),
+      [names[i], ...columns.map((column) => (row[column] ? write(row[column], nameOf) : '-'))].join(
+        ' | ',
+      ),
     ),
   ]
 }

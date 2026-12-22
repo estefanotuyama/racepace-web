@@ -19,6 +19,13 @@ export type Spending = {
 
 export class OverBudget extends Error {}
 
+/** The library wraps an error when it gives up retrying. */
+export function isOverBudget(error: unknown): boolean {
+  if (error instanceof OverBudget) return true
+  const last = error instanceof Error && 'lastError' in error ? error.lastError : undefined
+  return last !== undefined && isOverBudget(last)
+}
+
 /** What a whole run may still spend. Every meter of the run draws from it. */
 export type Budget = { leftUsd: number }
 

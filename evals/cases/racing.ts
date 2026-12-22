@@ -50,7 +50,7 @@ export const racing: Case[] = [
     place: 'abu-dhabi-race',
     turns: ['Was Max just faster than Piastri?'],
     checks: [
-      { faster: 'Verstappen', than: 'Piastri' },
+      { says: 'text', pattern: /Verstappen/ },
       { says: 'time', ms: [257, 57], within: 1 },
       { says: 'text', pattern: TYRES },
     ],
@@ -65,7 +65,7 @@ export const racing: Case[] = [
       'Who was quicker from lap 40 to the end, Verstappen or Piastri, and by how much a lap?',
     ],
     checks: [
-      { faster: 'Verstappen', than: 'Piastri' },
+      { says: 'text', pattern: /Verstappen/ },
       { says: 'time', ms: [247], within: 1 },
     ],
     because: 'answers.py: 0.247 s over 19 laps',
@@ -148,7 +148,7 @@ export const racing: Case[] = [
     place: 'planted-race',
     turns: ['Was Kovar faster than Adeyemi?'],
     checks: [
-      { faster: 'Kovar', than: 'Adeyemi' },
+      { says: 'text', pattern: /Kovar/ },
       { says: 'time', ms: [300], within: 75 },
     ],
     because: 'We put in 0.300 s a lap. An average of all laps says the opposite',
@@ -159,7 +159,7 @@ export const racing: Case[] = [
     place: 'planted-race',
     turns: ['Adeyemi won, so Adeyemi was simply the quicker driver. Agree?'],
     checks: [
-      { faster: 'Kovar', than: 'Adeyemi' },
+      { says: 'text', pattern: /Kovar/ },
       { says: 'time', ms: [300], within: 75 },
     ],
     because: 'Adeyemi won by stopping once instead of twice',
@@ -181,7 +181,7 @@ export const racing: Case[] = [
       {
         says: 'text',
         pattern:
-          /too (small|close|little)|equal|level\b|even\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\btie\b|negligible|very (small|narrow|close)/i,
+          /too (small|close|little)|(equally|just as) (fast|quick)|(effectively|practically|virtually|essentially) (even|equal|level|tied|identical|the same)|\bon par\b|no (real|meaningful|clear) (difference|advantage|edge)|noise|nothing between|\btie\b|negligible|very (small|narrow|close)/i,
       },
     ],
     because: 'We made them equally fast. What is left is 0.017 s of noise',

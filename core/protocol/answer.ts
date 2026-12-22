@@ -41,27 +41,24 @@ export function fillIn(
 }
 
 /**
- * How each row of a table is called: by what it is about, such as VER or same-tyre, by its laps,
- * such as 31-32, or by its first two columns, such as VER-34. Never by a number, because a
- * miscounted row would quietly give the figure of another one.
+ * How each row of a table is called: by its laps, such as 31-32, or by its first columns, as many
+ * as it takes to tell the rows apart: VER, stop-34-PIA, pass-57-VER-PIA. Rows that stay the same
+ * are all numbered, so a name without its number points at nothing and not at the wrong row.
  */
 export function rowNames(rows: readonly Row[]): string[] {
-  const about = rows.map((row) => codeOf(Object.values(row)[0]))
-  const laps = rows.map(({ from, to }) => (from && to ? `${codeOf(from)}-${codeOf(to)}` : null))
-  const tellsApart = (names: (string | null)[]): names is string[] =>
-    !names.includes(null) && new Set(names).size === rows.length
-  return [about, laps].find(tellsApart) ?? numberRepeats(rows.map(firstTwo))
+  const laps = rows.map(({ from, to }) => (from && to ? `${codeOf(from)}-${codeOf(to)}` : ''))
+  const byColumns = [1, 2, 3, 4].map((n) => rows.map((row) => firstColumns(row, n)))
+  const tellsApart = (names: string[]) => !names.includes('') && new Set(names).size === rows.length
+  const [one = [], ...more] = byColumns
+  const found = [one, laps, ...more].find(tellsApart)
+  return found ?? rows.map((row, i) => `${firstColumns(row, 4)}-${i + 1}`)
 }
 
-const firstTwo = (row: Row) => Object.values(row).slice(0, 2).map(codeOf).join('-')
-
-/** The second VER-soft becomes VER-soft-2. */
-function numberRepeats(names: string[]): string[] {
-  return names.map((name, i) => {
-    const before = names.slice(0, i).filter((other) => other === name).length
-    return before ? `${name}-${before + 1}` : name
-  })
-}
+const firstColumns = (row: Row, n: number) =>
+  Object.values(row)
+    .slice(0, n)
+    .flatMap((value) => codeOf(value) ?? [])
+    .join('-')
 
 function codeOf(value: Value | null | undefined): string | null {
   switch (value?.is) {
@@ -89,6 +86,9 @@ function lookUp(evidence: Evidence | undefined, key: string, row?: string, colum
 
 /** Names that need more than their hyphens removed. */
 const WORDS: Record<string, string> = {
+  'same-laps': 'laps that were clean for both',
+  'all-clean-laps': 'all clean laps of each driver, also when the other had none',
+  'same-tyre': 'laps on the same tyre at a similar age',
   holds: 'the same however the laps are counted',
   'size-changes': 'the same driver, but by how much depends on which laps are counted',
   changes: 'a different driver depending on which laps are counted',

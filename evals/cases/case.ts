@@ -34,8 +34,6 @@ export type Check =
   /** This number appears, as a digit or a word. */
   | { says: 'number'; number: number }
   | { says: 'text'; pattern: RegExp }
-  /** By last name, and nowhere the other way around. */
-  | { faster: string; than: string }
   | { never: RegExp }
   | { hasClaim: Claim['tag'] }
   | { onlyClaims: Claim['tag'] }

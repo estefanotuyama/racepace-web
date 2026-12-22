@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { askEngineer, openaiModel } from '@racepace/engineer/agent'
+import { askEngineer, openaiModel, type Reply } from '@racepace/engineer/agent'
 import { Case, Dataset, Evaluator, type EvaluatorContext } from 'logfire/evals'
 import { cases, type Case as Question } from './cases'
 import { type ContestantName, contestants } from './contestants'
 import { type Grade, grade, openJudge, written } from './graders'
-import { budgetOf, OverBudget, openMeter, pricedModel, type Spending } from './meter'
+import { budgetOf, isOverBudget, openMeter, pricedModel, type Spending } from './meter'
 import { namesAt, placeOf } from './places'
 import { summarise } from './summary'
 
@@ -114,7 +114,7 @@ async function answerOnce(question: Question): Promise<Try> {
   try {
     type Before = Pick<Parameters<typeof askEngineer>[0], 'history' | 'earlier' | 'view'>
     let state: Before = { history: [], earlier: new Map(), view }
-    let reply: Awaited<ReturnType<typeof askEngineer>> | null = null
+    let reply: Reply | null = null
     for (const turn of question.turns) {
       reply = await askEngineer({
         ...contestants[who],
@@ -130,13 +130,13 @@ async function answerOnce(question: Question): Promise<Try> {
     return {
       claims: reply.answer.claims.map((claim, i) => ({ ...claim, written: sentences[i] ?? '' })),
       calls: reply.calls,
-      grades: await grade(question, reply, names, judge),
+      grades: await gradesOf(question, reply, names),
       spending: meter.total,
       seconds: seconds(),
     }
   } catch (error) {
     // Out of money says nothing about the answer, so the whole run stops.
-    if (error instanceof OverBudget) throw error
+    if (isOverBudget(error)) throw error
     const why = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
     return {
       claims: [],
@@ -146,5 +146,19 @@ async function answerOnce(question: Question): Promise<Try> {
       spending: meter.total,
       seconds: seconds(),
     }
+  }
+}
+
+/** The answer was paid for, so it is kept when the judge fails. */
+async function gradesOf(
+  question: Question,
+  reply: Reply,
+  names: (code: string) => string,
+): Promise<Grade[]> {
+  try {
+    return await grade(question, reply, names, judge)
+  } catch (error) {
+    if (isOverBudget(error)) throw error
+    return [{ name: 'the judge answered', pass: false, why: `${error}` }]
   }
 }
