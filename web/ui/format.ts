@@ -2,9 +2,10 @@ import type { RaceSession, Season, Session } from '@racepace/core/session'
 
 /** A gap the way people say it: 1.7 s, or 1:23.4 above a minute. */
 export function gapText(ms: number): string {
-  const seconds = Math.abs(ms) / 1000
-  if (seconds < 60) return `${seconds.toFixed(1)} s`
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`
+  // Rounded before it is split, or 59.96 seconds would read as 60.0.
+  const tenths = Math.round(Math.abs(ms) / 100)
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`
+  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`
 }
 
 /** A difference per lap, where hundredths matter. */
@@ -14,9 +15,14 @@ export function lapTimeText(ms: number): string {
   return `${Math.floor(ms / 60_000)}:${((ms % 60_000) / 1000).toFixed(3).padStart(6, '0')}`
 }
 
-export function namesOf(session: Session): (driver: string) => string {
-  const names = new Map(session.entries.map((entry) => [entry.driver, entry.lastName]))
-  return (driver) => names.get(driver) ?? driver
+/** Last names of drivers and names of teams. */
+export function namesOf(season: Season, session?: Session): (code: string) => string {
+  const names = new Map([
+    ...season.teams.map((team) => [team.id, team.name] as const),
+    ...season.drivers.map((driver) => [driver.code, driver.lastName] as const),
+    ...(session?.entries ?? []).map((entry) => [entry.driver, entry.lastName] as const),
+  ])
+  return (code) => names.get(code) ?? code
 }
 
 /** `Abu Dhabi`, without the words every weekend has. */

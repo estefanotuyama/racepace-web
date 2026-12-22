@@ -18,7 +18,7 @@ export function openingOf(session: RaceSession, nameOf: (driver: string) => stri
   const lap = ledToTheEndFrom(session)
   const punished = session.result.find((row) => row.position <= 10 && row.penaltyMs)
   return {
-    lap: lap === 1 ? session.lapsPlanned : lap,
+    lap: lap === null || lap === 1 ? session.lapsPlanned : lap,
     title:
       more === less + 1
         ? `${winner} stopped once more than ${runnerUp} and still won${by}`
@@ -26,9 +26,11 @@ export function openingOf(session: RaceSession, nameOf: (driver: string) => stri
           ? `${winner} stopped once less than ${runnerUp} and won${by}`
           : `${winner} beat ${runnerUp}${by}`,
     text:
-      lap === 1
-        ? `${winner} led every lap.`
-        : `${winner} took the lead for good on lap ${lap}, the moment on screen now.`,
+      lap === null
+        ? 'Press play, or drag along the chart to any moment.'
+        : lap === 1
+          ? `${winner} led every lap.`
+          : `${winner} took the lead for good on lap ${lap}.`,
     questions: [
       `Where did ${winner} win it?`,
       `Was ${winner} just faster than ${runnerUp}?`,

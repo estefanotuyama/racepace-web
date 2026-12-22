@@ -8,7 +8,7 @@ import { SessionTabs, WeekendPicker } from '../picker'
 import { type Clock, createClock, useClock } from '../playback'
 import { Standings } from '../standings'
 import { Timeline } from '../timeline'
-import { coloursOf, FLAGS, LinkIcon, namesOf } from '../ui'
+import { Catch, coloursOf, FLAGS, LinkIcon, namesOf } from '../ui'
 import { createViewStore, type RaceView, raceAddress, raceViewIn, useView, useYours } from '../view'
 
 type Props = {
@@ -21,7 +21,7 @@ type Props = {
 const PARTS = { race: 'Race', standings: 'Standings', engineer: 'Engineer' } as const
 
 export function RacePage({ season, weekend, session, replay }: Props) {
-  const nameOf = useMemo(() => namesOf(session), [session])
+  const nameOf = useMemo(() => namesOf(season, session), [season, session])
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => openingOf(session, nameOf), [session, nameOf])
   const start = useMemo(() => startOf(session, opening), [session, opening])
@@ -33,10 +33,15 @@ export function RacePage({ season, weekend, session, replay }: Props) {
   const view = useView(store)
   const yours = useYours(store)
 
-  // The address always describes what is on screen, so reload, back and share just work.
+  const lap = useClock(clock, (c) => lapAt(session, c.now()))
+
+  // The address always describes what is on screen, so reload, back and share just work. It waits
+  // for the screen to rest, because browsers limit how often it may change.
   useEffect(() => {
-    window.history.replaceState(null, '', raceAddress(view, start))
-  }, [view, start])
+    const address = raceAddress({ ...view, atLap: lap }, start)
+    const timer = setTimeout(() => window.history.replaceState(null, '', address), 300)
+    return () => clearTimeout(timer)
+  }, [view, lap, start])
 
   // The engineer moves the screen only until the visitor touches it.
   const mayMove = useRef(false)
@@ -51,12 +56,13 @@ export function RacePage({ season, weekend, session, replay }: Props) {
   const show = useCallback(
     (next: View) => {
       if (next.page !== 'race') return
+      // Your own view is kept with the lap the replay had reached.
+      if (!store.yours()) store.send({ do: 'go-to-lap', lap: lapAt(session, clock.now()) })
       store.showEngineers(next)
       if (next.atLap) goTo(clock, session, next.atLap)
     },
     [store, clock, session],
   )
-  const lap = useClock(clock, (c) => lapAt(session, c.now()))
   const goBack = yours
     ? () => {
         send({ do: 'restore', view: yours })
@@ -87,11 +93,19 @@ export function RacePage({ season, weekend, session, replay }: Props) {
         <Standings {...{ season, session, view, lap, colourOf, nameOf, send }} />
         <section className="stage" aria-label="Track">
           {replay ? (
-            <Suspense
-              fallback={<p className="stage-note">Loading {session.entries.length} cars</p>}
+            <Catch
+              instead={() => (
+                <p className="stage-note" role="alert">
+                  The cars didn’t load. Everything else works.
+                </p>
+              )}
             >
-              <Cars {...{ session, replay, clock, colourOf, nameOf }} pair={view.pair} />
-            </Suspense>
+              <Suspense
+                fallback={<p className="stage-note">Loading {session.entries.length} cars</p>}
+              >
+                <Cars {...{ session, replay, clock, colourOf, nameOf }} pair={view.pair} />
+              </Suspense>
+            </Catch>
           ) : (
             <p className="stage-note">
               Nobody recorded where the cars were in this race. Everything else works.
@@ -100,7 +114,7 @@ export function RacePage({ season, weekend, session, replay }: Props) {
         </section>
         <EngineerPanel
           {...{ opening, nameOf }}
-          readView={store.get}
+          readView={() => ({ ...store.get(), atLap: lapAt(session, clock.now()) })}
           onAsk={() => {
             mayMove.current = true
           }}

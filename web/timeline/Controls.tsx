@@ -50,6 +50,7 @@ export function Controls({ session, view, clock, colourOf, nameOf, send, childre
         driver={first}
         drivers={drivers.filter((driver) => driver !== second)}
         colour={colourOf(first)}
+        shape={view.chart === 'pace' ? 'circle' : 'square'}
         nameOf={nameOf}
         onChoose={(driver) => send({ do: 'compare-drivers', drivers: [driver, second] })}
       />
@@ -58,6 +59,7 @@ export function Controls({ session, view, clock, colourOf, nameOf, send, childre
         driver={second}
         drivers={drivers.filter((driver) => driver !== first)}
         colour={colourOf(second)}
+        shape={view.chart === 'pace' ? 'diamond' : 'square'}
         nameOf={nameOf}
         onChoose={(driver) => send({ do: 'compare-drivers', drivers: [first, driver] })}
       />
@@ -120,13 +122,15 @@ function DriverChoice(props: {
   driver: string
   drivers: readonly string[]
   colour: string
+  /** The mark the chart draws this driver with. */
+  shape: 'square' | 'circle' | 'diamond'
   nameOf: (driver: string) => string
   onChoose: (driver: string) => void
 }) {
-  const { label, driver, drivers, colour, nameOf, onChoose } = props
+  const { label, driver, drivers, colour, shape, nameOf, onChoose } = props
   return (
     <label className="button choice">
-      <span className="swatch" style={{ background: colour }} />
+      <span className="swatch" data-shape={shape} style={{ background: colour }} />
       <span className="choice-name">{nameOf(driver)}</span>
       <span className="choice-code">{driver}</span>
       <Chevron />

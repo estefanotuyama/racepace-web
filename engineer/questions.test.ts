@@ -35,7 +35,7 @@ const view = {
 const ask = (body: object, cookie = '') =>
   exports.default.fetch('https://racepace.test/api/questions', {
     method: 'POST',
-    body: JSON.stringify({ view, ...body }),
+    body: JSON.stringify({ view, startsOver: false, ...body }),
     headers: { cookie },
   })
 
@@ -69,6 +69,30 @@ test('a conversation ends after its last question, and a new visitor is not affe
   ])
   const stranger = await eventsIn(await ask({ text: 'Who won?' }))
   expect(stranger.at(-1)?.type).toBe('answer')
+})
+
+test('a question that got no answer counts too', async () => {
+  const noFiles = { ...view, weekend: 'monaco' }
+  const first = await ask({ text: 'Who won?', view: noFiles })
+  expect(await eventsIn(first)).toEqual([{ type: 'ended', because: 'fault' }])
+  const cookie = cookieFrom(first)
+  for (let i = 1; i < MAX_QUESTIONS; i++) {
+    await (await ask({ text: 'And?', view: noFiles }, cookie)).text()
+  }
+
+  expect(await eventsIn(await ask({ text: 'One more' }, cookie))).toEqual([
+    { type: 'ended', because: 'too-many-questions' },
+  ])
+})
+
+test('a page that starts over gets a new conversation, with nothing remembered', async () => {
+  const first = await ask({ text: 'Who won?' })
+  await first.text()
+  const cookie = cookieFrom(first)
+  const again = await ask({ text: 'Who won?', startsOver: true }, cookie)
+
+  expect(cookieFrom(again)).not.toBe(cookie)
+  await again.text()
 })
 
 test('one conversation answers one question at a time', async () => {

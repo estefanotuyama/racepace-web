@@ -17,6 +17,9 @@ export type Clock = {
   onTick(listener: () => void): () => void
 }
 
+/** A hidden tab draws no frames. When it comes back, the replay goes on where it was. */
+const LONGEST_FRAME_MS = 250
+
 export function createClock(startMs: number, endMs: number, atMs: number): Clock {
   let nowMs = atMs
   let speed = 10
@@ -29,7 +32,7 @@ export function createClock(startMs: number, endMs: number, atMs: number): Clock
   }
   const inside = (ms: number) => Math.min(endMs, Math.max(startMs, ms))
   const step = (frameMs: number) => {
-    nowMs = inside(nowMs + (frameMs - lastFrameMs) * speed)
+    nowMs = inside(nowMs + Math.min(LONGEST_FRAME_MS, frameMs - lastFrameMs) * speed)
     lastFrameMs = frameMs
     playing = nowMs < endMs
     if (playing) frame = requestAnimationFrame(step)

@@ -1,15 +1,16 @@
-import { Component, type ReactNode, Suspense, use } from 'react'
+import { Suspense, use } from 'react'
 import { loadReplay, loadSeason, loadSession, NotHere } from './files'
 import { RacePage } from './pages'
+import { Catch } from './ui'
 import { placeIn } from './view'
 
 export function App() {
   return (
-    <Failure>
+    <Catch instead={(error) => <Failure error={error} />}>
       <Suspense fallback={<p className="whole-page quiet">Loading</p>}>
         <Page />
       </Suspense>
-    </Failure>
+    </Catch>
   )
 }
 
@@ -28,32 +29,26 @@ function Page() {
 }
 
 /** Says what went wrong and what to do about it, instead of an empty page. */
-class Failure extends Component<{ children: ReactNode }, { error: Error | null }> {
-  override state = { error: null as Error | null }
-  static getDerivedStateFromError = (error: Error) => ({ error })
-  override render() {
-    const { error } = this.state
-    if (!error) return this.props.children
-    const isMissing = error instanceof NotHere
-    return (
-      <div className="whole-page" role="alert">
-        <h1>{isMissing ? 'This session is not here' : 'This race didn’t load'}</h1>
-        <p>{isMissing ? 'It may be added later.' : 'Check your connection and try again.'}</p>
-        <p>
-          {!isMissing && (
-            <button
-              type="button"
-              className="button button-strong"
-              onClick={() => window.location.reload()}
-            >
-              Try again
-            </button>
-          )}
-          <a className="button" href="/2026/abu-dhabi/race">
-            Open the Abu Dhabi race
-          </a>
-        </p>
-      </div>
-    )
-  }
+function Failure({ error }: { error: Error }) {
+  const isMissing = error instanceof NotHere
+  return (
+    <div className="whole-page" role="alert">
+      <h1>{isMissing ? 'This session is not here' : 'This race didn’t load'}</h1>
+      <p>{isMissing ? 'It may be added later.' : 'Check your connection and try again.'}</p>
+      <p>
+        {!isMissing && (
+          <button
+            type="button"
+            className="button button-strong"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        )}
+        <a className="button" href="/2026/abu-dhabi/race">
+          Open the Abu Dhabi race
+        </a>
+      </p>
+    </div>
+  )
 }

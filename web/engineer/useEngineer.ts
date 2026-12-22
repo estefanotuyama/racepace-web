@@ -57,7 +57,7 @@ export function useEngineer(onView: (view: View) => void) {
     try {
       const response = await fetch('/api/questions', {
         method: 'POST',
-        body: JSON.stringify({ text: question, view }),
+        body: JSON.stringify({ text: question, view, startsOver: exchanges.length === 0 }),
         signal: stop.signal,
       })
       if (response.status === 409) {

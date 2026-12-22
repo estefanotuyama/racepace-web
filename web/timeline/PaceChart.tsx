@@ -24,7 +24,8 @@ const STEPS_S = [0.2, 0.5, 1, 2, 5, 10]
 /** Every lap time of the compared drivers. The laps that do not count are only outlined. */
 export function PaceChart(props: Props) {
   const { session, pair, others, laps, counted, scale, height, isSmall, colourOf } = props
-  const [first, second] = pair
+  const [, second] = pair
+  const size = isSmall ? 2.6 : 4
   const timesOf = (driver: string) =>
     session.laps.flatMap((lap) =>
       lap.driver === driver && lap.timeMs !== null ? [{ lap: lap.lap, ms: lap.timeMs }] : [],
@@ -71,18 +72,18 @@ export function PaceChart(props: Props) {
         />
       ))}
       {compared.map(({ driver, lap, ms }) => (
-        <circle
+        <rect
           key={`${driver}${lap}`}
-          cx={scale.x(lap - 0.5)}
-          cy={y(ms)}
-          r={isSmall ? 2.6 : 4}
+          x={-size}
+          y={-size}
+          width={size * 2}
+          height={size * 2}
+          // Circles for the first driver and diamonds for the second, so colour is not all there is.
+          rx={driver === second ? 0 : size}
+          transform={`translate(${scale.x(lap - 0.5)} ${y(ms)}) rotate(45)`}
           className={isCounted.has(lap) ? 'lap-counted' : 'lap-left-out'}
           stroke={colourOf(driver)}
-          fill={
-            isCounted.has(lap) && !(driver === second && colourOf(first) === colourOf(second))
-              ? colourOf(driver)
-              : 'var(--ground)'
-          }
+          fill={isCounted.has(lap) ? colourOf(driver) : 'var(--ground)'}
         />
       ))}
     </g>

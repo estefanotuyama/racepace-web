@@ -10,7 +10,10 @@ import {
 /** The page asked for something we have no file for. */
 export class NotHere extends Error {}
 
-/** Prepared files never change, so each is fetched once and kept. */
+/**
+ * Prepared files never change, so each is fetched once and kept. A failure is kept too: React asks
+ * again on every draw, and would otherwise fetch without end.
+ */
 function kept<T>(load: (path: string) => Promise<T>): (path: string) => Promise<T> {
   const loading = new Map<string, Promise<T>>()
   return (path) => {
@@ -18,8 +21,6 @@ function kept<T>(load: (path: string) => Promise<T>): (path: string) => Promise<
     if (known) return known
     const file = load(path)
     loading.set(path, file)
-    // A file that failed may work the next time somebody asks for it.
-    file.catch(() => loading.delete(path))
     return file
   }
 }
