@@ -19,6 +19,15 @@ export function namesOf(session: Session): (driver: string) => string {
   return (driver) => names.get(driver) ?? driver
 }
 
+/** Last names of drivers and names of teams, for a whole season. */
+export function seasonNames(season: Season): (name: string) => string {
+  const names = new Map([
+    ...season.teams.map((team) => [team.id, team.name] as const),
+    ...season.drivers.map((driver) => [driver.code, driver.lastName] as const),
+  ])
+  return (name) => names.get(name) ?? name
+}
+
 /** `Abu Dhabi`, without the words every weekend has. */
 export const weekendName = (name: string) => name.replace(' Grand Prix', '')
 
@@ -43,6 +52,3 @@ export const FLAGS: Record<
   'virtual-safety-car': { name: 'Virtual safety car', colour: 'var(--safety-car)' },
   red: { name: 'Red flag', colour: 'var(--red-flag)' },
 }
-
-export const teamOf = (season: Season, session: Session, driver: string) =>
-  season.teams.find((team) => team.id === session.entries.find((e) => e.driver === driver)?.team)

@@ -1,0 +1,121 @@
+import type { Season, Session, Weekend } from '@racepace/core/session'
+import type { View } from '@racepace/core/view'
+import { Suspense, use, useCallback, useMemo } from 'react'
+import { EngineerPanel, openingOf, seasonOpening } from '../engineer'
+import { loadSession } from '../files'
+import { WeekendLink } from '../picker'
+import { SeasonList, standingsOf } from '../standings'
+import { PointsChart } from '../timeline'
+import { namesOf, seasonColours, seasonNames, weekendName } from '../ui'
+import { seasonAddress, seasonViewIn } from '../view'
+import { BackToMine, Brand, CopyLink, Shell } from './Shell'
+import { useScreen } from './useScreen'
+
+type SeasonView = Extract<View, { page: 'season' }>
+
+export function SeasonPage({ season }: { season: Season }) {
+  const nameOf = useMemo(() => seasonNames(season), [season])
+  const colourOf = useMemo(() => seasonColours(season), [season])
+  const opening = useMemo(() => seasonOpening(season, nameOf), [season, nameOf])
+  const start = useMemo(() => startOf(season), [season])
+  const { view, part, setPart, send, goBack, engineer } = useScreen<SeasonView>({
+    first: () => seasonViewIn(window.location.search, start, season),
+    addressOf: useCallback((next: SeasonView) => seasonAddress(next, start), [start]),
+  })
+  const { of, names } = view.standings
+  const lines = names.map((name, i) => ({
+    name,
+    colour: colourOf(name),
+    // The second of two teammates is dashed, because they share a colour.
+    isDashed: names.slice(0, i).some((other) => colourOf(other) === colourOf(name)),
+    points: season.weekends.map(
+      (_, at) => standingsOf(season, of, at).find((row) => row.name === name)?.points ?? 0,
+    ),
+  }))
+  const latest = season.weekends.findLast((weekend) => raceOf(weekend)?.files)
+  return (
+    <Shell
+      {...{ part, setPart }}
+      names={{ picture: 'Season', list: 'Standings', engineer: 'Engineer' }}
+      header={
+        <>
+          <Brand year={season.year} />
+          <p className="motto quiet">See where a race was won, and argue with it.</p>
+          <span className="header-right">
+            <CopyLink />
+          </span>
+        </>
+      }
+      timeline={
+        <PointsChart
+          {...{ season, lines, nameOf }}
+          round={view.round}
+          onRound={(round) => send({ do: 'go-to-round', round })}
+        >
+          {lines.map(({ name, colour }) => (
+            <span key={name} className="legend">
+              <span className="swatch" style={{ background: colour }} />
+              {nameOf(name)}
+            </span>
+          ))}
+          <span className="controls-status">
+            {goBack ? (
+              <BackToMine goBack={goBack} />
+            ) : (
+              <span className="quiet">Points after each round</span>
+            )}
+          </span>
+        </PointsChart>
+      }
+    >
+      <SeasonList {...{ season, view, colourOf, nameOf, send }} />
+      <section className="stage season-stage" aria-label="Weekends">
+        {latest && (
+          <Suspense fallback={<p className="featured quiet">Loading the latest race</p>}>
+            <Featured {...{ season }} weekend={latest} />
+          </Suspense>
+        )}
+        <ul className="weekends">
+          {season.weekends.map((weekend) => (
+            <li key={weekend.id}>
+              <WeekendLink {...{ season, weekend }} isOpen={false} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <EngineerPanel {...{ opening, nameOf }} {...engineer} hint="Ask about this season" />
+    </Shell>
+  )
+}
+
+/** The latest race, in one sentence. */
+function Featured({ season, weekend }: { season: Season; weekend: Weekend }) {
+  const file = raceOf(weekend)?.files?.session
+  const session: Session | null = file ? use(loadSession(file)) : null
+  if (session?.kind !== 'race') return null
+  return (
+    <a className="featured" href={`/${season.year}/${weekend.id}/race`}>
+      <span className="quiet">Latest race, {weekendName(weekend.name)}</span>
+      <b>{openingOf(session, namesOf(session)).title}</b>
+      <span className="button button-ask">Open the race</span>
+    </a>
+  )
+}
+
+const raceOf = (weekend: Weekend) => weekend.sessions.find((session) => session.id === 'race')
+
+/** The end of the season, with the best four on the chart. */
+function startOf(season: Season): SeasonView {
+  const last = season.weekends.length - 1
+  return {
+    page: 'season',
+    year: season.year,
+    round: season.weekends[last]?.round ?? 1,
+    standings: {
+      of: 'drivers',
+      names: standingsOf(season, 'drivers', last)
+        .slice(0, 4)
+        .map((row) => row.name),
+    },
+  }
+}

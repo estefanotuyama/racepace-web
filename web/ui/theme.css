@@ -821,6 +821,69 @@ main {
   color: var(--quiet-ink);
 }
 
+/* The season */
+.motto {
+  margin-left: 4px;
+}
+.season-stage {
+  gap: 14px;
+  padding: 16px 20px;
+}
+.featured {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  border-radius: var(--corner);
+  padding: 14px 20px 16px;
+  background: var(--surface);
+}
+.featured:hover {
+  text-decoration: none;
+}
+.featured b {
+  max-width: 24em;
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 750;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.featured .button {
+  padding: 9px 16px;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 10px;
+  font-weight: 550;
+}
+.points-line {
+  fill: none;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.label-end {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.round-mark line {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+.round-mark rect {
+  fill: var(--ink);
+}
+.round-mark text {
+  fill: var(--on-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-anchor: middle;
+}
+
 /* Between a phone and a desk, the engineer goes under the map */
 @media (max-width: 1100px) and (min-width: 760px) {
   main {
@@ -845,7 +908,8 @@ main {
     border: 0;
     padding: 10px 14px 8px;
   }
-  .brand,
+  .page:has(.weekend-choice) .brand,
+  .motto,
   .season-link span,
   .lap-of,
   .flag:not([data-flag="red"]),
@@ -884,7 +948,7 @@ main {
     min-height: 0;
     overflow-y: auto;
   }
-  .page:not([data-part="race"]) main {
+  .page:not([data-part="picture"]) main {
     flex: 1;
   }
   .engineer {
@@ -895,11 +959,11 @@ main {
   .engineer h2 {
     font-size: 22px;
   }
-  .page[data-part="race"] .standings,
-  .page[data-part="race"] .engineer > :not(h2),
-  .page:not([data-part="race"]) .stage,
-  .page:not([data-part="race"]) .timeline,
-  .page[data-part="standings"] .engineer,
+  .page[data-part="picture"] .standings,
+  .page[data-part="picture"] .engineer > :not(h2),
+  .page:not([data-part="picture"]) .stage,
+  .page:not([data-part="picture"]) .timeline,
+  .page[data-part="list"] .engineer,
   .page[data-part="engineer"] .standings {
     display: none;
   }

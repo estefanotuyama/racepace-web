@@ -7,10 +7,11 @@ export {
   lapTimeText,
   namesOf,
   paceText,
+  seasonNames,
   sessionName,
   weekendName,
 } from './format'
 export { Chevron, Cross, LinkIcon } from './icons'
 export { Tyre } from './Tyre'
-export { coloursOf } from './teamColour'
+export { coloursOf, seasonColours } from './teamColour'
 export { useWidth } from './useWidth'

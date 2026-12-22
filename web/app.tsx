@@ -1,6 +1,6 @@
 import { Component, type ReactNode, Suspense, use } from 'react'
 import { loadReplay, loadSeason, loadSession, NotHere } from './files'
-import { RacePage } from './pages'
+import { RacePage, SeasonPage } from './pages'
 import { placeIn } from './view'
 
 export function App() {
@@ -16,6 +16,7 @@ export function App() {
 function Page() {
   const { year, weekend: weekendId, session: sessionId } = placeIn(window.location.pathname)
   const season = use(loadSeason(`${year}`))
+  if (!weekendId) return <SeasonPage season={season} />
   const weekend = season.weekends.find((one) => one.id === weekendId)
   const here = weekend?.sessions.find((one) => one.id === (sessionId ?? 'race'))
   if (!weekend || !here?.files) throw new NotHere(window.location.pathname)

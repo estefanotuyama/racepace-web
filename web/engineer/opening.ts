@@ -1,11 +1,14 @@
-import { getFacts, ledToTheEndFrom } from '@racepace/core/analysis'
-import type { RaceSession } from '@racepace/core/session'
+import { getFacts, ledToTheEndFrom, seasonStory } from '@racepace/core/analysis'
+import type { RaceSession, Season } from '@racepace/core/session'
 import { gapText } from '../ui'
 
-export type Opening = { title: string; text: string; lap: number; questions: string[] }
+export type Opening = { title: string; text: string; questions: string[] }
 
 /** What the race was about, from the official result, and what one could ask about it. */
-export function openingOf(session: RaceSession, nameOf: (driver: string) => string): Opening {
+export function openingOf(
+  session: RaceSession,
+  nameOf: (driver: string) => string,
+): Opening & { lap: number } {
   const [first, second] = session.result
   if (!first || !second) throw new Error('A race needs two drivers')
   const { outcome } = getFacts(session, [first.driver, second.driver])
@@ -35,6 +38,33 @@ export function openingOf(session: RaceSession, nameOf: (driver: string) => stri
       punished
         ? `Did ${nameOf(punished.driver)}’s penalty matter?`
         : 'Who had the best pace at the end?',
+    ],
+  }
+}
+
+/** How the title was won, and what one could ask about the year. */
+export function seasonOpening(season: Season, nameOf: (name: string) => string): Opening {
+  const last = season.weekends.at(-1)
+  const [first, second] = last?.drivers ?? []
+  const [, , third, fourth] = last?.teams ?? []
+  if (!last || !first || !second) throw new Error('A season needs two drivers')
+  const { settledAt, settledInRound } = seasonStory(season, 'drivers', [
+    first.driver,
+    second.driver,
+  ]).outcome.values
+  const [champion, rival] = [nameOf(first.driver), nameOf(second.driver)]
+  const isSettled = settledAt?.is === 'name' && settledInRound?.is === 'name'
+  return {
+    title: isSettled ? `${champion} won the title` : `${champion} leads ${rival}`,
+    text: isSettled
+      ? `It was settled at the ${settledAt.name}, round ${settledInRound.name} of ${season.weekends.length}. ${rival} came second, with ${second.points} points to ${first.points}.`
+      : `${first.points} points to ${second.points} after round ${last.round}.`,
+    questions: [
+      `When was ${champion} sure of the title?`,
+      `Did ${rival} ever lead?`,
+      ...(third && fourth
+        ? [`Who won the fight between ${nameOf(third.team)} and ${nameOf(fourth.team)}?`]
+        : []),
     ],
   }
 }

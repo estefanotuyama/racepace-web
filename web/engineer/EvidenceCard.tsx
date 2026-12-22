@@ -53,6 +53,8 @@ function summary(evidence: Evidence, nameOf: (driver: string) => string) {
           }
         : { figure: null, line: `The gap between ${pair}` }
     }
+    case 'season':
+      return { figure: null, line: `The championship of ${names.slice(1).join(' and ')}` }
     case 'moments':
       return { figure: null, line: `What happened${laps}` }
     case 'without-penalty':

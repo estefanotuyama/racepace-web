@@ -1,7 +1,7 @@
 import { comparePace, endOfLapMs, explainGap, lapAt } from '@racepace/core/analysis'
 import type { RaceSession } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
-import { useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { type Clock, useClock } from '../playback'
 import { gapText, useWidth } from '../ui'
 import type { RaceView } from '../view'
@@ -14,6 +14,8 @@ import { Phases, phasesIn } from './Phases'
 import { Stints } from './Stints'
 import { lapScale } from './scale'
 
+export { PointsChart } from './PointsChart'
+
 type Props = {
   session: RaceSession
   view: RaceView
@@ -21,13 +23,13 @@ type Props = {
   colourOf: (driver: string) => string
   nameOf: (driver: string) => string
   send: (command: Command) => void
-  /** Goes back to the visitor's own view. Null when it is on screen. */
-  goBack: (() => void) | null
+  /** Takes the place of the lead, when there is something more important to say. */
+  children: ReactNode
 }
 
 /** The chart is the timeline: press it, drag it or use the arrow keys to move through the race. */
 export function Timeline(props: Props) {
-  const { session, view, clock, colourOf, nameOf, send, goBack } = props
+  const { session, view, clock, colourOf, nameOf, send, children } = props
   const [box, width] = useWidth<HTMLDivElement>()
   const isSmall = width > 0 && width < 700
   const height = isSmall ? 150 : view.chart === 'gap' ? 172 : 200
@@ -48,16 +50,7 @@ export function Timeline(props: Props) {
   return (
     <section className="timeline" aria-label="Timeline">
       <Controls {...{ session, view, clock, colourOf, nameOf, send }}>
-        {goBack ? (
-          <>
-            <span className="quiet">The engineer set this view</span>
-            <button type="button" className="button button-strong" onClick={goBack}>
-              Back to my view
-            </button>
-          </>
-        ) : (
-          view.chart === 'gap' && <Lead {...{ session, pair, clock, nameOf }} />
-        )}
+        {children || (view.chart === 'gap' && <Lead {...{ session, pair, clock, nameOf }} />)}
       </Controls>
       <div className="chart" ref={box}>
         {width > 0 && (

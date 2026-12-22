@@ -1,0 +1,69 @@
+import type { Command, View } from '@racepace/core/view'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createViewStore, useView, useYours } from '../view'
+
+export type Part = 'picture' | 'list' | 'engineer'
+
+type Options<V extends View> = {
+  /** The view the address asked for, or the one the page opens with. */
+  first: () => V
+  addressOf: (view: V) => string
+  /** What else a command does, such as moving the replay. */
+  onCommand?: (command: Command) => void
+  /** The same for a whole view that is shown at once. */
+  onShown?: (view: V) => void
+}
+
+/** What every page has: a view that buttons and the engineer change, mirrored in the address. */
+export function useScreen<V extends View>({ first, addressOf, onCommand, onShown }: Options<V>) {
+  const [store] = useState(() => createViewStore(first()))
+  const [part, setPart] = useState<Part>('picture')
+  const view = useView(store)
+  const yours = useYours(store)
+  // The engineer moves the screen only until the visitor touches it.
+  const mayMove = useRef(false)
+
+  // The address always describes what is on screen, so reload, back and share just work.
+  useEffect(() => {
+    window.history.replaceState(null, '', addressOf(view))
+  }, [view, addressOf])
+
+  const send = useCallback(
+    (command: Command) => {
+      mayMove.current = false
+      store.send(command)
+      onCommand?.(command)
+    },
+    [store, onCommand],
+  )
+  const show = (next: View) => {
+    if (next.page !== view.page) return
+    store.showEngineers(next as V)
+    onShown?.(next as V)
+  }
+  return {
+    view,
+    part,
+    setPart,
+    send,
+    goBack: yours
+      ? () => {
+          send({ do: 'restore', view: yours })
+          onShown?.(yours)
+        }
+      : null,
+    engineer: {
+      readView: store.get,
+      onAsk: () => {
+        mayMove.current = true
+      },
+      onView: (next: View) => {
+        if (mayMove.current) show(next)
+      },
+      onShow: (next: View) => {
+        show(next)
+        setPart('picture')
+      },
+    },
+  }
+}

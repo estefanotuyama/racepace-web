@@ -1,7 +1,8 @@
-import type { RaceSession } from '@racepace/core/session'
+import type { RaceSession, Season } from '@racepace/core/session'
 import { type View, viewSchema } from '@racepace/core/view'
 
 export type RaceView = Extract<View, { page: 'race' }>
+type SeasonView = Extract<View, { page: 'season' }>
 
 /** `/2026/abu-dhabi/race` in parts. Missing parts are null. */
 export type Place = { year: number; weekend: string | null; session: string | null }
@@ -52,7 +53,46 @@ export function raceAddress(view: RaceView, start: RaceView): string {
     ['tab', view.tab === start.tab ? null : view.tab],
     ['lap', view.atLap === start.atLap || view.atLap === null ? null : `${view.atLap}`],
   ]
-  const said = parts.flatMap(([name, value]) => (value ? [`${name}=${value}`] : []))
-  const path = `/${view.year}/${view.weekend}/${view.session}`
+  return withParts(`/${view.year}/${view.weekend}/${view.session}`, parts)
+}
+
+export function seasonViewIn(search: string, start: SeasonView, season: Season): SeasonView {
+  const given = new URLSearchParams(search)
+  const teams = given.get('teams')?.split(',').filter(Boolean)
+  const drivers = given.get('drivers')?.split(',').filter(Boolean)
+  const asked = viewSchema.safeParse({
+    ...start,
+    round: given.has('round') ? Number(given.get('round')) : start.round,
+    standings: teams
+      ? { of: 'teams', names: teams }
+      : drivers
+        ? { of: 'drivers', names: drivers }
+        : start.standings,
+  })
+  if (!asked.success || asked.data.page !== 'season') return start
+  const { round, standings } = asked.data
+  const known = new Set(
+    standings.of === 'teams'
+      ? season.teams.map((team) => team.id)
+      : season.drivers.map((driver) => driver.code),
+  )
+  const exists =
+    standings.names.every((name) => known.has(name)) &&
+    season.weekends.some((weekend) => weekend.round === round)
+  return exists ? asked.data : start
+}
+
+export function seasonAddress({ year, round, standings }: SeasonView, start: SeasonView): string {
+  const { of, names } = standings
+  const isStart = of === start.standings.of && names.join() === start.standings.names.join()
+  return withParts(`/${year}`, [
+    [of, isStart ? null : names.join()],
+    ['round', round === start.round ? null : `${round}`],
+  ])
+}
+
+/** Leaves out what is null. An empty list is said, because it differs from saying nothing. */
+function withParts(path: string, parts: readonly [string, string | null][]): string {
+  const said = parts.flatMap(([name, value]) => (value === null ? [] : [`${name}=${value}`]))
   return said.length ? `${path}?${said.join('&')}` : path
 }
