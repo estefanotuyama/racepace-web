@@ -15,6 +15,12 @@ type Options<V extends View> = {
   onShown?: (view: V) => void
 }
 
+/** The drivers left while somebody takes one out of a comparison. Null when nobody is choosing. */
+export type Choosing = {
+  left: readonly string[] | null
+  setLeft: (left: readonly string[] | null) => void
+}
+
 /** What every page has: a view that buttons and the engineer change, mirrored in the address. */
 export function useScreen<V extends View>({
   first,
@@ -29,6 +35,7 @@ export function useScreen<V extends View>({
   const yours = useYours(store)
   // The engineer moves the screen only until the visitor touches it.
   const mayMove = useRef(false)
+  const [left, setLeft] = useState<Choosing['left']>(null)
 
   // The address always describes what is on screen, so reload, back and share just work. It waits
   // for the screen to rest, because browsers limit how often it may change.
@@ -60,6 +67,8 @@ export function useScreen<V extends View>({
   )
   const show = (next: View) => {
     if (next.page !== view.page) return
+    // What is shown is a whole comparison, so it ends the choosing of another.
+    setLeft(null)
     if (isOnScreen(next, onScreen.current)) {
       // The replay can still be anywhere inside the lap that is wanted.
       if (next.page === 'race' && next.atLap !== null) onShown?.(next as V)
@@ -73,6 +82,13 @@ export function useScreen<V extends View>({
   return {
     view,
     send,
+    choosing: {
+      left,
+      setLeft: (drivers) => {
+        mayMove.current = false
+        setLeft(drivers)
+      },
+    } satisfies Choosing,
     goBack: yours
       ? () => {
           send({ do: 'restore', view: yours })

@@ -19,8 +19,15 @@ type Props = {
   nameOf: (driver: string) => string
 }
 
-/** Wide enough for `Verstappen ahead by 1:14.4` and for `NOR 3.9 s ahead of VER`. */
-export const LAP_COLUMNS: Columns = { place: 100, says: 192, named: 212, coded: 182 }
+/** Wide enough for `Verstappen ahead by 1:14.4` and for `Hulkenberg 2:16.1 ahead of HAM`. */
+export const LAP_COLUMNS: Columns = {
+  place: 100,
+  says: 192,
+  named: 252,
+  coded: 192,
+  beside: 442,
+  rows: 1,
+}
 /** Here everybody only has a lap time. */
 const PACE_COLUMNS: Columns = { ...LAP_COLUMNS, named: 188, coded: 146 }
 

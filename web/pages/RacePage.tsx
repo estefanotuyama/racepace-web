@@ -9,8 +9,8 @@ import { Standings } from '../standings'
 import { Timeline } from '../timeline'
 import { Catch, coloursOf, FLAGS, Loading, namesOf } from '../ui'
 import { type RaceView, raceAddress, raceViewIn } from '../view'
+import { chosenDrivers } from './chosen'
 import { BackToMine, Shell } from './Shell'
-import { useChosen } from './useChosen'
 import { useScreen } from './useScreen'
 
 type Props = {
@@ -35,7 +35,7 @@ export function RacePage({ season, session, replay }: Props) {
     [session, clock],
   )
   const lap = useClock(clock, (c) => lapAt(session, c.now()))
-  const { view, send, goBack, engineer } = useScreen<RaceView>({
+  const { view, send, choosing, goBack, engineer } = useScreen<RaceView>({
     moving: { atLap: lap },
     first: () => raceViewIn(window.location.search, start, session),
     addressOf: useCallback((next: RaceView) => raceAddress(next, start), [start]),
@@ -47,7 +47,7 @@ export function RacePage({ season, session, replay }: Props) {
     ),
     onShown: (next) => goTo(next.atLap),
   })
-  const { chosen, press } = useChosen(view.pair, (first, second) =>
+  const { chosen, press } = chosenDrivers(choosing, view.pair, (first, second) =>
     send({ do: 'compare-drivers', drivers: [first, second] }),
   )
 

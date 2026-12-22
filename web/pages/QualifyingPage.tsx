@@ -15,8 +15,8 @@ import { QualifyingList } from '../standings'
 import { ChooseNote, FasterBy, PlayButtons, Sectors, SpeedChart, type Trace } from '../timeline'
 import { Catch, Chevron, coloursOf, Loading, lapTimeText, namesOf } from '../ui'
 import { type QualifyingView, qualifyingAddress, qualifyingViewIn } from '../view'
+import { chosenDrivers } from './chosen'
 import { BackToMine, Shell } from './Shell'
-import { useChosen } from './useChosen'
 import { useScreen } from './useScreen'
 
 type Props = {
@@ -34,7 +34,7 @@ export function QualifyingPage({ season, session, replay }: Props) {
   const colourOf = useMemo(() => coloursOf(season, session), [season, session])
   const opening = useMemo(() => qualifyingOpening(session, nameOf), [session, nameOf])
   const start = useMemo(() => comparisonOf(session), [session])
-  const { view, send, goBack, engineer } = useScreen<QualifyingView>({
+  const { view, send, choosing, goBack, engineer } = useScreen<QualifyingView>({
     first: () => qualifyingViewIn(window.location.search, start, session),
     addressOf: useCallback((next: QualifyingView) => qualifyingAddress(next, start), [start]),
   })
@@ -45,7 +45,8 @@ export function QualifyingPage({ season, session, replay }: Props) {
   const pole = session.result[0]?.segmentsMs.findLast((ms) => ms !== null)
   const [first, second] = [timed(view.first), timed(view.second)]
   // Somebody without a lap cannot be compared, so their place is free.
-  const { chosen, press } = useChosen(
+  const { chosen, press } = chosenDrivers(
+    choosing,
     [first, second].flatMap((lap) => lap?.driver ?? []),
     (a, b) => {
       const next = comparisonOf(session, a, b)

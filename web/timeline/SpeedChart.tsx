@@ -32,7 +32,7 @@ const TOP = 26
 const BOTTOM = 44
 const [SLOWEST, FASTEST] = [50, 350]
 /** Wide enough for `Between turns 10 and 11`. */
-const COLUMNS: Columns = { place: 184, named: 200, coded: 146 }
+const COLUMNS: Columns = { place: 184, named: 200, coded: 146, beside: 350, rows: 1 }
 
 /** Speed around the lap, filled with the colour of whoever is faster. */
 export function SpeedChart(props: Props) {

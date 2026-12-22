@@ -20,7 +20,7 @@ type Props = {
 const TOP = 26
 const BOTTOM = 24
 /** Wide enough for `Round 16, Kuala Lumpur` and for `Red Bull Racing 442`. */
-const COLUMNS: Columns = { place: 184, named: 162, coded: 90 }
+const COLUMNS: Columns = { place: 184, named: 162, coded: 90, beside: 418, rows: 1 }
 
 /** Points after every round. Press it, drag it or use the arrow keys to go to a round. */
 export function PointsChart({ season, round, lines, nameOf, onRound, children }: Props) {

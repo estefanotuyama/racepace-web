@@ -190,11 +190,7 @@ main:has(.stage-empty) .chart {
 .reading[data-stacked] ul {
   flex: 0 0 100%;
   flex-wrap: wrap;
-}
-/* Room for six runs, so choosing one does not resize the chart under it. */
-.stage > .reading[data-stacked] ul {
   align-content: start;
-  min-height: 40px;
 }
 .reading ul {
   display: flex;

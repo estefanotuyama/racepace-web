@@ -11,10 +11,20 @@ export type ReadingLine = {
 }
 
 /** How wide each part is, in pixels, so nothing moves while the values change. */
-export type Columns = { place: number; says?: number; named: number; coded: number }
+export type Columns = {
+  place: number
+  says?: number
+  named: number
+  coded: number
+  /** With less room than this beside the place, the values get lines of their own. */
+  beside: number
+  /** How many lines those are, however few values there are. */
+  rows: number
+}
 
 /** Room for `+12 more`. */
 const MORE_PX = 58
+const LINE_PX = 20
 
 type Props = {
   /** The width of the chart, and where its lines start. */
@@ -32,18 +42,25 @@ type Props = {
   isMoving?: boolean
 }
 
-/** The exact values of a chart, always in the same line above it. */
+/** The exact values of a chart, always in the same place above it. */
 export function Reading(props: Props) {
   const { width, left, isSmall, columns, place, says, lines, note, isMoving } = props
   const room = width - left - columns.place - (columns.says ?? 0)
-  // Without room for two, the values are on lines of their own, where all of them fit.
-  const isStacked = isSmall || room < 2 * columns.coded
+  const isStacked = isSmall || room < columns.beside
   const isCoded = isStacked || lines.length * columns.named > room
   const column = isCoded ? columns.coded : columns.named
-  const fitting =
-    isStacked || lines.length * column <= room
-      ? lines.length
-      : Math.max(2, Math.floor((room - MORE_PX) / column))
+  // A small chart shows all of them, because its page scrolls.
+  const most = isSmall
+    ? lines.length
+    : isStacked
+      ? Math.floor(width / column) * columns.rows
+      : Math.floor(room / column)
+  const isTooMany = lines.length > most
+  const fitting = isTooMany
+    ? isStacked
+      ? most - 1
+      : Math.floor((room - MORE_PX) / column)
+    : lines.length
   const hidden = lines.length - fitting
   return (
     <div
@@ -55,7 +72,7 @@ export function Reading(props: Props) {
       <b style={{ minWidth: columns.place }}>{place}</b>
       {columns.says && <span style={{ minWidth: columns.says }}>{says}</span>}
       {note && <span className="quiet">{note}</span>}
-      <ul>
+      <ul style={{ minHeight: isStacked ? columns.rows * LINE_PX : undefined }}>
         {lines.slice(0, fitting).map(({ key, colour, name, code, value, isBest }) => (
           <li key={key} data-best={isBest} style={{ width: column }}>
             <span className="swatch" style={{ background: colour }} />

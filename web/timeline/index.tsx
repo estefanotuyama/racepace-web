@@ -72,7 +72,8 @@ export function Timeline(props: Props) {
   })
   // Only its first lap is kept, because another pair of drivers changes what happened in it.
   const [phaseFrom, setPhaseFrom] = useState<number | null>(null)
-  const phase = isGap ? phases.find(({ from }) => from === phaseFrom) : undefined
+  const phase =
+    isGap && pointed.step === null ? phases.find(({ from }) => from === phaseFrom) : undefined
   const line = { width, left: scale.left, isSmall, isMoving }
   const chart = {
     ...{ session, pair, others, laps, scale, height, isSmall, colourOf, nameOf },
