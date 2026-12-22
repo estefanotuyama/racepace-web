@@ -93,6 +93,18 @@ button.row[aria-pressed="true"]:hover {
   color: var(--quiet-ink);
   font-size: 12px;
 }
+.penalty {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 16px;
+  border-radius: var(--corner);
+  padding: 0 4px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 10px;
+  font-weight: 700;
+}
 .row-value {
   display: inline-flex;
   align-items: center;
