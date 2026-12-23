@@ -102,7 +102,7 @@ def _open_season(downloads: Downloads, year: int) -> Season:
 
     with ThreadPoolExecutor(DOWNLOADS_AT_ONCE) as pool:
         weekends = sorted(pool.map(weekend, timing.events()), key=lambda w: w.official.round)
-    return Season(year, timing, official, OpenF1Source(downloads), weekends, len(rounds))
+    return Season(year, timing, official, OpenF1Source(downloads, year), weekends, len(rounds))
 
 
 def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, list[Check]]:

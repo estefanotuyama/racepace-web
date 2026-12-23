@@ -30,12 +30,18 @@ class _Segments(Source):
     duration: tuple[Seconds | None, Seconds | None, Seconds | None]
 
 
+FIRST_YEAR = 2023
+
+
 @dataclass(frozen=True)
 class OpenF1Source:
     downloads: Downloads
+    year: int
 
     def _read[M: Source](self, shape: type[M], name: str, session_key: int) -> list[M]:
         """The rows, or none for a session it does not know."""
+        if self.year < FIRST_YEAR:
+            return []
         url = f"https://api.openf1.org/v1/{name}?session_key={session_key}"
         body = self.downloads.get(url)
         return [] if body is None else TypeAdapter(list[shape]).validate_json(body)

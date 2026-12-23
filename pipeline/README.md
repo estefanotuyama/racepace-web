@@ -39,6 +39,7 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Has sectors that do not add up to the lap | That lap has no sectors. In more than 15% of the laps, the session is refused |
 | Writes 0 for a moment it missed | It is unknown |
 | Ends the lap of a car that stopped with the last sector of the lap before | That lap has no time, if there is no speed at the line either |
+| Writes a lap of more than an hour without its hours | They come from the feed's clock |
 | Starts a lap after it ended | The lap time says when it began |
 | Moves a car in a way no car can, after all of the above | The session is published without a replay |
 | Gives a qualifying time to a lap that began or ended in the pit lane | It does not count as a best lap, as in the official result |

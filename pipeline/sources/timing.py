@@ -47,6 +47,9 @@ TRACK_STATES: dict[str, TrackState] = {
     "7": "virtual-safety-car",
 }
 ROUNDING_MS = 3
+FEED_ERROR_MS = 200
+"""How far the feed's clock may be from an official time."""
+HOUR_MS = 3_600_000
 NO_TYRE = {"UNKNOWN", "TEST_UNKNOWN"}
 
 
@@ -298,7 +301,9 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
     return tuple(
-        _timed(_with_own_start(lap)) for _, rows in by_driver for lap in _realigned(list(rows))
+        _timed(_with_own_start(lap))
+        for _, rows in by_driver
+        for lap in _with_whole_hours(_realigned(list(rows)))
     )
 
 
@@ -360,6 +365,22 @@ def _with_own_start(lap: SourceLap) -> SourceLap:
         start_ms=lap.end_ms - lap.time_ms,
         pit_out_ms=None if left_pits_later else lap.pit_out_ms,
     )
+
+
+def _with_whole_hours(laps: list[SourceLap]) -> list[SourceLap]:
+    """The official record writes no hours. The third lap in Japan 2022 holds a stoppage of two
+    hours and says 9 minutes, so the hours come from the feed's clock."""
+
+    def whole(before: SourceLap, lap: SourceLap) -> SourceLap:
+        if None in (before.end_ms, lap.end_ms, lap.time_ms):
+            return lap
+        lost = lap.end_ms - before.end_ms - lap.time_ms
+        hours = round(lost / HOUR_MS)
+        if hours < 1 or abs(lost - hours * HOUR_MS) > FEED_ERROR_MS:
+            return lap
+        return replace(lap, time_ms=lap.time_ms + hours * HOUR_MS)
+
+    return laps[:1] + [whole(before, lap) for before, lap in pairwise(laps)]
 
 
 def _on_clock(at_ms: int | None) -> int | None:

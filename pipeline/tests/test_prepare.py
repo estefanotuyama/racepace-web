@@ -25,6 +25,11 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a qualifying with a lap that copies a sector": (2022, "emilia-romagna/qualifying"),
+    "a qualifying with a lap that starts after its end": (2022, "saudi-arabian/qualifying"),
+    "a qualifying one car missed, without a second source": (2022, "miami/qualifying"),
+    "a qualifying with times taken away after a review": (2022, "austrian/qualifying"),
+    "a race stopped for two hours": (2022, "japanese/race"),
     "a sprint whose record has two times wrong": (2023, "azerbaijan/sprint"),
     "a sprint qualifying with its old name, and a car too slow for a place": (
         2023,
@@ -94,6 +99,17 @@ def test_a_lap_with_a_stoppage_carries_the_red_flag_for_every_car(downloads, tmp
     long = [lap for lap in race["laps"] if (lap["timeMs"] or 0) > 30 * 60_000]
     assert "BEA" in {lap["driver"] for lap in long}
     assert all("red" in lap["track"] for lap in long)
+
+
+def test_a_lap_with_a_stoppage_of_hours_has_its_full_time(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2022, ["japanese/race"])
+    race = published(tmp_path, 2022, "japanese/race")
+
+    # The record says 9:13.758 for Verstappen's third lap. The race stopped for 2:06:47 in it, and
+    # his laps have to add up to his 3:01:44.004.
+    laps = [lap["timeMs"] for lap in race["laps"] if lap["driver"] == "VER" and lap["timeMs"]]
+    assert laps[2] == 7_753_758
+    assert sum(laps) == 10_904_004
 
 
 def test_a_retired_car_has_no_end_on_its_last_lap(downloads, tmp_path):
@@ -209,6 +225,37 @@ def test_only_laps_whose_time_was_taken_away_count_as_deleted(downloads, tmp_pat
     assert [of(imola["result"], driver)["position"] for driver in ("LAW", "BEA")] == [16, 19]
     # Hulkenberg's lap 8 was over the track limits. That was seen after Q2, where he drove two more.
     assert deleted(bahrain, "HUL") == [8, 13, 16]
+
+
+def test_a_lap_that_stopped_before_the_line_has_no_time(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2022, ["emilia-romagna/qualifying"])
+    imola = published(tmp_path, 2022, "emilia-romagna/qualifying")
+
+    # Sainz went off on his last lap in Q2, faster until then than his official 1:18.990.
+    last = [lap for lap in imola["laps"] if lap["driver"] == "SAI"][-1]
+    assert (last["timeMs"], last["sectorsMs"][2]) == (None, None)
+    assert of(imola["result"], "SAI")["segmentsMs"] == [79_305, 78_990, None]
+
+
+def test_a_time_taken_away_without_a_second_source_has_to_be_known(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2022, ["austrian/qualifying"])
+    spielberg = published(tmp_path, 2022, "austrian/qualifying")
+
+    # Perez reached Q3, and then lost his best lap in Q2 and everything after it.
+    lost = [lap for lap in spielberg["laps"] if lap["deleted"] and lap["segment"] > 1]
+    assert {lap["segment"] for lap in lost if lap["driver"] == "PER"} == {2, 3}
+    assert of(spielberg["result"], "PER")["position"] == 13
+
+    # Another car in the same situation is refused.
+    (page,) = downloads.folder.glob("api.jolpi.ca/ergast/f1/2022/11/qualifying/*")
+    record = json.loads(page.read_text())
+    (race,) = record["MRData"]["RaceTable"]["Races"]
+    (row,) = [r for r in race["QualifyingResults"] if r["position"] == "9"]
+    row["Q3"] = ""
+    page.write_text(json.dumps(record))
+    report = prepare(downloads, tmp_path / "again", 2022, ["austrian/qualifying"])
+    failed = [c.name for c in report.checks["austrian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
 
 
 def test_a_hole_that_two_sources_share_is_not_a_time_taken_away(downloads, tmp_path):
