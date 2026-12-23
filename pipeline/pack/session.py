@@ -26,6 +26,15 @@ LAPS_TAKEN = {
 ended as the red flag came out. Perez was over the track limits in Spielberg and lost what he drove
 after it.
 Without a name here, a lap faster than the official best is an error of the timing source."""
+FEED_IS_OFF = {
+    (2019, "chinese"): frozenset({"ALB", "KUB"}),
+    (2019, "belgian"): frozenset({"RAI", "SAI"}),
+    (2019, "russian"): frozenset({"RIC"}),
+    (2019, "mexican"): frozenset({"GIO", "GRO", "HUL", "KUB", "MAG", "RAI", "RUS", "STR"}),
+}
+"""Cars without an official race time that the live feed has 0.2 to 0.75 s early or late from the
+first lap on. Every lap time of theirs is the one of the official lap history. They are named
+because a wrong time for the first lap looks the same."""
 DRIVER_IN_TEXT = re.compile(r"\(([A-Z]{3})\)")
 
 Official = (
@@ -58,7 +67,7 @@ def pack_session(
             driver_of[row.number]: _with_laps(row, driver_of[row.number], source)
             for row in official
         }
-        clock = race_clock(source.laps, rows)
+        clock = race_clock(source.laps, rows, FEED_IS_OFF.get((year, weekend), frozenset()))
         spans = clock.spans
         result = _race_result(rows, clock)
         extra = {

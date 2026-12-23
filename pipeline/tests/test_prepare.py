@@ -707,14 +707,22 @@ def test_a_season_without_its_last_round_is_refused(downloads, tmp_path):
     ]
 
 
-def test_a_wrong_lap_time_does_not_move_a_retired_car(downloads, tmp_path):
-    # Stroll retired in Australia, so no official race time can confirm his laps.
-    (laps,) = downloads.folder.glob("**/2026/main/Australian Grand Prix/Race/session_laptimes.json")
-    table = json.loads(laps.read_text())
-    row = next(i for i, d in enumerate(table["drv"]) if d == "STR" and table["lap"][i] == 34)
-    table["time"][row] += 20
-    laps.write_text(json.dumps(table))
-    report = prepare(downloads, tmp_path / "out", 2026, ["australian/race"])
+@pytest.mark.parametrize(
+    ("weekend", "driver", "lap", "wrong_s"),
+    [("Australian", "STR", 34, 20), ("Monaco", "LEC", 1, 1)],
+    ids=["in the middle", "in the first lap, which moves the car all race"],
+)
+def test_a_wrong_lap_time_does_not_move_a_retired_car(
+    downloads, tmp_path, weekend, driver, lap, wrong_s
+):
+    # They retired, so no official race time can confirm their laps.
+    (page,) = downloads.folder.glob(f"**/2026/main/{weekend} Grand Prix/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    row = list(zip(table["drv"], table["lap"], strict=True)).index((driver, lap))
+    table["time"][row] += wrong_s
+    page.write_text(json.dumps(table))
+    place = f"{weekend.lower()}/race"
+    report = prepare(downloads, tmp_path / "out", 2026, [place])
 
-    failed = [c for c in report.checks["australian/race"] if not c.passed]
+    failed = [c for c in report.checks[place] if not c.passed]
     assert [c.name for c in failed] == ["lap times match the clock"]

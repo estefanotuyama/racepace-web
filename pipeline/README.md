@@ -41,7 +41,7 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Writes 0 for a moment it missed | It is unknown |
 | Ends the lap of a car that stopped with the last sector of the lap before | That lap has no time, if there is no speed at the line either |
 | Writes a lap of more than an hour without its hours | They come from the feed's clock |
-| Is late or early by the same on every lap of a car, up to a second | The lap times decide, because where an official race time tells, it agrees with them |
+| Is late or early by the same on every lap of a car, as for eight cars in Mexico 2019 | The car is named in the code, after its lap times were compared with the official lap history |
 | Ends a lap up to half a second after the next one began, or misses a car at the line and gives one lap the time of two | A lap ends where the next one begins |
 | Misses a car at the line, and its best lap with it, as Leclerc's in Monza 2021 | It is named in the code. The official time stays, without a lap |
 | Has a race or qualifying time mistyped or missing, before 2023 | It is named in the code, with the time of formula1.com |
