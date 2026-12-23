@@ -78,6 +78,8 @@ class _Laps(Source):
     pos: list[int | None]
     pin: list[Seconds | None]
     pout: list[Seconds | None]
+    vfl: list[float | None]
+    """Speed at the finish line."""
     deleted: list[bool | None] = Field(alias="del")
     ff1G: list[bool | None]
     qs: list[str | None] | None = None
@@ -216,7 +218,10 @@ class TimingSource:
         info = self._read(_Info, event, session, "session_info")
         corners = self._read(_Corners, event, session, "corners")
         status = info.session_status
-        laps = _laps(self._read(_Laps, event, session, "session_laptimes"))
+        columns = self._read(_Laps, event, session, "session_laptimes")
+        laps = _laps(columns)
+        if session not in {"race", "sprint"}:
+            laps = _without_copied_sectors(laps, columns)
         if session.endswith("qualifying") and all(lap.segment is None for lap in laps):
             laps = _with_segments(laps, _part_starts(status))
         return SourceSession(
@@ -292,7 +297,9 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps = [row(i) for i in range(len(columns.lap))]
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
-    return tuple(_timed(lap) for _, rows in by_driver for lap in _realigned(list(rows)))
+    return tuple(
+        _timed(_with_own_start(lap)) for _, rows in by_driver for lap in _realigned(list(rows))
+    )
 
 
 def _part_starts(status: _Changes) -> list[int]:
@@ -319,6 +326,40 @@ def _with_segments(laps: tuple[SourceLap, ...], starts: list[int]) -> tuple[Sour
     if len(starts) != 3:
         return laps
     return tuple(replace(lap, segment=segment(lap)) for lap in laps)
+
+
+def _without_copied_sectors(laps: tuple[SourceLap, ...], columns: _Laps) -> tuple[SourceLap, ...]:
+    """When a car stops before the line, the feed can end its lap with the last sector of the lap
+    before. No speed at the line gives it away: of 107,000 timed laps outside races from 2022 to
+    2026, 21,000 have none, and none of those is an official best."""
+    speeds = zip(columns.drv, columns.lap, columns.vfl, strict=True)
+    unseen = {(driver, lap) for driver, lap, kph in speeds if kph is None}
+    last_sector = {(lap.driver, lap.lap): lap.sectors_ms[2] for lap in laps}
+
+    def is_copied(lap: SourceLap) -> bool:
+        third = lap.sectors_ms[2]
+        is_same = third is not None and third == last_sector.get((lap.driver, lap.lap - 1))
+        return is_same and (lap.driver, lap.lap) in unseen
+
+    return tuple(
+        replace(lap, time_ms=None, sectors_ms=(*lap.sectors_ms[:2], None))
+        if is_copied(lap)
+        else lap
+        for lap in laps
+    )
+
+
+def _with_own_start(lap: SourceLap) -> SourceLap:
+    """The feed starts a lap in qualifying in Jeddah 2022 an hour after it ended. The lap time says
+    when it really began."""
+    if None in (lap.start_ms, lap.end_ms, lap.time_ms) or lap.start_ms <= lap.end_ms:
+        return lap
+    left_pits_later = lap.pit_out_ms is not None and lap.pit_out_ms > lap.end_ms
+    return replace(
+        lap,
+        start_ms=lap.end_ms - lap.time_ms,
+        pit_out_ms=None if left_pits_later else lap.pit_out_ms,
+    )
 
 
 def _on_clock(at_ms: int | None) -> int | None:

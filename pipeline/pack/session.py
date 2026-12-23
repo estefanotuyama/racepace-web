@@ -17,8 +17,9 @@ from .track_state import intervals, states_during
 from .version import FORMAT_VERSION
 
 SECTOR_ERROR_MS = 3
-FASTER_LAP_TAKEN = {(2025, "emilia-romagna", "BEA")}
-"""Their best lap was taken away after a review. Bearman's in Imola ended as the red flag came out.
+FASTER_LAP_TAKEN = {(2022, "austrian", "PER"), (2025, "emilia-romagna", "BEA")}
+"""Their best lap was taken away after a review. Perez was over the track limits in Spielberg, and
+Bearman's lap in Imola ended as the red flag came out.
 Without a name here, a lap faster than the official best is an error of the timing source."""
 DRIVER_IN_TEXT = re.compile(r"\(([A-Z]{3})\)")
 
@@ -159,7 +160,7 @@ def _times_taken_away(
     admitted = {1: cars, 2: 10 + (cars - 10) // 2, 3: 10}
     taken = set()
     for driver, row in official.items():
-        if not row.confirmed:
+        if not row.confirmed and driver not in reviewed:
             continue
         for lap in source.laps:
             if lap.driver != driver or lap.segment is None or not _is_flying(lap):

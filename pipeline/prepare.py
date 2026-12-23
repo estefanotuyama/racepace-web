@@ -151,11 +151,11 @@ def _missing(
     left_out = [row for row in official if row.number not in present]
     if not left_out:
         return ()
-    if not isinstance(left_out[0], OfficialRaceRow):
-        numbers = {row.number for row in left_out}
-        return tuple(entry for entry in season.openf1.entries(key) if entry.number in numbers)
     # The official race result has the team but not every name, so names come from other weekends.
     known = {entry.number: entry for weekend in season.weekends for entry in weekend.entries}
+    if not isinstance(left_out[0], OfficialRaceRow):
+        there = {entry.number: entry for entry in season.openf1.entries(key)}
+        return tuple(there.get(row.number) or known[row.number] for row in left_out)
     name_of = {team: name for name, team in team_ids(season.weekends).items()}
     return tuple(replace(known[row.number], team_name=name_of[row.team]) for row in left_out)
 
