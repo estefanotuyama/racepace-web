@@ -100,8 +100,8 @@ class OfficialQualifyingRow:
     segments_ms: tuple[int | None, int | None, int | None]
     confirmed: bool = False
     """Whether a second source has the same times, or no place for somebody without any."""
-    moved: bool = False
-    """Whether the place is from the second source, because the record has two cars in it."""
+    settled: bool = False
+    """Whether the second source decided, because the record contradicts itself."""
 
 
 @dataclass(frozen=True)

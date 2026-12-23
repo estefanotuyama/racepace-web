@@ -210,9 +210,12 @@ class TimingSource:
         info = self._read(_Info, event, session, "session_info")
         corners = self._read(_Corners, event, session, "corners")
         status = info.session_status
+        laps = _laps(self._read(_Laps, event, session, "session_laptimes"))
+        if session.endswith("qualifying") and all(lap.segment is None for lap in laps):
+            laps = _with_segments(laps, _part_starts(status))
         return SourceSession(
             entries=entries,
-            laps=_laps(self._read(_Laps, event, session, "session_laptimes")),
+            laps=laps,
             track_states=tuple(
                 (at, TRACK_STATES[code])
                 for at, code in zip(info.track_status.Time, info.track_status.Status, strict=True)
@@ -284,6 +287,32 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
     return tuple(_timed(lap) for _, rows in by_driver for lap in _realigned(list(rows)))
+
+
+def _part_starts(status: _Changes) -> list[int]:
+    """When Q1, Q2 and Q3 began. A start after a red flag is not a new part."""
+    starts, is_over = [], True
+    for at, state in zip(status.Time, status.Status, strict=True):
+        if state == "Started" and is_over:
+            starts.append(at)
+            is_over = False
+        elif state == "Finished":
+            is_over = True
+    return starts
+
+
+def _with_segments(laps: tuple[SourceLap, ...], starts: list[int]) -> tuple[SourceLap, ...]:
+    """From Baku 2024 on the source does not say for a while which part a lap belongs to. It is the
+    last one that had begun when the lap ended. In the other sessions of 2024 to 2026 this is right
+    for every lap with a time."""
+
+    def segment(lap: SourceLap) -> int | None:
+        at = lap.end_ms or lap.pit_out_ms or lap.start_ms
+        return None if at is None else max(1, sum(start <= at for start in starts))
+
+    if len(starts) != 3:
+        return laps
+    return tuple(replace(lap, segment=segment(lap)) for lap in laps)
 
 
 def _on_clock(at_ms: int | None) -> int | None:

@@ -28,6 +28,11 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Lists somebody who was disqualified after the flag with 0 laps | The laps come from the timing source |
 | Gives a car in practice without a time the time of the leader | No time |
 | Has two cars in the same place in qualifying | A second official source decides |
+| Keeps somebody disqualified from qualifying in their old place | They are named in the code, last and without times |
+| Repeats a time of Q3 as the time of Q2 | The second official source decides |
+| Does not say which part of qualifying a lap belongs to | It is the last part that had begun when the lap ended |
+| Has a disqualified car in the result with a place and a time | It counts as disqualified |
+| Never says that a penalty was served, as until 2024 | It was, if the next stop took that much longer |
 | Keeps a qualifying time that the stewards took away | The lap counts as deleted, if two official sources agree on the times that are left, or one has no times and the other no place |
 | Has sectors that do not add up to the lap | That lap has no sectors. In more than 15% of the laps, the session is refused |
 | Writes 0 for a moment it missed | It is unknown |

@@ -7,7 +7,7 @@ from .report import Check
 
 SECTORS_LOST = 0.15
 """Of the laps with every sector. The first practice in Las Vegas 2025 loses 14%, and the other
-sessions of 2025 and 2026 none."""
+sessions of 2024 to 2026 less than 2%."""
 
 SECTORS_LOST_BY_ONE = 0.5
 """Of the laps of one driver. Above it their rows are a lap off. Russell loses 7 of 21 there."""
@@ -35,9 +35,9 @@ def check_corrections(source: SourceSession, official: tuple, session: dict) -> 
         for lap, raw in pairs
         if lap["deleted"] and not raw.deleted
     ] + [
-        f"{driver_of[row.number]} moved to place {row.position}"
+        f"{driver_of[row.number]} has a place or times that are not from the record"
         for row in official
-        if getattr(row, "moved", False)
+        if getattr(row, "settled", False)
     ]
     if changed:
         checks.append(Check("corrected in the official result", (), ", ".join(changed)))
