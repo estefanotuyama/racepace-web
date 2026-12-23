@@ -141,8 +141,25 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.talk-ending > span {
-  color: var(--quiet-ink);
+/* It stands apart from the answers, because it is about the site and not about the race. */
+.day-over {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--ink);
+  border-radius: var(--corner);
+  padding: 14px 16px;
+  background: var(--surface);
+}
+.day-over > b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.day-over a {
+  width: fit-content;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* What it looks up, step by step */
@@ -272,6 +289,10 @@
   .steps,
   .steps-folded {
     font-size: 15px;
+  }
+  .day-over a {
+    padding: 11px 0;
+    margin: -8px 0;
   }
   .evidence-show {
     min-height: 44px;

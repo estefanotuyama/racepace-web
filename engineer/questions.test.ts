@@ -1,7 +1,7 @@
 import { env, exports } from 'cloudflare:workers'
 import { type EngineerEvent, eventSchema, MAX_QUESTIONS } from '@racepace/core/protocol'
 import type { Season, Session } from '@racepace/core/session'
-import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { QUESTIONS_A_DAY } from './limits'
 
 const { SEASON, RACE, FILES } = env as unknown as {
@@ -133,12 +133,17 @@ test('a page that starts over gets a new conversation, with nothing remembered',
   await again.text()
 })
 
-test('new conversations do not give a visitor more questions', async () => {
+test('new conversations do not give a visitor more questions, and the refusal says when to come back', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-31T21:30:00Z'), toFake: ['Date'] })
   for (let i = 0; i < QUESTIONS_A_DAY; i++) await (await ask({ text: 'Who won?' })).text()
   const refused = await ask({ text: 'Who won?' })
+  vi.useRealTimers()
 
   expect(refused.status).toBe(429)
-  expect(await refused.json()).toEqual({ error: 'visitor-limit' })
+  expect(await refused.json()).toEqual({
+    error: 'visitor-limit',
+    againAt: '2027-01-01T00:00:00.000Z',
+  })
 })
 
 test('one conversation answers one question at a time', async () => {

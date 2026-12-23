@@ -3,7 +3,7 @@ import type { View } from '@racepace/core/view'
 import { useRef, useState } from 'react'
 import { Cross } from '../ui'
 import type { Opening } from './opening'
-import { Talk } from './Talk'
+import { Talk, whenText } from './Talk'
 import { type Exchange, useEngineer } from './useEngineer'
 import './engineer.css'
 
@@ -38,7 +38,9 @@ export function EngineerPanel(props: Props) {
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
   const isTalking = exchanges.length > 0
-  const isFull = exchanges.filter((one) => !isRefused(one)).length >= MAX_QUESTIONS
+  const isFull = exchanges.filter((one) => !REFUSED.includes(one.state)).length >= MAX_QUESTIONS
+  const againAt = exchanges.at(-1)?.againAt
+  const isClosed = isFull || Boolean(againAt)
 
   function focusField() {
     // On a touch screen this would open the keyboard over the answer.
@@ -46,7 +48,7 @@ export function EngineerPanel(props: Props) {
   }
 
   function send(question: string) {
-    if (isBusy || isFull || !question.trim()) return
+    if (isBusy || isClosed || !question.trim()) return
     onAsk()
     ask(question.trim(), readView())
     focusField()
@@ -108,7 +110,7 @@ export function EngineerPanel(props: Props) {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (isBusy || isFull || !text.trim()) return
+          if (isBusy || isClosed || !text.trim()) return
           send(text)
           setText('')
         }}
@@ -118,14 +120,16 @@ export function EngineerPanel(props: Props) {
           rows={1}
           aria-label="Question"
           placeholder={
-            isFull
-              ? 'That was the last question. Start over to go on'
-              : isTalking
-                ? 'Reply, or ask something else'
-                : hint
+            againAt
+              ? `Ask again ${whenText(againAt)}`
+              : isFull
+                ? 'That was the last question. Start over to go on'
+                : isTalking
+                  ? 'Reply, or ask something else'
+                  : hint
           }
           maxLength={500}
-          disabled={isFull}
+          disabled={isClosed}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -139,7 +143,7 @@ export function EngineerPanel(props: Props) {
         <button
           type={isBusy ? 'button' : 'submit'}
           className={isBusy ? 'button' : 'button button-ask'}
-          disabled={!isBusy && (isFull || !text.trim())}
+          disabled={!isBusy && (isClosed || !text.trim())}
           onClick={(event) => {
             if (!isBusy) return
             // Stopping turns this back into the button that sends, before the press is over.
@@ -154,6 +158,11 @@ export function EngineerPanel(props: Props) {
   )
 }
 
-/** The server did not take the question, so it does not count. */
-const isRefused = ({ state }: Exchange) =>
-  state === 'busy' || state === 'crowded' || state === 'visitor-limit' || state === 'budget-used'
+/** The server did not take these questions, so they do not count. */
+const REFUSED: readonly Exchange['state'][] = [
+  'busy',
+  'crowded',
+  'visitor-limit',
+  'budget-used',
+  'open-again',
+]

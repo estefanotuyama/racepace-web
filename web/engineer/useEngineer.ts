@@ -17,6 +17,11 @@ export type Ending =
   | 'budget-used'
   | 'crowded'
   | 'offline'
+  /** A limit of the day was met, and that day is over. */
+  | 'open-again'
+
+/** Looks again and again whether a limit is over, because one long wait stops while a laptop sleeps. */
+const LOOKS_EVERY_MS = 10_000
 
 /** The server takes up to this long to notice that somebody stopped, and until then it is busy. */
 const NOTICES_AFTER_MS = 1_600
@@ -31,6 +36,8 @@ export type Exchange = {
   /** The answer, or as much of it as is written. */
   claims: readonly Claim[]
   state: 'working' | 'answered' | Ending
+  /** Set when a limit of the day was met: when questions are taken again. */
+  againAt: Date | null
 }
 
 /** Asks the engineer, and hands on every view it wants to show while it works. */
@@ -43,11 +50,25 @@ export function useEngineer(onView: (view: View) => void) {
   const stoppedAt = useRef(Number.NEGATIVE_INFINITY)
   useEffect(() => () => work.current?.abort(), [])
   const last = exchanges.at(-1)
+  const againAt = last?.againAt
+  useEffect(() => {
+    if (!againAt) return
+    const looking = setInterval(() => {
+      if (Date.now() < againAt.getTime()) return
+      setExchanges((all) =>
+        all.map((one) => (one.againAt ? { ...one, againAt: null, state: 'open-again' } : one)),
+      )
+    }, LOOKS_EVERY_MS)
+    return () => clearInterval(looking)
+  }, [againAt])
 
   async function ask(question: string, view: View, before = exchanges) {
     const id = ++lastId.current
     const evidence = before.at(-1)?.evidence ?? new Map()
-    setExchanges([...before, { id, question, steps: [], evidence, claims: [], state: 'working' }])
+    setExchanges([
+      ...before,
+      { id, question, steps: [], evidence, claims: [], state: 'working', againAt: null },
+    ])
     const change = (update: (exchange: Exchange) => Partial<Exchange>) =>
       setExchanges((all) => all.map((one) => (one.id === id ? { ...one, ...update(one) } : one)))
     const end = (state: Ending) => change((one) => (one.state === 'working' ? { state } : {}))
@@ -85,7 +106,11 @@ export function useEngineer(onView: (view: View) => void) {
         signal: stop.signal,
       })
       if (response.status === 409) return end('busy')
-      if (response.status === 429) return end(refusalSchema.parse(await response.json()).error)
+      if (response.status === 429) {
+        const refusal = refusalSchema.parse(await response.json())
+        if (refusal.error !== 'crowded') change(() => ({ againAt: new Date(refusal.againAt) }))
+        return end(refusal.error)
+      }
       if (!response.ok || !response.body) throw new Error(`The engineer sent ${response.status}`)
       hasConversation.current = true
       for await (const line of linesOf(response.body)) {
@@ -94,8 +119,10 @@ export function useEngineer(onView: (view: View) => void) {
       // A stream that stops without an ending was cut off.
       end('fault')
     } catch (error) {
-      if (!stop.signal.aborted) console.error('The engineer could not be reached', error)
-      end(stop.signal.aborted ? 'stopped' : 'offline')
+      if (stop.signal.aborted) return end('stopped')
+      console.error('The engineer could not answer', error)
+      // Browsers report a broken connection as a TypeError. Anything else is ours.
+      end(error instanceof TypeError ? 'offline' : 'fault')
     }
   }
 

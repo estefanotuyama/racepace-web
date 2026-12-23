@@ -1,6 +1,6 @@
-import { questionSchema } from '@racepace/core/protocol'
+import { questionSchema, type Refusal } from '@racepace/core/protocol'
 import { serveFile } from '../data'
-import { limitsOf } from '../limits'
+import { limitsOf, nextDay } from '../limits'
 import { checkSettings, type Env } from '../settings'
 
 const COOKIE = 'conversation'
@@ -28,7 +28,12 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const id = known ?? env.CONVERSATIONS.newUniqueId()
   const conversation = env.CONVERSATIONS.get(id)
   const admission = await limits.admit(request.headers.get('cf-connecting-ip') ?? 'local')
-  if (!admission.isAdmitted) return Response.json({ error: admission.because }, { status: 429 })
+  if (!admission.isAdmitted) {
+    const { because } = admission
+    const refusal: Refusal =
+      because === 'crowded' ? { error: because } : { error: because, againAt: nextDay(Date.now()) }
+    return Response.json(refusal, { status: 429 })
+  }
   const { reservation } = admission
   const answer = await conversation.fetch('https://conversation/questions', {
     method: 'POST',
