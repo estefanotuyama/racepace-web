@@ -276,13 +276,10 @@ def _without_served_in_the_pits(
         for notice in file["notices"]
         if (found := STOP_GO.search(notice["text"])) and notice["timeMs"] is not None
     ]
-    # Without new tyres the car only drove through, behind the safety car or as a penalty.
-    times = sorted(
-        took
-        for of_driver in stops.values()
-        for _, took, has_new_tyres in of_driver
-        if has_new_tyres
-    )
+    # Without new tyres the car only drove through, behind the safety car or as a penalty. In a
+    # sprint often nobody changes them.
+    took = [(has_new_tyres, ms) for cars in stops.values() for _, ms, has_new_tyres in cars]
+    times = sorted([ms for is_stop, ms in took if is_stop] or [ms for _, ms in took])
     if not times:
         return owed
     quick = times[len(times) // 10]

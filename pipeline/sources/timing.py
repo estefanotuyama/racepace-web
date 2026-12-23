@@ -366,9 +366,9 @@ def _without_overlaps(laps: list[SourceLap]) -> list[SourceLap]:
         if over <= 0 or over > FEED_ERROR_MS and had_length:
             return lap
         cut = replace(lap, end_ms=following.start_ms)
-        # Then the lap has the time of both, unless the record says how long it took.
-        is_of_both = over > FEED_ERROR_MS and not _is_as_long_as_its_time(cut)
-        return replace(cut, time_ms=None) if is_of_both else cut
+        # Unless the record says how long it took, the lap has the time of both.
+        is_of_both = over > FEED_ERROR_MS and (lap.time_ms is None or _is_as_long_as_its_time(lap))
+        return replace(cut, time_ms=None, sectors_ms=(None, None, None)) if is_of_both else cut
 
     started = [_with_own_start(lap) for lap in laps]
     return [

@@ -54,6 +54,7 @@ SESSIONS = {
     "a qualifying with the time of Q3 in Q2": (2024, "sao-paulo/qualifying"),
     "a race that never says a penalty was served": (2024, "mexico-city/race"),
     "a race with a penalty and a red flag": (2024, "sao-paulo/race"),
+    "a sprint with a penalty served where nobody changed tyres": (2024, "miami/sprint"),
     "a race with a stop and go penalty": (2024, "qatar/race"),
     "a race whose disqualified has a place and a time": (2024, "belgian/race"),
     "a wet practice without times for some": (2024, "japanese/practice-2"),
@@ -340,6 +341,21 @@ def test_a_known_case_excuses_no_other_official_time(
     assert failed == ["best laps match the official times"]
 
 
+def test_a_lap_after_a_restart_keeps_its_time_when_the_next_is_in_it(downloads, tmp_path):
+    # After a red flag the feed starts a lap at the restart, and the record counts the stoppage in.
+    (page,) = downloads.folder.glob("**/2021/main/Azerbaijan*/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    rows = {at: i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True))}
+    first, second = rows["HAM", 49], rows["HAM", 50]
+    table["sesT"][first] = table["lST"][second] = table["sesT"][second]
+    page.write_text(json.dumps(table))
+    prepare(downloads, tmp_path, 2021, ["azerbaijan/race"])
+
+    laps = published(tmp_path, 2021, "azerbaijan/race")["laps"]
+    lap = next(lap for lap in laps if (lap["driver"], lap["lap"]) == ("HAM", 49))
+    assert lap["timeMs"] == lap["endMs"] - lap["startMs"] == 2_184_844
+
+
 def test_two_qualifying_laps_in_one_have_no_time(downloads, tmp_path):
     # As in Spielberg, but nobody says how long the first of the two took.
     (page,) = downloads.folder.glob(
@@ -356,6 +372,7 @@ def test_two_qualifying_laps_in_one_have_no_time(downloads, tmp_path):
     laps = published(tmp_path, 2021, "french/qualifying")["laps"]
     lap = next(lap for lap in laps if (lap["driver"], lap["lap"]) == ("HAM", 3))
     assert (lap["timeMs"], lap["endMs"] - lap["startMs"]) == (None, 91_692)
+    assert lap["sectorsMs"] == [None, None, None]
 
 
 def test_a_car_the_timing_source_leaves_out_is_in_the_team_of_that_weekend(downloads, tmp_path):

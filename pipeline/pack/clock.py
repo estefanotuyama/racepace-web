@@ -65,7 +65,7 @@ def _raced(
     raced: dict[str, list[SourceLap]] = {}
     for lap in laps:
         row = official[lap.driver]
-        if lap.lap <= row.laps + (row.time_ms is None):
+        if lap.lap <= row.laps + (row.outcome != "finished"):
             raced.setdefault(lap.driver, []).append(lap)
     return raced
 
