@@ -53,6 +53,13 @@ class OpenF1Source:
             for d in self._read(_Driver, "drivers", session_key)
         )
 
+    def race(self, session_key: int) -> dict[int, tuple[int, int]]:
+        """Place and time in milliseconds of every car that has both, by number."""
+        rows = self._read(_Best, "session_result", session_key)
+        return {
+            r.driver_number: (r.position, r.duration) for r in rows if r.position and r.duration
+        }
+
     def practice(self, session_key: int) -> tuple[OfficialPracticeRow, ...]:
         rows = self._read(_Best, "session_result", session_key)
         placed = sorted((r for r in rows if r.position is not None), key=lambda r: r.position)

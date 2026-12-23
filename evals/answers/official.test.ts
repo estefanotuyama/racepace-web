@@ -4,9 +4,11 @@ import {
   lapThatSet,
   orderInPart,
   partReached,
+  seasonStory,
+  withoutPenalty,
 } from '@racepace/core/analysis'
 import { expect, test } from 'vitest'
-import { sessionFixture } from '../fixtures'
+import { seasonFixture, sessionFixture } from '../fixtures'
 
 test('the distance to the first, against the published times', () => {
   const qualifying = sessionFixture('2026-sao-paulo-qualifying')
@@ -59,4 +61,32 @@ test('two laps can be compared by sector when nobody recorded where the cars wer
   }, 0)
   expect(Math.abs(total - 204)).toBeLessThanOrEqual(2)
   expect(outcome.tables.corners).toEqual([])
+})
+
+test('the point for the fastest lap stays with its driver when a penalty is taken away', () => {
+  const race = sessionFixture('2024-sao-paulo-race')
+  if (race.kind !== 'race') throw new Error('Wrong file')
+
+  // Verstappen won in Brazil with the fastest lap, 26 points. Piastri was 7th on the road, and 10 s
+  // for a collision put him behind Tsunoda.
+  const { outcome } = withoutPenalty(race, seasonFixture('2024'), 'PIA')
+  expect(outcome).toMatchObject({
+    found: true,
+    tables: {
+      result: [
+        { driver: { driver: 'PIA' }, pointsWithout: { points: 6 } },
+        { driver: { driver: 'TSU' }, pointsWithout: { points: 4 } },
+      ],
+    },
+  })
+})
+
+test('the title is settled when nobody can score enough any more, fastest laps included', () => {
+  // Verstappen was champion of 2023 after the sprint in Qatar. After Japan, a race weekend before,
+  // he was 177 points ahead with 180 to come, six of them for fastest laps.
+  const { outcome } = seasonStory(seasonFixture('2023'), 'drivers', ['VER', 'PER'])
+  expect(outcome.values).toMatchObject({
+    champion: { driver: 'VER' },
+    settledAt: { name: 'Qatar Grand Prix' },
+  })
 })

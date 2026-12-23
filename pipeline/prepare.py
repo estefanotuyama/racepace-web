@@ -3,6 +3,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from itertools import combinations
 from pathlib import Path
 
 from .checks import (
@@ -30,10 +31,11 @@ from .sources import (
     TimingSource,
 )
 
-LEFT_IN_PLACE = {(2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)}
+LEFT_IN_PLACE = {(2023, 10, 77), (2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)}
 """Year, round and car. Disqualified from qualifying, while the record still has their place and
-times next to the car that moved up: Magnussen and Hulkenberg in Monaco, Albon in Zandvoort and
-Gasly in Baku. They are named because a hole in the second source looks the same."""
+times next to the car that moved up: Bottas in Silverstone, Magnussen and Hulkenberg in Monaco,
+Albon in Zandvoort and Gasly in Baku. They are named because a hole in the second source looks the
+same."""
 
 
 @dataclass(frozen=True)
@@ -159,10 +161,9 @@ def _missing(
 
 
 def _official(season: Season, weekend: OfficialRound, session: SessionId, key: int) -> tuple:
-    if session == "race":
-        return weekend.race
-    if session == "sprint":
-        return weekend.sprint
+    if session in {"race", "sprint"}:
+        rows = weekend.race if session == "race" else weekend.sprint
+        return _settled(rows, season.openf1.race(key)) if _out_of_order(rows) else rows
     if session == "qualifying":
         rows = season.official.qualifying(weekend.round)
         others = season.openf1.qualifying(key)
@@ -170,6 +171,34 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
     if session == "sprint-qualifying":
         return season.openf1.qualifying(key)
     return season.openf1.practice(key)
+
+
+def _out_of_order(rows: tuple[OfficialRaceRow, ...]) -> set[int]:
+    """Cars that are behind one that took longer for the same laps. One of the two is wrong."""
+    timed = [row for row in rows if row.time_ms is not None]
+    return {
+        behind.number
+        for ahead, behind in combinations(timed, 2)
+        if behind.laps == ahead.laps and behind.time_ms < ahead.time_ms
+    }
+
+
+def _settled(
+    rows: tuple[OfficialRaceRow, ...], others: dict[int, tuple[int, int]]
+) -> tuple[OfficialRaceRow, ...]:
+    """With the places of the second source, and its times for the cars out of order. The record is
+    kept, and then refused, where the second source says more than that: another time for any other
+    car, or another place for one with points."""
+    wrong = _out_of_order(rows)
+    now = []
+    for row in rows:
+        position, time_ms = others.get(row.number, (row.position, row.time_ms))
+        is_other_time = row.time_ms is not None and time_ms != row.time_ms
+        if is_other_time and row.number not in wrong or row.points and position != row.position:
+            return rows
+        new = replace(row, position=position, time_ms=time_ms if is_other_time else row.time_ms)
+        now.append(replace(new, settled=new != row))
+    return tuple(sorted(now, key=lambda row: row.position))
 
 
 def _confirmed(

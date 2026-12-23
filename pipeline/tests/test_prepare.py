@@ -25,6 +25,11 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a sprint whose record has two times wrong": (2023, "azerbaijan/sprint"),
+    "a sprint qualifying with its old name, and a car too slow for a place": (
+        2023,
+        "qatar/sprint-qualifying",
+    ),
     "a qualifying whose laps have no part, and a disqualified car in its old place": (
         2024,
         "azerbaijan/qualifying",
@@ -350,6 +355,42 @@ def test_a_hole_in_the_second_source_is_caught(downloads, tmp_path, year, place,
     assert not report.passed
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        # Russell and Sainz are swapped, and both have points.
+        {63: {"position": 5}, 55: {"position": 4}},
+        # Bottas gets 5 s and loses a place to Norris. The record has both right.
+        {77: {"position": 17, "duration": 2052.584}, 4: {"position": 16}},
+        # Ocon gets 10 s, and stays last.
+        {31: {"duration": 2068.288}},
+    ],
+)
+def test_the_second_source_settles_only_what_the_record_has_wrong(downloads, tmp_path, change):
+    # The record of the sprint in Baku has less time for Russell and Hamilton than for cars ahead.
+    (page,) = downloads.folder.glob("api.openf1.org/v1/session_result*9069*")
+    rows = json.loads(page.read_text())
+    for row in rows:
+        row.update(change.get(row["driver_number"], {}))
+    page.write_text(json.dumps(rows))
+    report = prepare(downloads, tmp_path / "out", 2023, ["azerbaijan/sprint"])
+
+    failed = [c.name for c in report.checks["azerbaijan/sprint"] if not c.passed]
+    assert "official times are in order" in failed
+
+
+def test_a_lapped_car_behind_a_slower_one_is_refused(downloads, tmp_path):
+    # Camara was lapped in Abu Dhabi and finished behind Sainz. Here his time is 5 s shorter.
+    for page in downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/results/*"):
+        page.write_text(page.read_text().replace('"5284208"', '"5279208"'))
+    second = downloads.folder / "api.openf1.org/v1/session_result%3Fsession_key%3D11436"
+    second.write_text("[]")
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert "official times are in order" in failed
+
+
 def test_nobody_is_disqualified_for_missing_in_the_second_source(downloads, tmp_path):
     # Lawson shares 16th place with Bearman in the record. He had only been moved up to it.
     (page,) = downloads.folder.glob("api.openf1.org/v1/session_result*9983*")
@@ -398,9 +439,9 @@ def test_nothing_is_published_when_a_check_fails(downloads, tmp_path):
     prepare(downloads, out, 2026, ["abu-dhabi/race"])
     before = {path: path.read_bytes() for path in out.rglob("*.json")}
 
-    # Piastri's official time, moved by one second.
+    # Lawson's official time, moved by one second.
     for page in downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/results/*"):
-        page.write_text(page.read_text().replace('"5258307"', '"5259307"'))
+        page.write_text(page.read_text().replace('"5343487"', '"5344487"'))
     report = prepare(downloads, out, 2026, ["abu-dhabi/race"])
 
     failed = [c.name for checks in report.checks.values() for c in checks if not c.passed]
@@ -411,8 +452,8 @@ def test_nothing_is_published_when_a_check_fails(downloads, tmp_path):
 @pytest.mark.parametrize(
     ("page", "right", "wrong", "check"),
     [
-        # Piastri's race time, 125 s more: one lap too many, not a penalty.
-        ("results/*", '"5258307"', '"5383307"', "finish times match the official times"),
+        # Lawson's race time, 125 s more: one lap too many, not a penalty.
+        ("results/*", '"5343487"', '"5468487"', "finish times match the official times"),
         # Antonelli's points after the last round.
         ("23/driverstandings/*", '"442"', '"441"', "points add up to the standings"),
     ],

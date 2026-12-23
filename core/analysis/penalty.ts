@@ -1,3 +1,4 @@
+import { fastestLapPoint, pointsByPlace } from '../rules'
 import type { RaceSession, Season } from '../session'
 import {
   driver as driverValue,
@@ -11,11 +12,6 @@ import {
   type Value,
 } from './evidence'
 import { expectAskable, raceView } from './laps'
-
-const POINTS = {
-  race: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-  sprint: [8, 7, 6, 5, 4, 3, 2, 1],
-}
 
 type Standing = { name: string; points: number }
 
@@ -33,9 +29,13 @@ export function withoutPenalty(session: RaceSession, season: Season, who: string
   const cantTell = (reason: 'no-official-time' | 'no-penalty' | 'unusual-points') =>
     evidence({ ...common, outcome: { found: false, reason, values: {} } })
 
-  const table = POINTS[session.kind]
-  const pointsFor = (row: { classified: boolean }, position: number) =>
-    row.classified ? (table[position - 1] ?? 0) : 0
+  const table = pointsByPlace(session.year, session.kind)
+  const extra = fastestLapPoint(session)
+  const pointsFor = (row: { driver: string; classified: boolean }, position: number) => {
+    if (!row.classified) return 0
+    const hasExtra = extra?.driver === row.driver && position <= extra.places
+    return (table[position - 1] ?? 0) + (hasExtra ? extra.points : 0)
+  }
   if (own.penaltyMs === null) return cantTell('no-official-time')
   if (own.penaltyMs === 0) return cantTell('no-penalty')
   if (result.some((row) => row.points !== pointsFor(row, row.position))) {

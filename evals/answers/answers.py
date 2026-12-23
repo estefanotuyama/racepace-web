@@ -18,6 +18,7 @@ SESSIONS = [
     "2026-abu-dhabi-race",
     "2026-mexico-city-race",
     "2018-bahrain-race",
+    "2024-sao-paulo-race",
     "2026-singapore-sprint",
     QUALIFYING,
     "2026-abu-dhabi-practice-2",
@@ -28,6 +29,7 @@ TOO_CLOSE_MS = 100
 LONG_RUN_LAPS = 6
 RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 SPRINT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1]
+FASTEST_LAP_YEARS = range(2019, 2025)
 NEUTRAL = {"red", "safety-car", "virtual-safety-car"}
 
 
@@ -463,13 +465,26 @@ def standings_change(rows, name_key, extra):
     ]
 
 
+def sprint_points(year):
+    return [3, 2, 1] if year == 2021 else SPRINT_POINTS
+
+
 def without_penalty(session, season, driver):
     penalty = next(r["penaltyMs"] for r in session["result"] if r["driver"] == driver)
-    points_at = dict(enumerate(RACE_POINTS if session["kind"] == "race" else SPRINT_POINTS, 1))
+    year, is_race = session["year"], session["kind"] == "race"
+    points_at = dict(enumerate(RACE_POINTS if is_race else sprint_points(year), 1))
+    fastest = None
+    if is_race and year in FASTEST_LAP_YEARS:
+        timed = [lap for lap in session["laps"].values() if lap["timeMs"] and not lap["deleted"]]
+        fastest = min(timed, key=lambda lap: lap["timeMs"])["driver"]
+
+    def scored(name, place):
+        return points_at.get(place, 0) + (name == fastest and place <= 10)
+
     if not penalty:
         return {"found": False, "reason": "no-official-time" if penalty is None else "no-penalty"}
     for r in session["result"]:
-        if r["points"] != (points_at.get(r["position"], 0) if r["classified"] else 0):
+        if r["points"] != (scored(r["driver"], r["position"]) if r["classified"] else 0):
             return {"found": False, "reason": "unusual-points"}
 
     def order(r):
@@ -481,7 +496,7 @@ def without_penalty(session, season, driver):
     for place, r in enumerate(
         sorted((r for r in session["result"] if r["classified"]), key=order), 1
     ):
-        points = points_at.get(place, 0)
+        points = scored(r["driver"], place)
         extra[r["driver"]] = points - r["points"]
         if place != r["position"]:
             rows.append(
@@ -677,7 +692,9 @@ def season_story(season, kind, names):
             changes.append(weekend["round"])
         last_leader = ahead or last_leader
         to_come = [s["id"] for later in weekends[i + 1 :] for s in later["sessions"]]
-        race, sprint = (25, 8) if kind == "drivers" else (43, 15)
+        cars = 1 if kind == "drivers" else 2
+        race = sum(RACE_POINTS[:cars]) + (season["year"] in FASTEST_LAP_YEARS)
+        sprint = sum(sprint_points(season["year"])[:cars])
         left = race * to_come.count("race") + sprint * to_come.count("sprint")
         (best, top), (_, second) = sorted(points.items(), key=lambda item: -item[1])[:2]
         if settled is None and top - second > left:
@@ -795,7 +812,7 @@ def session_cases(session):
     yield get_facts, {"drivers": drivers}
     if session["kind"] in ("race", "sprint"):
         yield from race_cases(session)
-    if session["kind"] in ("race", "sprint") and session["year"] == 2026:
+    if session["kind"] in ("race", "sprint") and session["year"] >= 2024:
         yield from ((without_penalty, {"driver": driver}) for driver in drivers)
     if session["kind"] == "qualifying":
         yield from qualifying_cases(session)
@@ -804,22 +821,27 @@ def session_cases(session):
 
 
 def main():
-    season, replay = read("2026"), read(f"{QUALIFYING}.replay")
-    more = {
-        without_penalty: [season],
-        compare_laps: [replay],
-    }  # what a call reads besides the session
+    seasons = {year: read(year) for year in ("2024", "2026")}
+    replay = read(f"{QUALIFYING}.replay")
+
+    def more(call, name):  # what a call reads besides the session
+        if call is without_penalty:
+            return [seasons[name[:4]]]
+        return [replay] if call is compare_laps else []
+
     files = {name: read_session(name) for name in SESSIONS}
     cases = [
         (name, session, *case) for name, session in files.items() for case in session_cases(session)
     ]
-    cases += [("2026", season, *case) for case in season_cases(season)]
+    cases += [
+        (year, season, *case) for year, season in seasons.items() for case in season_cases(season)
+    ]
     answers = [
         {
             "fixture": name,
             "call": CALLS[call],
             "args": args,
-            "answer": call(file, *more.get(call, []), **args),
+            "answer": call(file, *more(call, name), **args),
         }
         for name, file, call, args in cases
     ]

@@ -1,5 +1,7 @@
 import type { Lap, RaceSession } from '../session'
 
+export { fastestLapPoint, mostPoints, pointsByPlace } from './points'
+
 /** Laps of two drivers may differ in tyre age by this much and still be a fair comparison. */
 const TYRE_AGE_LAPS = 3
 /** A car this close to the one ahead at the start of a lap is held up by it. */

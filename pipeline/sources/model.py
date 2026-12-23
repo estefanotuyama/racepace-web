@@ -91,6 +91,8 @@ class OfficialRaceRow:
     grid: int | None
     points: float
     time_ms: int | None
+    settled: bool = False
+    """Whether the second source decided, because the record contradicts itself."""
 
 
 @dataclass(frozen=True)
