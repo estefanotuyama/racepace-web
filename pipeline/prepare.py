@@ -204,6 +204,8 @@ def _confirmed(
     out = {car for year, round, car in LEFT_IN_PLACE if (year, round) == at}
     placed = [compared(row) for row in rows if row.number not in out]
     free = sorted(set(range(1, len(rows) + 1)) - {row.position for row in placed})
+    if out and free[0] < max(row.position for row in placed if any(row.segments_ms)):
+        raise ValueError(f"The record of {at} has a disqualified car in a place of its own")
     last = [
         replace(row, position=place, segments_ms=(None, None, None), confirmed=True, settled=True)
         for row, place in zip((row for row in rows if row.number in out), free, strict=False)

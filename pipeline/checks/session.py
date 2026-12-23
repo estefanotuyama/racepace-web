@@ -1,5 +1,6 @@
 """Compares a packed session with the official result, which is always right."""
 
+import re
 from collections import Counter, defaultdict
 from itertools import pairwise
 
@@ -16,6 +17,7 @@ UNTIMED = {
 """Drove a full lap in the wet, and the official result has no time for them. It is not a hole:
 their places are not in the order of those laps either."""
 STOP_ERROR_MS = 500
+STOP_GO = re.compile(r"(\d+) SECOND STOP.*PENALTY")
 
 
 def check_session(file: dict) -> list[Check]:
@@ -247,6 +249,11 @@ def _without_served_in_the_pits(
         ]
         for driver, driven in laps.items()
     }
+    stop_go = [
+        (notice["drivers"], int(found[1]), notice["timeMs"])
+        for notice in file["notices"]
+        if (found := STOP_GO.search(notice["text"])) and notice["timeMs"] is not None
+    ]
     times = sorted(took for of_driver in stops.values() for _, took in of_driver)
     if not times:
         return owed
@@ -259,9 +266,10 @@ def _without_served_in_the_pits(
         if stop is None:
             return False
         before = [start for start, _ in stops[driver] if start < stop[0]]
+        at_this_stop = owed[driver] + [(s, at) for who, s, at in stop_go if who == [driver]]
         due = sum(
             seconds
-            for seconds, announced in owed[driver]
+            for seconds, announced in at_this_stop
             if announced is not None and max(before, default=0) < announced < stop[0]
         )
         return stop[1] - quick >= due * 1000 - STOP_ERROR_MS

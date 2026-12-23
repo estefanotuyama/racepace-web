@@ -32,6 +32,7 @@ SESSIONS = {
     "a qualifying with the time of Q3 in Q2": (2024, "sao-paulo/qualifying"),
     "a race that never says a penalty was served": (2024, "mexico-city/race"),
     "a race with a penalty and a red flag": (2024, "sao-paulo/race"),
+    "a race with a stop and go penalty": (2024, "qatar/race"),
     "a race whose disqualified has a place and a time": (2024, "belgian/race"),
     "a wet practice without times for some": (2024, "japanese/practice-2"),
 }
@@ -295,6 +296,21 @@ def test_a_penalty_nobody_announced_as_served_needs_a_long_stop(downloads, tmp_p
 
     (failed,) = [c for c in report.checks["mexico-city/race"] if not c.passed]
     assert failed.problems == ("VER still owed 20000 ms, result has 0",)
+
+
+def test_a_stop_and_go_does_not_serve_another_penalty(downloads, tmp_path):
+    # Norris stopped for 10 s in Qatar as a penalty. Here he also has 5 s for something else.
+    (page,) = downloads.folder.glob("**/2024/main/Qatar Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    row = next(i for i, text in enumerate(table["msg"]) if "STOP" in text and "(NOR)" in text)
+    for column in table.values():
+        column.insert(row, column[row])
+    table["msg"][row] = "5 SECOND TIME PENALTY FOR CAR 4 (NOR) - TRACK LIMITS"
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2024, ["qatar/race"])
+
+    (failed,) = [c for c in report.checks["qatar/race"] if not c.passed]
+    assert failed.problems == ("NOR still owed 5000 ms, result has 0",)
 
 
 def test_waiting_for_a_restart_does_not_serve_a_penalty(downloads, tmp_path):
