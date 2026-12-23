@@ -49,6 +49,8 @@ TRACK_STATES: dict[str, TrackState] = {
 ROUNDING_MS = 3
 FEED_ERROR_MS = 200
 """How far the feed's clock may be from an official time."""
+LATE_END_MS = 1000
+"""Up to 546 ms, for a lap in the garage of the qualifying in Monza 2019."""
 HOUR_MS = 3_600_000
 NO_TYRE = {"UNKNOWN", "TEST_UNKNOWN"}
 
@@ -355,19 +357,20 @@ def _without_copied_sectors(laps: tuple[SourceLap, ...], columns: _Laps) -> tupl
 
 
 def _without_overlaps(laps: list[SourceLap]) -> list[SourceLap]:
-    """A lap ends where the next one begins. After a stoppage in qualifying the feed ends some a
-    tenth of a second later than the car went out again. And when it missed a car at the line, as
+    """A lap ends where the next one begins. After a stoppage in qualifying the feed ends some
+    up to half a second later than the car went out again. And when it missed a car at the line, as
     Stroll's in Spielberg 2021, one lap holds two and the next has no length."""
 
     def ended(lap: SourceLap, following: SourceLap, *, had_length: bool) -> SourceLap:
         if None in (lap.end_ms, following.start_ms):
             return lap
         over = lap.end_ms - following.start_ms
-        if over <= 0 or over > FEED_ERROR_MS and had_length:
+        is_end_late = lap.time_ms is None and over <= LATE_END_MS
+        if over <= 0 or had_length and not is_end_late:
             return lap
         cut = replace(lap, end_ms=following.start_ms)
         # Unless the record says how long it took, the lap has the time of both.
-        is_of_both = over > FEED_ERROR_MS and (lap.time_ms is None or _is_as_long_as_its_time(lap))
+        is_of_both = not had_length and (lap.time_ms is None or _is_as_long_as_its_time(lap))
         return replace(cut, time_ms=None, sectors_ms=(None, None, None)) if is_of_both else cut
 
     started = [_with_own_start(lap) for lap in laps]
@@ -425,11 +428,11 @@ def _realigned(laps: list[SourceLap]) -> list[SourceLap]:
     feed missed a lap of five cars, so from there each row describes the lap after it. Sectors give
     it away: they add up to the next lap's time.
     """
-    own = [_adds_up(row, row.time_ms) for row in laps[:-1]]
+    own = [_adds_up(row, row.time_ms) for row in laps]
     after = [_adds_up(row, following.time_ms) for row, following in pairwise(laps)]
     # One lap can match the next by chance. A skipped lap makes most of the rest match.
     skipped = next(
-        (i for i in range(len(own)) if after[i] and not own[i] and sum(after[i:]) > sum(own[i:])),
+        (i for i in range(len(after)) if after[i] and not own[i] and sum(after[i:]) > sum(own[i:])),
         None,
     )
     if skipped is None:

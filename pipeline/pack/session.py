@@ -18,11 +18,13 @@ from .version import FORMAT_VERSION
 
 SECTOR_ERROR_MS = 3
 LAPS_TAKEN = {
+    (2019, "canadian", "qualifying"): {("GRO", 14)},
     (2022, "austrian", "qualifying"): {("PER", 17), ("PER", 20), ("PER", 23)},
     (2025, "emilia-romagna", "qualifying"): {("BEA", 8)},
 }
-"""Taken away after a review, with every lap named. Perez was over the track limits in Spielberg and
-lost what he drove after it, and Bearman's lap in Imola ended as the red flag came out.
+"""Officially without a time, with every lap named. Grosjean's in Montreal and Bearman's in Imola
+ended as the red flag came out. Perez was over the track limits in Spielberg and lost what he drove
+after it.
 Without a name here, a lap faster than the official best is an error of the timing source."""
 DRIVER_IN_TEXT = re.compile(r"\(([A-Z]{3})\)")
 

@@ -5,8 +5,13 @@ from statistics import median
 
 from ..sources import OfficialRaceRow, SourceLap
 
-CLOCK_ERROR_MS = 200
-"""How far a sound clock may be from an official time. The live feed is up to about 150 ms off."""
+CLOCK_ERROR_MS = 250
+"""How far a sound clock may be from an official time. The live feed is up to 218 ms off, for a car
+that ended its first lap in the pits in Spa 2019."""
+STEADY_ERROR_MS = 1000
+"""The same, for a feed that is off by as much on every lap. In Mexico 2019 it has eleven cars up to
+0.75 s late from the first lap to the last. The only one with an official race time has it by its
+lap times."""
 PENALTY_STEP_MS = 5000
 MOST_PENALTY_MS = 50_000
 """Less than any lap, so a miscounted lap can never pass for a penalty."""
@@ -60,12 +65,12 @@ def race_clock(laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]
 def _raced(
     laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]
 ) -> dict[str, list[SourceLap]]:
-    """Completed laps, and the unfinished one of a car that never reached the finish. The source
+    """Completed laps, and the unfinished one of a car that did not finish. The source
     adds empty laps after a retirement, and one after the finish when a race is cut short."""
     raced: dict[str, list[SourceLap]] = {}
     for lap in laps:
         row = official[lap.driver]
-        if lap.lap <= row.laps + (row.outcome != "finished"):
+        if lap.lap <= row.laps + (row.outcome not in {"finished", "disqualified"}):
             raced.setdefault(lap.driver, []).append(lap)
     return raced
 
@@ -112,7 +117,10 @@ def _is_right(
     if any(feed[lap].end_ms is None for lap in completed):
         return True
     if row.time_ms is None or not completed:
-        return all(abs(added[lap].end_ms - feed[lap].end_ms) <= CLOCK_ERROR_MS for lap in completed)
+        late = [added[lap].end_ms - feed[lap].end_ms for lap in completed]
+        is_steady = max(late, default=0) - min(late, default=0) <= ROUNDING_MS
+        most = STEADY_ERROR_MS if is_steady else CLOCK_ERROR_MS
+        return all(abs(ms) <= most for ms in late)
     added_later = row.time_ms - (added[completed[-1]].end_ms - lights_out)
     return abs(added_later - nearest_penalty(added_later)) <= ROUNDING_MS
 

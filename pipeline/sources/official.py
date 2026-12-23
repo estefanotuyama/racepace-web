@@ -153,11 +153,17 @@ RACE_TIMES = {
     (2021, 6, 6): 8_058_789,
 }
 QUALIFYING_TIMES = {
+    (2019, 3, 27): (93_644, 92_968, 92_962),
+    (2019, 9, 5): (64_340, 63_667, None),
+    (2019, 15, 11): (99_909, 98_620, None),
+    (2019, 16, 26): (None, None, None),
+    (2019, 19, 5): (93_766, 92_782, 92_041),
     (2020, 2, 7): (81_372, None, None),
     (2021, 7, 18): (132_584, None, None),
 }
-"""Year, round and car, with what formula1.com says where the record is wrong. Most lost or gained
-whole seconds. Raikkonen has another driver's time in Spielberg 2020, and Stroll has none in France.
+"""Year, round and car, with what formula1.com says where the record is wrong. Most are mistyped.
+Kvyat has one in Sochi 2019, where he did not drive, Raikkonen has another
+driver's in Spielberg 2020, and Stroll has none in France.
 Before 2023 there is no second source to find these with."""
 
 

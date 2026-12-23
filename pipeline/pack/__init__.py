@@ -1,5 +1,5 @@
 from .clock import CLOCK_ERROR_MS, nearest_penalty
-from .replay import LAPS_COVERED, MOVED_BACK_M, NEAR_LINE_M, pack_replay
+from .replay import LAPS_COVERED, MOVED_BACK_M, NEAR_LINE_M, PIT_ENTRY_S, pack_replay
 from .season import RaceWeekend, pack_season, team_ids, weekend_id
 from .session import SECTOR_ERROR_MS, pack_session
 from .version import FORMATS
@@ -10,6 +10,7 @@ __all__ = [
     "LAPS_COVERED",
     "MOVED_BACK_M",
     "NEAR_LINE_M",
+    "PIT_ENTRY_S",
     "SECTOR_ERROR_MS",
     "RaceWeekend",
     "nearest_penalty",

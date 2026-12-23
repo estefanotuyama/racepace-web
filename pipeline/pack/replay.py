@@ -22,6 +22,8 @@ NEAR_LINE_M = 60
 """How far a car may be from the finish line when a lap begins or ends: 0.7 s at full speed."""
 LAPS_COVERED = 0.85
 """The source may lose two or three cars of a field. With fewer it is not a replay."""
+PIT_ENTRY_S = 15
+"""Until 2019 the source puts a car in its garage from up to 13 s before the pit entry."""
 OFF_TRACK_M = 150
 """Pit lanes run up to 105 m from the line. Further away is where the source puts cars it lost."""
 HOLE_S = 3
@@ -91,7 +93,7 @@ def pack_replay(
         for trace in (_on_track(trace, line) for trace in _without_lost_cars(traces))
         if _is_on_time(trace, lap_of[trace.driver, trace.lap], line)
     ]
-    if _share_seen(sound, traces) < LAPS_COVERED:
+    if _share_seen(sound, traces, lap_of) < LAPS_COVERED:
         return None
     by_driver = groupby(sorted(sound, key=lambda t: (t.driver, t.lap)), lambda t: t.driver)
     cars = [
@@ -251,10 +253,19 @@ def _is_on_time(trace: LapTrace, lap: SourceLap, line: TrackLine) -> bool:
     return all(abs(metres) <= NEAR_LINE_M for metres in off)
 
 
-def _share_seen(sound: list[LapTrace], traces: list[LapTrace]) -> float:
-    """How many of the laps still have a position when they end."""
+def _share_seen(
+    sound: list[LapTrace], traces: list[LapTrace], lap_of: dict[tuple[str, int], SourceLap]
+) -> float:
+    """How many laps still have a position when they end, or when the car reaches the pits."""
     ends = {(lap.driver, lap.lap): lap.clock_s[-1] for lap in traces if lap.clock_s.size}
-    return sum(lap.clock_s[-1] == ends[lap.driver, lap.lap] for lap in sound) / len(traces)
+
+    def is_seen(trace: LapTrace) -> bool:
+        pit_in_ms = lap_of[trace.driver, trace.lap].pit_in_ms
+        last_s = trace.clock_s[-1]
+        reached_pits = pit_in_ms is not None and last_s >= pit_in_ms / 1000 - PIT_ENTRY_S
+        return reached_pits or last_s == ends[trace.driver, trace.lap]
+
+    return sum(is_seen(trace) for trace in sound) / len(traces)
 
 
 def _place(lap: LapTrace, line: TrackLine) -> tuple[np.ndarray, ...]:
