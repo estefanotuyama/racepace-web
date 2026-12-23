@@ -122,6 +122,8 @@ def test_a_lap_with_a_stoppage_of_hours_has_its_full_time(downloads, tmp_path):
     laps = [lap["timeMs"] for lap in race["laps"] if lap["driver"] == "VER" and lap["timeMs"]]
     assert laps[2] == 7_753_758
     assert sum(laps) == 10_904_004
+    # It ended after 28 laps of 53. The feed starts another one for him.
+    assert [lap["lap"] for lap in race["laps"] if lap["driver"] == "VER"] == list(range(1, 29))
 
 
 def test_a_car_missed_at_the_line_has_two_laps(downloads, tmp_path):

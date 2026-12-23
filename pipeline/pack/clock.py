@@ -60,10 +60,12 @@ def race_clock(laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]
 def _raced(
     laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]
 ) -> dict[str, list[SourceLap]]:
-    """Completed laps and the unfinished one. The source adds empty laps after a retirement."""
+    """Completed laps, and the unfinished one of a car that never reached the finish. The source
+    adds empty laps after a retirement, and one after the finish when a race is cut short."""
     raced: dict[str, list[SourceLap]] = {}
     for lap in laps:
-        if lap.lap <= official[lap.driver].laps + 1:
+        row = official[lap.driver]
+        if lap.lap <= row.laps + (row.time_ms is None):
             raced.setdefault(lap.driver, []).append(lap)
     return raced
 
