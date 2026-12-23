@@ -7,15 +7,19 @@ from itertools import pairwise
 from ..pack import CLOCK_ERROR_MS, SECTOR_ERROR_MS, nearest_penalty
 from .report import Check
 
-CANCELLED_PENALTIES = {(2025, "australian", "ANT")}
+CANCELLED_PENALTIES = {(2023, "saudi-arabian", "ALO"), (2025, "australian", "ANT")}
 """Announced in the race and cancelled by the stewards afterwards, which no source says. In the
-official result Antonelli is fourth without it."""
+official results Alonso is third and Antonelli fourth without them."""
+UNPLACED = {(2023, "qatar", "sprint-qualifying", "SAR")}
+"""Has a time, and no place because it is more than 107% of the best."""
 UNTIMED = {
+    (2023, "italian", "practice-2"): {"STR"},
     (2024, "japanese", "practice-2"): {"ZHO", "BOT", "ALB", "HUL", "SAI", "NOR", "OCO"},
     (2024, "belgian", "practice-3"): {"MAG"},
 }
-"""Drove a full lap in the wet, and the official result has no time for them. It is not a hole:
-their places are not in the order of those laps either."""
+"""Drove a full lap, and the official result has no time for them. It is not a hole. In the two wet
+sessions of 2024 their places are not in the order of those laps either. Stroll's car stopped
+seconds after the line, and the second source has him on that lap for 19 minutes."""
 STOP_ERROR_MS = 500
 STOP_GO = re.compile(r"(\d+) SECOND STOP.*PENALTY")
 
@@ -54,7 +58,10 @@ def _entries(file: dict) -> Check:
     # Outside a race, a driver who never sets a time gets no place. Verstappen in Australia 2026.
     driven = {lap["driver"] for lap in file["laps"] if raced or _is_timed(lap)}
     problems = [f"{d} has laps or a result but no entry" for d in (ranked | driven) - entered]
-    problems += [f"{d} has laps but no result" for d in driven - ranked]
+    where = file["year"], file["weekend"], file["session"]
+    problems += [
+        f"{d} has laps but no result" for d in driven - ranked if (*where, d) not in UNPLACED
+    ]
     places = sorted(row["position"] for row in file["result"])
     if places != list(range(1, len(places) + 1)):
         problems.append(f"places are {places}")

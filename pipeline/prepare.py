@@ -3,6 +3,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from itertools import pairwise
 from pathlib import Path
 
 from .checks import (
@@ -30,10 +31,11 @@ from .sources import (
     TimingSource,
 )
 
-LEFT_IN_PLACE = {(2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)}
+LEFT_IN_PLACE = {(2023, 10, 77), (2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)}
 """Year, round and car. Disqualified from qualifying, while the record still has their place and
-times next to the car that moved up: Magnussen and Hulkenberg in Monaco, Albon in Zandvoort and
-Gasly in Baku. They are named because a hole in the second source looks the same."""
+times next to the car that moved up: Bottas in Silverstone, Magnussen and Hulkenberg in Monaco,
+Albon in Zandvoort and Gasly in Baku. They are named because a hole in the second source looks the
+same."""
 
 
 @dataclass(frozen=True)
@@ -159,10 +161,9 @@ def _missing(
 
 
 def _official(season: Season, weekend: OfficialRound, session: SessionId, key: int) -> tuple:
-    if session == "race":
-        return weekend.race
-    if session == "sprint":
-        return weekend.sprint
+    if session in {"race", "sprint"}:
+        rows = weekend.race if session == "race" else weekend.sprint
+        return _in_agreement(rows, season.openf1.race(key)) if _contradicts_itself(rows) else rows
     if session == "qualifying":
         rows = season.official.qualifying(weekend.round)
         others = season.openf1.qualifying(key)
@@ -170,6 +171,33 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
     if session == "sprint-qualifying":
         return season.openf1.qualifying(key)
     return season.openf1.practice(key)
+
+
+def _contradicts_itself(rows: tuple[OfficialRaceRow, ...]) -> bool:
+    """Whether somebody is behind a car that took longer for the same laps."""
+    timed = [row for row in rows if row.time_ms is not None]
+    return any(
+        behind.laps == ahead.laps and behind.time_ms < ahead.time_ms
+        for ahead, behind in pairwise(timed)
+    )
+
+
+def _in_agreement(
+    rows: tuple[OfficialRaceRow, ...], others: dict[int, tuple[int, int]]
+) -> tuple[OfficialRaceRow, ...]:
+    """With places and times from the second source, unless they would move somebody with points."""
+
+    def settled(row: OfficialRaceRow) -> OfficialRaceRow:
+        if row.time_ms is None or row.number not in others:
+            return row
+        position, time_ms = others[row.number]
+        is_same = (position, time_ms) == (row.position, row.time_ms)
+        return replace(row, position=position, time_ms=time_ms, settled=not is_same)
+
+    now = [settled(row) for row in rows]
+    if any(row.points and row.position != new.position for row, new in zip(rows, now, strict=True)):
+        return rows
+    return tuple(sorted(now, key=lambda row: row.position))
 
 
 def _confirmed(
