@@ -4,6 +4,7 @@ import {
   lapThatSet,
   orderInPart,
   partReached,
+  seasonStory,
   withoutPenalty,
 } from '@racepace/core/analysis'
 import { expect, test } from 'vitest'
@@ -77,5 +78,15 @@ test('the point for the fastest lap stays with its driver when a penalty is take
         { driver: { driver: 'TSU' }, pointsWithout: { points: 4 } },
       ],
     },
+  })
+})
+
+test('the title is settled when nobody can score enough any more, fastest laps included', () => {
+  // Verstappen was champion of 2023 after the sprint in Qatar. After Japan, a race weekend before,
+  // he was 177 points ahead with 180 to come, six of them for fastest laps.
+  const { outcome } = seasonStory(seasonFixture('2023'), 'drivers', ['VER', 'PER'])
+  expect(outcome.values).toMatchObject({
+    champion: { driver: 'VER' },
+    settledAt: { name: 'Qatar Grand Prix' },
   })
 })
