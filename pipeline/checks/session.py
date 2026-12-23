@@ -20,9 +20,9 @@ UNTIMED = {
 """Drove a full lap, and the official result has no time for them. It is not a hole. In the two wet
 sessions of 2024 their places are not in the order of those laps either. Stroll's car stopped
 seconds after the line, and the second source has him on that lap for 19 minutes."""
-LOST_BEST = {(2021, "italian", "qualifying", "LEC", 1): 82_801}
-"""His best lap in the file. The feed missed him at the line, so the lap with his official best is
-inside the one before it."""
+LOST_BEST = {(2021, "italian", "qualifying", "LEC", 1): (82_801, 81_219)}
+"""His best lap in the file, and officially. The feed missed him at the line, so the lap with his
+official best is inside the one before it."""
 STOP_ERROR_MS = 500
 STOP_GO = re.compile(r"(\d+) SECOND STOP.*PENALTY")
 
@@ -264,7 +264,7 @@ def _without_served_in_the_pits(
     red = [(i["startMs"], i["endMs"]) for i in file["intervals"] if i["state"] == "red"]
     stops = {
         driver: [
-            (lap["pitInMs"], after["pitOutMs"] - lap["pitInMs"])
+            (lap["pitInMs"], after["pitOutMs"] - lap["pitInMs"], not _has_same_tyres(lap, after))
             for lap, after in pairwise(driven)
             if None not in (lap["pitInMs"], after["pitOutMs"])
             and not any(start < after["pitOutMs"] and lap["pitInMs"] < end for start, end in red)
@@ -276,7 +276,13 @@ def _without_served_in_the_pits(
         for notice in file["notices"]
         if (found := STOP_GO.search(notice["text"])) and notice["timeMs"] is not None
     ]
-    times = sorted(took for of_driver in stops.values() for _, took in of_driver)
+    # Without new tyres the car only drove through, behind the safety car or as a penalty.
+    times = sorted(
+        took
+        for of_driver in stops.values()
+        for _, took, has_new_tyres in of_driver
+        if has_new_tyres
+    )
     if not times:
         return owed
     quick = times[len(times) // 10]
@@ -287,7 +293,7 @@ def _without_served_in_the_pits(
         stop = next((stop for stop in stops.get(driver, []) if stop[0] > at_ms), None)
         if stop is None:
             return False
-        before = [start for start, _ in stops[driver] if start < stop[0]]
+        before = [start for start, *_ in stops[driver] if start < stop[0]]
         at_this_stop = owed[driver] + [(s, at) for who, s, at in stop_go if who == [driver]]
         due = sum(
             seconds
@@ -300,6 +306,11 @@ def _without_served_in_the_pits(
         driver: [penalty for penalty in penalties if not is_served(driver, penalty[1])]
         for driver, penalties in owed.items()
     }
+
+
+def _has_same_tyres(lap: dict, after: dict) -> bool:
+    ages = (lap["tyreAgeLaps"], after["tyreAgeLaps"])
+    return lap["tyre"] == after["tyre"] and None not in ages and ages[1] == ages[0] + 1
 
 
 def _best_times(file: dict, bests) -> Check:
@@ -317,7 +328,7 @@ def _best_times(file: dict, bests) -> Check:
             ours = min(times, default=None)
             if official is None and row["driver"] in untimed:
                 continue
-            if ours is not None and ours == LOST_BEST.get((*place, row["driver"], segment)):
+            if (ours, official) == LOST_BEST.get((*place, row["driver"], segment)):
                 continue
             compared += official is not None
             if ours != official:
