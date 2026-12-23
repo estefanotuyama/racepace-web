@@ -28,6 +28,11 @@ header h1 .button {
   font-size: 15px;
   font-weight: 650;
 }
+header .season-menu {
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 650;
+}
 .status {
   gap: 14px;
 }
@@ -72,14 +77,10 @@ header h1 .button {
   font-weight: 500;
   white-space: nowrap;
 }
-.tab-line > button {
-  border: 0;
-  background: none;
-}
 .tab-line > :focus-visible {
   outline-offset: -2px;
 }
-.tab-line > :is(a, button):hover:not([aria-current]) {
+.tab-line > a:hover:not([aria-current]) {
   background: var(--raised);
   text-decoration: none;
 }
@@ -392,6 +393,7 @@ header::after {
   header:has(.weekend-choice) .brand,
   .motto,
   .season-link span,
+  .season-menu span,
   .lap-of,
   .flag:not([data-flag="red"]),
   .choice-name,

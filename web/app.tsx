@@ -28,7 +28,7 @@ export function App() {
 
 /** The header stays, and what is under it changes with the address. */
 function Page() {
-  const { visit, heading, isMoving, follow } = usePlace()
+  const { visit, heading, isMoving, follow, goTo } = usePlace()
   const frame = useNewFrame()
   const season = use(loadSeason(`${visit.place.year}`))
   // The weekend somebody goes to is named at once, unless it is one of another season.
@@ -49,6 +49,8 @@ function Page() {
         season={season}
         weekend={season.weekends.find((one) => one.id === shown.weekend)}
         session={shown.session ?? 'race'}
+        year={heading.year}
+        goTo={goTo}
       />
       <FrameContext value={frame}>
         <ViewTransition key={visit.id}>

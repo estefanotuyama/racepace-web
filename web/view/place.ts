@@ -34,16 +34,19 @@ export function usePlace() {
     return () => window.removeEventListener('popstate', move)
   }, [move])
 
+  const goTo = (address: string) => {
+    window.history.pushState(null, '', address)
+    move()
+  }
   const follow = (event: MouseEvent) => {
     const link = event.target instanceof Element ? event.target.closest('a') : null
     const isPlain =
       event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
     if (!link || !isPlain || link.origin !== window.location.origin || link.target) return
     event.preventDefault()
-    window.history.pushState(null, '', link.href)
-    move()
+    goTo(link.href)
   }
-  return { visit, heading, isMoving, follow }
+  return { visit, heading, isMoving, follow, goTo }
 }
 
 const here = () => placeIn(window.location.pathname)
