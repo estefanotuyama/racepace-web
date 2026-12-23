@@ -9,9 +9,12 @@ from .report import Check
 CANCELLED_PENALTIES = {(2025, "australian", "ANT")}
 """Announced in the race and cancelled by the stewards afterwards, which no source says. In the
 official result Antonelli is fourth without it."""
-UNTIMED = {(2024, "japanese", "practice-2"), (2024, "belgian", "practice-3")}
-"""Wet sessions in which the official result has no time for some who drove a full lap. It is not a
-hole: their places are not in the order of those laps either."""
+UNTIMED = {
+    (2024, "japanese", "practice-2"): {"ZHO", "BOT", "ALB", "HUL", "SAI", "NOR", "OCO"},
+    (2024, "belgian", "practice-3"): {"MAG"},
+}
+"""Drove a full lap in the wet, and the official result has no time for them. It is not a hole:
+their places are not in the order of those laps either."""
 STOP_ERROR_MS = 500
 
 
@@ -202,8 +205,14 @@ def _penalties(file: dict) -> Check:
             elif found := [penalty for penalty in penalties if penalty[0] == seconds]:
                 penalties.remove(found[0])
                 reported[driver] += 1
+    announced_s = {driver: sum(s for s, _ in penalties) for driver, penalties in owed.items()}
     if not any("PENALTY SERVED" in notice["text"] for notice in file["notices"]):
         owed = _without_served_in_the_pits(file, owed)
+    by_clock = [
+        f"{driver} {seconds - left} s"
+        for driver, seconds in announced_s.items()
+        if (left := sum(s for s, _ in owed[driver])) < seconds
+    ]
     problems, silent = [], []
     for row in file["result"]:
         if row["penaltyMs"] is None:
@@ -217,7 +226,8 @@ def _penalties(file: dict) -> Check:
             )
         elif announced < row["penaltyMs"]:
             silent.append(f"{row['driver']} +{row['penaltyMs'] - announced} ms")
-    note = f"decided after the race: {', '.join(silent)}" if silent else ""
+    notes = {"served by the clock": by_clock, "decided after the race": silent}
+    note = "; ".join(f"{what}: {', '.join(cases)}" for what, cases in notes.items() if cases)
     return Check("announced penalties are in the result", tuple(problems), note)
 
 
@@ -225,13 +235,15 @@ def _without_served_in_the_pits(
     file: dict, owed: dict[str, list[tuple[int, int | None]]]
 ) -> dict[str, list[tuple[int, int | None]]]:
     """Until 2024 nobody announced that a penalty was served. The clock tells: it is served at the
-    next stop, which takes that much longer than a quick one."""
+    next stop, which takes that much longer than a quick one. Waiting for a restart is no stop."""
     laps = _by_driver(file)
+    red = [(i["startMs"], i["endMs"]) for i in file["intervals"] if i["state"] == "red"]
     stops = {
         driver: [
             (lap["pitInMs"], after["pitOutMs"] - lap["pitInMs"])
             for lap, after in pairwise(driven)
             if None not in (lap["pitInMs"], after["pitOutMs"])
+            and not any(start < after["pitOutMs"] and lap["pitInMs"] < end for start, end in red)
         ]
         for driver, driven in laps.items()
     }
@@ -263,6 +275,7 @@ def _without_served_in_the_pits(
 def _best_times(file: dict, bests) -> Check:
     laps = _by_driver(file)
     problems, compared = [], 0
+    untimed = UNTIMED.get((file["year"], file["weekend"], file["session"]), set())
     for row in file["result"]:
         for segment, official in bests(row):
             times = [
@@ -271,7 +284,7 @@ def _best_times(file: dict, bests) -> Check:
                 if lap["segment"] == segment and _is_timed(lap)
             ]
             ours = min(times, default=None)
-            if official is None and (file["year"], file["weekend"], file["session"]) in UNTIMED:
+            if official is None and row["driver"] in untimed:
                 continue
             compared += official is not None
             if ours != official:

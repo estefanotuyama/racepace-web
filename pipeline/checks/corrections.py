@@ -35,7 +35,7 @@ def check_corrections(source: SourceSession, official: tuple, session: dict) -> 
         for lap, raw in pairs
         if lap["deleted"] and not raw.deleted
     ] + [
-        f"{driver_of[row.number]} is in place {row.position} by the second source"
+        f"{driver_of[row.number]} has a place or times that are not from the record"
         for row in official
         if getattr(row, "settled", False)
     ]

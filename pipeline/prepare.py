@@ -30,6 +30,11 @@ from .sources import (
     TimingSource,
 )
 
+LEFT_IN_PLACE = {(2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)}
+"""Year, round and car. Disqualified from qualifying, while the record still has their place and
+times next to the car that moved up: Magnussen and Hulkenberg in Monaco, Albon in Zandvoort and
+Gasly in Baku. They are named because a hole in the second source looks the same."""
+
 
 @dataclass(frozen=True)
 class Report:
@@ -161,14 +166,16 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
     if session == "qualifying":
         rows = season.official.qualifying(weekend.round)
         others = season.openf1.qualifying(key)
-        return _confirmed(rows, others) if rows else others
+        return _confirmed(rows, others, (season.year, weekend.round)) if rows else others
     if session == "sprint-qualifying":
         return season.openf1.qualifying(key)
     return season.openf1.practice(key)
 
 
 def _confirmed(
-    rows: tuple[OfficialQualifyingRow, ...], others: tuple[OfficialQualifyingRow, ...]
+    rows: tuple[OfficialQualifyingRow, ...],
+    others: tuple[OfficialQualifyingRow, ...],
+    at: tuple[int, int],
 ) -> tuple[OfficialQualifyingRow, ...]:
     """The official record next to a second source. Where the record contradicts itself, the second
     source decides: two cars in one place, or one time in two parts of qualifying."""
@@ -179,11 +186,14 @@ def _confirmed(
         other = other_of.get(row.number)
         if other is None:
             return replace(row, confirmed=bool(others) and not any(row.segments_ms))
-        times = [time for time in row.segments_ms if time is not None]
+        pairs = list(zip(row.segments_ms, other.segments_ms, strict=True))
+        times = [time for time, _ in pairs if time is not None]
+        is_repeated = len(set(times)) < len(times)
+        is_complete = all(theirs is not None for ours, theirs in pairs if ours is not None)
         settled = replace(
             row,
             position=other.position if row.position in shared else row.position,
-            segments_ms=other.segments_ms if len(set(times)) < len(times) else row.segments_ms,
+            segments_ms=other.segments_ms if is_repeated and is_complete else row.segments_ms,
         )
         return replace(
             settled,
@@ -191,13 +201,7 @@ def _confirmed(
             settled=settled != row,
         )
 
-    # The record may keep the old place and times of somebody disqualified, next to the car that
-    # moved up. The second source gives them no place. They go to the places nobody else has.
-    out = {
-        row.number
-        for row in rows
-        if others and row.position in shared and row.number not in other_of and any(row.segments_ms)
-    }
+    out = {car for year, round, car in LEFT_IN_PLACE if (year, round) == at}
     placed = [compared(row) for row in rows if row.number not in out]
     free = sorted(set(range(1, len(rows) + 1)) - {row.position for row in placed})
     last = [

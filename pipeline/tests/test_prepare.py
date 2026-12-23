@@ -31,6 +31,7 @@ SESSIONS = {
     ),
     "a qualifying with the time of Q3 in Q2": (2024, "sao-paulo/qualifying"),
     "a race that never says a penalty was served": (2024, "mexico-city/race"),
+    "a race with a penalty and a red flag": (2024, "sao-paulo/race"),
     "a race whose disqualified has a place and a time": (2024, "belgian/race"),
     "a wet practice without times for some": (2024, "japanese/practice-2"),
 }
@@ -294,6 +295,54 @@ def test_a_penalty_nobody_announced_as_served_needs_a_long_stop(downloads, tmp_p
 
     (failed,) = [c for c in report.checks["mexico-city/race"] if not c.passed]
     assert failed.problems == ("VER still owed 20000 ms, result has 0",)
+
+
+def test_waiting_for_a_restart_does_not_serve_a_penalty(downloads, tmp_path):
+    # Here Hamilton gets 10 s in Brazil just before the red flag, which the official result lacks.
+    (page,) = downloads.folder.glob("**/2024/main/S*o Paulo Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    row = next(i for i, text in enumerate(table["msg"]) if text == "RED FLAG")
+    for column in table.values():
+        column.insert(row, column[row - 1])
+    table["msg"][row] = "10 SECOND TIME PENALTY FOR CAR 44 (HAM) - CAUSING A COLLISION"
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2024, ["sao-paulo/race"])
+
+    (failed,) = [c for c in report.checks["sao-paulo/race"] if not c.passed]
+    assert failed.problems == ("HAM still owed 10000 ms, result has 0",)
+
+
+@pytest.mark.parametrize(
+    ("year", "place", "key", "car", "change"),
+    [
+        # Bearman lost his best lap in Imola, and kept a time.
+        (2025, "emilia-romagna/qualifying", 9983, 87, {"position": None}),
+        # Albon has his time of Q3 in Q2 as well.
+        (2024, "sao-paulo/qualifying", 9627, 23, {"duration": [None, None, None]}),
+        # Hamilton was second.
+        (2024, "japanese/practice-2", 9490, 44, {"duration": None}),
+    ],
+)
+def test_a_hole_in_the_second_source_is_caught(downloads, tmp_path, year, place, key, car, change):
+    (page,) = downloads.folder.glob(f"api.openf1.org/v1/session_result*{key}*")
+    rows = json.loads(page.read_text())
+    row = next(row for row in rows if row["driver_number"] == car)
+    row.update(change)
+    page.write_text(json.dumps(rows))
+    report = prepare(downloads, tmp_path / "out", year, [place])
+
+    assert not report.passed
+
+
+def test_nobody_is_disqualified_for_missing_in_the_second_source(downloads, tmp_path):
+    # Lawson shares 16th place with Bearman in the record. He had only been moved up to it.
+    (page,) = downloads.folder.glob("api.openf1.org/v1/session_result*9983*")
+    rows = [row for row in json.loads(page.read_text()) if row["driver_number"] != 30]
+    page.write_text(json.dumps(rows))
+    prepare(downloads, tmp_path, 2025, ["emilia-romagna/qualifying"])
+
+    lawson = of(published(tmp_path, 2025, "emilia-romagna/qualifying")["result"], "LAW")
+    assert (lawson["position"], lawson["segmentsMs"]) == (16, [76_379, None, None])
 
 
 def test_the_disqualified_are_last_and_have_no_time(downloads, tmp_path):
