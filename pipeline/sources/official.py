@@ -94,6 +94,8 @@ class _Race(_When):
     SecondPractice: _When | None = None
     ThirdPractice: _When | None = None
     SprintQualifying: _When | None = None
+    SprintShootout: _When | None = None
+    """What sprint qualifying was called in 2023."""
     Sprint: _When | None = None
     Qualifying: _When | None = None
     Results: list[_Finisher] = []
@@ -192,7 +194,7 @@ class OfficialSource:
             "practice-1": race.FirstPractice,
             "practice-2": race.SecondPractice,
             "practice-3": race.ThirdPractice,
-            "sprint-qualifying": race.SprintQualifying,
+            "sprint-qualifying": race.SprintQualifying or race.SprintShootout,
             "sprint": race.Sprint,
             "qualifying": race.Qualifying,
             "race": race,
@@ -204,7 +206,7 @@ class OfficialSource:
             circuit=race.Circuit.circuitName,
             city=race.Circuit.Location.locality,
             country=race.Circuit.Location.country,
-            starts={name: when.utc() for name, when in starts.items() if when is not None},
+            starts=_in_order({name: when.utc() for name, when in starts.items() if when}),
             race=tuple(_row(finisher) for finisher in results),
             sprint=tuple(_row(finisher) for finisher in sprint),
             driver_numbers={row.Driver.driverId: row.number for row in results},
@@ -217,6 +219,13 @@ class OfficialSource:
                 for row in teams.StandingsLists[0].ConstructorStandings
             ),
         )
+
+
+def _in_order(starts: dict[SessionId, datetime | None]) -> dict[SessionId, datetime | None]:
+    """As they were driven. In 2023 sprint qualifying came after qualifying."""
+    if None in starts.values():
+        return starts
+    return dict(sorted(starts.items(), key=lambda session: session[1]))
 
 
 def _row(row: _Finisher) -> OfficialRaceRow:

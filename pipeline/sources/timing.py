@@ -169,7 +169,9 @@ class TimingSource:
 
     def _url(self, event: str, session: SessionId, name: str) -> str:
         root = f"https://raw.githubusercontent.com/TracingInsights/{self.year}/main"
-        return f"{root}/{event}/{FOLDERS[session]}/{name}.json"
+        is_shootout = self.year == 2023 and session == "sprint-qualifying"
+        folder = "Sprint Shootout" if is_shootout else FOLDERS[session]
+        return f"{root}/{event}/{folder}/{name}.json"
 
     def _read[M: BaseModel](self, shape: type[M], event: str, session: SessionId, name: str) -> M:
         return _parse(shape, self.downloads.require(self._url(event, session, name)))
