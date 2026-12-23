@@ -25,6 +25,16 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a qualifying with two cars disqualified, without a second source": (
+        2019,
+        "azerbaijan/qualifying",
+    ),
+    "a qualifying with a lap that ended after the red flag": (2019, "canadian/qualifying"),
+    "a race with a wrong lap time that looks like a skipped lap": (2019, "german/race"),
+    "a race with a clock a fifth of a second off": (2019, "belgian/race"),
+    "a qualifying with laps that end half a second late": (2019, "italian/qualifying"),
+    "a race whose disqualified were a lap behind": (2019, "japanese/race"),
+    "a race with half the clocks late from the first lap": (2019, "mexican/race"),
     "a race with a penalty served in a quick stop, of a team that lost points": (
         2020,
         "british/race",
@@ -125,6 +135,25 @@ def test_a_lap_with_a_stoppage_of_hours_has_its_full_time(downloads, tmp_path):
     assert sum(laps) == 10_904_004
     # It ended after 28 laps of 53. The feed starts another one for him.
     assert [lap["lap"] for lap in race["laps"] if lap["driver"] == "VER"] == list(range(1, 29))
+
+
+def test_a_wrong_lap_time_near_the_end_does_not_move_the_laps(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2019, ["german/race"])
+    race = published(tmp_path, 2019, "german/race")
+    laps = [lap for lap in race["laps"] if lap["driver"] == "KUB"][-2:]
+
+    # The record says 1:19.062 for lap 63. Its sectors and the clock say 1:20.057, and with that his
+    # laps add up to his official race time. By chance they are the time of lap 64 too.
+    assert [lap["timeMs"] for lap in laps] == [80_057, 80_058]
+
+
+def test_a_clock_that_is_late_all_race_gives_way_to_the_lap_times(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2019, ["mexican/race"])
+    race = published(tmp_path, 2019, "mexican/race")
+    first = {lap["driver"]: lap for lap in race["laps"] if lap["lap"] == 1}
+
+    # Giovinazzi was lapped, so no official race time tells. The feed ends his first lap 0.7 s late.
+    assert first["GIO"]["endMs"] - race["lightsOutMs"] == first["GIO"]["timeMs"] == 111_260
 
 
 def test_a_car_missed_at_the_line_has_two_laps(downloads, tmp_path):
