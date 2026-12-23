@@ -2,6 +2,7 @@
 
 from collections import Counter
 
+from ..pack import FEED_IS_OFF
 from ..sources import SourceSession
 from .report import Check
 
@@ -41,4 +42,8 @@ def check_corrections(source: SourceSession, official: tuple, session: dict) -> 
     ]
     if changed:
         checks.append(Check("corrected in the official result", (), ", ".join(changed)))
+    off = FEED_IS_OFF.get((session["year"], session["weekend"]))
+    if off and session["session"] == "race":
+        note = f"{', '.join(sorted(off))}, whose lap times are those of the official history"
+        checks.append(Check("clock taken from the lap times", (), note))
     return checks
