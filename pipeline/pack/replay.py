@@ -211,7 +211,15 @@ def _without_moves_back(stretch: np.ndarray) -> list[np.ndarray]:
     clock, progress = stretch[0], stretch[1]
     a_frame_ago = np.interp(clock[1:] - 1 / FRAMES_PER_SECOND, clock, progress)
     back = np.maximum(a_frame_ago, progress[:-1]) - progress[1:]
-    return np.split(stretch, np.flatnonzero(back > MOVED_BACK_M) + 1, axis=1)
+    # A fall over a few samples can show only in the frames, which lie between them.
+    frames = _frames(stretch) / FRAMES_PER_SECOND
+    shown = np.diff(np.rint(np.interp(frames, clock, progress)))
+    before_fall = frames[:-1][shown < -MOVED_BACK_M] if frames.size else frames
+    cuts = [
+        np.flatnonzero(back > MOVED_BACK_M) + 1,
+        np.searchsorted(clock, before_fall, side="right"),
+    ]
+    return np.split(stretch, np.union1d(*cuts), axis=1)
 
 
 def _without_lost_cars(traces: list[LapTrace]) -> list[LapTrace]:

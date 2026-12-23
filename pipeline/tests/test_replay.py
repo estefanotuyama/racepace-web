@@ -1,4 +1,4 @@
-"""Car positions, on a few real laps of 2026."""
+"""Car positions, on a few real laps."""
 
 import zipfile
 from itertools import accumulate
@@ -23,16 +23,20 @@ CANADA = {
 
 
 def pack(
-    downloads: Downloads, weekend: str, session: SessionId, wanted: set[tuple[str, int]]
+    downloads: Downloads,
+    weekend: str,
+    session: SessionId,
+    wanted: set[tuple[str, int]],
+    year: int = 2026,
 ) -> dict | None:
     """The replay of a session in which only the wanted laps were driven."""
     zipfile.ZipFile(POSITIONS).extractall(downloads.folder)
-    timing, event = TimingSource(downloads, 2026), f"{weekend} Grand Prix"
+    timing, event = TimingSource(downloads, year), f"{weekend} Grand Prix"
     source = timing.session(event, session, ())
     laps = tuple(lap for lap in source.laps if (lap.driver, lap.lap) in wanted)
     traces = timing.traces(event, session, laps)
     return pack_replay(
-        source, traces, year=2026, weekend=weekend.lower().replace(" ", "-"), session=session
+        source, traces, year=year, weekend=weekend.lower().replace(" ", "-"), session=session
     )
 
 
@@ -68,6 +72,13 @@ def test_a_car_the_source_moves_back_at_the_pits_does_not_drive_backwards(replay
     for driver in ("ALO", "PER"):
         steps = [step for run in runs(replay, driver) for step in run["progressM"][1:]]
         assert min(steps) >= -10
+
+
+def test_a_fall_over_several_samples_does_not_show_a_car_driving_backwards(downloads):
+    # Tsunoda moves back in small steps on lap 14 in Qatar, together 11 m or more in a frame.
+    replay = pack(downloads, "Qatar", "qualifying", {("VER", 21), ("TSU", 14)}, 2024)
+    steps = [step for run in runs(replay, "TSU") for step in run["progressM"][1:]]
+    assert min(steps) >= -10
 
 
 def test_cars_that_reach_the_line_late_are_not_shown(downloads):
