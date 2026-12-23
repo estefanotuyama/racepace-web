@@ -1,3 +1,4 @@
+import { mostPoints } from '../rules'
 import type { Season, Weekend } from '../session'
 import {
   driver,
@@ -13,9 +14,6 @@ import {
 
 type Kind = 'drivers' | 'teams'
 type Total = { name: string; points: number }
-
-/** The most one driver or one team can still score at a race and at a sprint. */
-const MOST_POINTS = { drivers: { race: 25, sprint: 8 }, teams: { race: 43, sprint: 15 } }
 
 /** Points after every round for two names, who led between them, and when the title was settled. */
 export function seasonStory(season: Season, kind: Kind, pair: [string, string]): Evidence {
@@ -73,14 +71,14 @@ export function seasonStory(season: Season, kind: Kind, pair: [string, string]):
 }
 
 function titleSettled(season: Season, kind: Kind): { round: number; name: string } | null {
-  const most = MOST_POINTS[kind]
   for (const weekend of season.weekends) {
     const [first, second] = totals(weekend, kind)
     const left = season.weekends
       .filter((later) => later.round > weekend.round)
       .flatMap((later) => later.sessions)
       .reduce(
-        (sum, { id }) => sum + (id === 'race' ? most.race : id === 'sprint' ? most.sprint : 0),
+        (sum, { id }) =>
+          sum + (id === 'race' || id === 'sprint' ? mostPoints(season.year, id, kind) : 0),
         0,
       )
     if (first && second && first.points - second.points > left) {

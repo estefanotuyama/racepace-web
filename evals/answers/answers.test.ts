@@ -75,7 +75,7 @@ test('every answer has its own id, and a view the page accepts', () => {
 })
 
 function ask({ fixture, call, args }: Omit<Case, 'answer'>): Evidence {
-  if (call === 'seasonStory') return seasonStory(seasonFixture('2026'), args.kind, args.names)
+  if (call === 'seasonStory') return seasonStory(seasonFixture(fixture), args.kind, args.names)
   const session = sessionFixture(fixture)
   if (call === 'getFacts') return getFacts(session, args.drivers)
   if (session.kind === 'race' || session.kind === 'sprint') {
@@ -86,7 +86,7 @@ function ask({ fixture, call, args }: Omit<Case, 'answer'>): Evidence {
       case 'explainGap':
         return explainGap(session, a, b, laps)
       case 'withoutPenalty':
-        return withoutPenalty(session, seasonFixture('2026'), args.driver)
+        return withoutPenalty(session, seasonFixture(`${session.year}`), args.driver)
       case 'findMoments':
         return findMoments(session, laps, args.drivers)
     }
@@ -110,7 +110,8 @@ const DRAWN = [
 ]
 
 function drawn({ fixture, call, args, changed = [] }: Case): unknown {
-  if (call === 'standingsAfter') return standingsAfter(seasonFixture('2026'), args.kind, args.round)
+  if (call === 'standingsAfter')
+    return standingsAfter(seasonFixture(fixture), args.kind, args.round)
   const original = sessionFixture(fixture)
   if (original.kind !== 'race' && original.kind !== 'sprint') throw new Error('Only for races')
   const session = {

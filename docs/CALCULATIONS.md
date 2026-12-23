@@ -146,7 +146,7 @@ Drivers or teams with their points after that round, in the file's order. `gaine
 What the result would be without the time added after the finish. **Can't tell** when the driver's penalty is unknown (`no-official-time`), when it is 0 (`no-penalty`), or when points in the race do not follow the usual table (`unusual-points`).
 
 - Classified drivers are ordered by laps completed, most first, then by official time, with the penalty taken off for that driver only. A driver without an official time keeps their order behind those with one on the same laps.
-- Points by place: race 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Sprint 8, 7, 6, 5, 4, 3, 2, 1. The official points must match the table for everyone.
+- Points by place: race 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Sprint 8, 7, 6, 5, 4, 3, 2, 1, and in 2021 only 3, 2, 1. From 2019 to 2024 the driver with the fastest lap of a race that was not deleted gets 1 more, if they are in the first ten. The official points must match this for everyone.
 - Everyone whose place or points change is listed with both.
 - The championship after that round is recalculated with the changed points, for drivers and teams. A driver's team is the one in this session. Equal points keep their official order. Everyone whose championship points or place change is listed with both.
 
@@ -191,4 +191,4 @@ Fuel is unknown, and it can be worth more than the differences. Every answer fro
 
 `kind` is drivers or teams. For the named pair: points after each round, who led between them, and each round where the lead between them changed hands: the other one is ahead than whoever was ahead last. A tie changes nothing.
 
-**When the title was settled:** the first round after which the margin of the championship leader, whoever the pair is, over second is more than anyone could still score. What is left is 25 for each race to come and 8 for each sprint, or 43 and 15 for a team. A margin exactly equal is not settled. The answer gives the round and the name of its weekend.
+**When the title was settled:** the first round after which the margin of the championship leader, whoever the pair is, over second is more than anyone could still score. What is left is 25 for each race to come and 8 for each sprint, or 43 and 15 for a team. From 2019 to 2024 a race is worth 1 more, for the fastest lap. In 2021 a sprint was worth 3, or 5 for a team. A margin exactly equal is not settled. The answer gives the round and the name of its weekend.

@@ -4,9 +4,10 @@ import {
   lapThatSet,
   orderInPart,
   partReached,
+  withoutPenalty,
 } from '@racepace/core/analysis'
 import { expect, test } from 'vitest'
-import { sessionFixture } from '../fixtures'
+import { seasonFixture, sessionFixture } from '../fixtures'
 
 test('the distance to the first, against the published times', () => {
   const qualifying = sessionFixture('2026-sao-paulo-qualifying')
@@ -59,4 +60,22 @@ test('two laps can be compared by sector when nobody recorded where the cars wer
   }, 0)
   expect(Math.abs(total - 204)).toBeLessThanOrEqual(2)
   expect(outcome.tables.corners).toEqual([])
+})
+
+test('the point for the fastest lap stays with its driver when a penalty is taken away', () => {
+  const race = sessionFixture('2024-sao-paulo-race')
+  if (race.kind !== 'race') throw new Error('Wrong file')
+
+  // Verstappen won in Brazil with the fastest lap, 26 points. Piastri was 7th on the road, and 10 s
+  // for a collision put him behind Tsunoda.
+  const { outcome } = withoutPenalty(race, seasonFixture('2024'), 'PIA')
+  expect(outcome).toMatchObject({
+    found: true,
+    tables: {
+      result: [
+        { driver: { driver: 'PIA' }, pointsWithout: { points: 6 } },
+        { driver: { driver: 'TSU' }, pointsWithout: { points: 4 } },
+      ],
+    },
+  })
 })
