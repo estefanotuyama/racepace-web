@@ -167,6 +167,11 @@ driver's in Spielberg 2020, and Stroll has none in France.
 Before 2023 there is no second source to find these with."""
 
 
+VOID_POINTS = {(2018, "force_india"): (13, 59)}
+"""Year and team, with the first round without them. The team was sold in August and began again
+from 0 in Spa. The record goes on adding, and has it fifth at the end instead of seventh."""
+
+
 @dataclass(frozen=True)
 class OfficialSource:
     downloads: Downloads
@@ -214,6 +219,15 @@ class OfficialSource:
         row = _row(finisher)
         return row if right is None else replace(row, time_ms=right, settled=True)
 
+    def _teams(self, round: int, standings: list[_TeamStanding]) -> tuple[SourceTeamStanding, ...]:
+        def row(standing: _TeamStanding) -> SourceTeamStanding:
+            team = standing.Constructor.constructorId
+            first, points = VOID_POINTS.get((self.year, team), (0, 0))
+            void = points if round >= first else 0
+            return SourceTeamStanding(team, standing.points - void, standing.wins)
+
+        return tuple(sorted(map(row, standings), key=lambda row: -row.points))
+
     def _round(
         self, race: _Race, results: list[_Finisher], sprint: list[_Finisher]
     ) -> OfficialRound:
@@ -243,10 +257,7 @@ class OfficialSource:
                 SourceStanding(row.Driver.driverId, row.points, row.wins)
                 for row in drivers.StandingsLists[0].DriverStandings
             ),
-            teams=tuple(
-                SourceTeamStanding(row.Constructor.constructorId, row.points, row.wins)
-                for row in teams.StandingsLists[0].ConstructorStandings
-            ),
+            teams=self._teams(race.round, teams.StandingsLists[0].ConstructorStandings),
         )
 
 

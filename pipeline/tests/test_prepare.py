@@ -202,6 +202,19 @@ def test_new_tyres_start_on_the_lap_out_of_the_pits_after_the_feed_skipped_a_lap
     assert [(lap["lap"], lap["tyre"], lap["tyreAgeLaps"]) for lap in laps] == [(19, "soft", 1)]
 
 
+def test_a_team_that_lost_its_points_begins_again_from_zero(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2018, ["bahrain/race"])
+    weekends = json.loads((tmp_path / "2018.json").read_text())["weekends"]
+    hungary, spa, last = (weekends[round - 1]["teams"] for round in (12, 13, 21))
+
+    def points(teams: list[dict]) -> int:
+        return next(row["points"] for row in teams if row["team"] == "force_india")
+
+    # Officially Force India has 52 points in 2018 and is seventh, between McLaren and Sauber.
+    assert (points(hungary), points(spa), points(last)) == (59, 18, 52)
+    assert [row["team"] for row in last][5:8] == ["mclaren", "force_india", "sauber"]
+
+
 def test_teams_lost_by_one_source_come_from_the_other(downloads, tmp_path):
     prepare(downloads, tmp_path, 2026, ["canadian/practice-1"])
     entries = published(tmp_path, 2026, "canadian/practice-1")["entries"]

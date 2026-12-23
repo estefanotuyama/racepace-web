@@ -45,7 +45,7 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Ends a lap up to half a second after the next one began, or misses a car at the line and gives one lap the time of two | A lap ends where the next one begins |
 | Misses a car at the line, and its best lap with it, as Leclerc's in Monza 2021 | It is named in the code. The official time stays, without a lap |
 | Has a race or qualifying time mistyped or missing, before 2023 | It is named in the code, with the time of formula1.com |
-| Takes points from a team without saying so, as from Racing Point in 2020 | It is named in the code |
+| Takes points from a team without saying so, as from Racing Point in 2020, or goes on counting points that were void, as Force India's in 2018 | It is named in the code |
 | Starts a lap after it ended | The lap time says when it began |
 | Moves a car in a way no car can, after all of the above | The session is published without a replay |
 | Gives a qualifying time to a lap that began or ended in the pit lane | It does not count as a best lap, as in the official result |

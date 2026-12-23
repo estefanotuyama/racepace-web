@@ -1,6 +1,7 @@
 import { standingsAfter } from '@racepace/core/analysis'
 import type { Season } from '@racepace/core/session'
 import type { Command, View } from '@racepace/core/view'
+import { gainedText } from '../ui'
 
 type SeasonView = Extract<View, { page: 'season' }>
 
@@ -58,7 +59,7 @@ export function SeasonList({ season, view, colourOf, nameOf, send }: Props) {
                 <span className="row-place">{i + 1}</span>
                 <span className="row-team" style={{ background: colourOf(name) }} />
                 <span className="row-team-name">{nameOf(name)}</span>
-                <span className="row-note">+{gained}</span>
+                <span className="row-note">{gainedText(gained)}</span>
                 <span className="row-value">
                   <b>{points}</b>
                 </span>
