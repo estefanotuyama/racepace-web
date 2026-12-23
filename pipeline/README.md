@@ -40,6 +40,9 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Writes 0 for a moment it missed | It is unknown |
 | Ends the lap of a car that stopped with the last sector of the lap before | That lap has no time, if there is no speed at the line either |
 | Writes a lap of more than an hour without its hours | They come from the feed's clock |
+| Ends a lap a tenth of a second after the next one began, or misses a car at the line and gives one lap the time of two | A lap ends where the next one begins |
+| Misses a car at the line, and its best lap with it, as Leclerc's in Monza 2021 | It is named in the code. The official time stays, without a lap |
+| Has a race time mistyped or a qualifying time missing, before 2023 | It is named in the code, with the time of formula1.com |
 | Starts a lap after it ended | The lap time says when it began |
 | Moves a car in a way no car can, after all of the above | The session is published without a replay |
 | Gives a qualifying time to a lap that began or ended in the pit lane | It does not count as a best lap, as in the official result |

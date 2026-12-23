@@ -25,6 +25,13 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a sprint with its old name": (2021, "british/sprint"),
+    "a race with a mistyped time in the record": (2021, "azerbaijan/race"),
+    "a race with a car missed at the line": (2021, "styrian/race"),
+    "a race that ended behind the safety car": (2021, "belgian/race"),
+    "a qualifying with a time the record lacks": (2021, "french/qualifying"),
+    "a qualifying with a best lap the feed missed": (2021, "italian/qualifying"),
+    "a qualifying with laps that end after the next began": (2021, "azerbaijan/qualifying"),
     "a qualifying with a lap that copies a sector": (2022, "emilia-romagna/qualifying"),
     "a qualifying with a lap that starts after its end": (2022, "saudi-arabian/qualifying"),
     "a qualifying one car missed, without a second source": (2022, "miami/qualifying"),
@@ -110,6 +117,17 @@ def test_a_lap_with_a_stoppage_of_hours_has_its_full_time(downloads, tmp_path):
     laps = [lap["timeMs"] for lap in race["laps"] if lap["driver"] == "VER" and lap["timeMs"]]
     assert laps[2] == 7_753_758
     assert sum(laps) == 10_904_004
+
+
+def test_a_car_missed_at_the_line_has_two_laps(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2021, ["styrian/race"])
+    race = published(tmp_path, 2021, "styrian/race")
+    laps = [lap for lap in race["laps"] if lap["driver"] == "STR"][3:5]
+
+    # The feed has a fourth lap of 2:22.514 and a fifth of nothing.
+    assert [lap["timeMs"] for lap in laps] == [71_308, 71_206]
+    assert [lap["endMs"] - lap["startMs"] for lap in laps] == [71_308, 71_206]
+    assert laps[0]["sectorsMs"] == [None, None, None]
 
 
 def test_a_retired_car_has_no_end_on_its_last_lap(downloads, tmp_path):
@@ -286,6 +304,23 @@ def test_a_lap_faster_than_the_official_best_is_refused(downloads, tmp_path):
     report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
 
     failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+def test_a_best_lap_the_feed_missed_excuses_no_other_hole(downloads, tmp_path):
+    # Leclerc's best lap of Q1 is known to be missing. Here the feed also lost the one that is left.
+    (page,) = downloads.folder.glob(
+        "**/2021/main/Italian Grand Prix/Qualifying/session_laptimes.json"
+    )
+    table = json.loads(page.read_text())
+    row = next(
+        i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True)) if at == ("LEC", 2)
+    )
+    table["time"][row] = None
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2021, ["italian/qualifying"])
+
+    failed = [c.name for c in report.checks["italian/qualifying"] if not c.passed]
     assert failed == ["best laps match the official times"]
 
 

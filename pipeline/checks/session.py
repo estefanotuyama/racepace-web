@@ -20,6 +20,9 @@ UNTIMED = {
 """Drove a full lap, and the official result has no time for them. It is not a hole. In the two wet
 sessions of 2024 their places are not in the order of those laps either. Stroll's car stopped
 seconds after the line, and the second source has him on that lap for 19 minutes."""
+LOST_BEST = {(2021, "italian", "qualifying", "LEC", 1): 82_801}
+"""His best lap in the file. The feed missed him at the line, so the lap with his official best is
+inside the one before it."""
 STOP_ERROR_MS = 500
 STOP_GO = re.compile(r"(\d+) SECOND STOP.*PENALTY")
 
@@ -302,7 +305,8 @@ def _without_served_in_the_pits(
 def _best_times(file: dict, bests) -> Check:
     laps = _by_driver(file)
     problems, compared = [], 0
-    untimed = UNTIMED.get((file["year"], file["weekend"], file["session"]), set())
+    place = (file["year"], file["weekend"], file["session"])
+    untimed = UNTIMED.get(place, set())
     for row in file["result"]:
         for segment, official in bests(row):
             times = [
@@ -312,6 +316,8 @@ def _best_times(file: dict, bests) -> Check:
             ]
             ours = min(times, default=None)
             if official is None and row["driver"] in untimed:
+                continue
+            if ours is not None and ours == LOST_BEST.get((*place, row["driver"], segment)):
                 continue
             compared += official is not None
             if ours != official:

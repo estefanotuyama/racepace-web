@@ -92,7 +92,7 @@ class OfficialRaceRow:
     points: float
     time_ms: int | None
     settled: bool = False
-    """Whether the second source decided, because the record contradicts itself."""
+    """Whether another official source decided, because the record is wrong."""
 
 
 @dataclass(frozen=True)
@@ -103,7 +103,7 @@ class OfficialQualifyingRow:
     confirmed: bool = False
     """Whether a second source has the same times, or no place for somebody without any."""
     settled: bool = False
-    """Whether the second source decided, because the record contradicts itself."""
+    """Whether another official source decided, because the record is wrong."""
 
 
 @dataclass(frozen=True)

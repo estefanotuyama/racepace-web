@@ -5,7 +5,7 @@ became seventh, months later. https://github.com/jolpica/jolpica-f1
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -146,6 +146,13 @@ class _Points(Source):
     MRData: _StandingsData
 
 
+MISTYPED_RACE_TIMES = {(2021, 3, 14): 5_736_229, (2021, 6, 6): 8_058_789}
+MISSING_QUALIFYING_TIMES = {(2021, 7, 18): (132_584, None, None)}
+"""Year, round and car, with what formula1.com says. Alonso lost a minute in Portugal, Latifi was
+given a second in Baku, and Stroll has no time in France. Before 2023 there is no second source to
+find these with."""
+
+
 @dataclass(frozen=True)
 class OfficialSource:
     downloads: Downloads
@@ -180,10 +187,20 @@ class OfficialSource:
         rows = race.QualifyingResults
         if all(row.Q1 is None for row in rows):
             return None
-        return tuple(
-            OfficialQualifyingRow(row.number, row.position, (row.Q1, row.Q2, row.Q3))
-            for row in rows
-        )
+
+        def told(row: _Qualifier) -> OfficialQualifyingRow:
+            missing = MISSING_QUALIFYING_TIMES.get((self.year, round, row.number))
+            times = missing or (row.Q1, row.Q2, row.Q3)
+            return OfficialQualifyingRow(
+                row.number, row.position, times, settled=missing is not None
+            )
+
+        return tuple(told(row) for row in rows)
+
+    def _raced(self, round: int, finisher: _Finisher) -> OfficialRaceRow:
+        right = MISTYPED_RACE_TIMES.get((self.year, round, finisher.number))
+        row = _row(finisher)
+        return row if right is None else replace(row, time_ms=right, settled=True)
 
     def _round(
         self, race: _Race, results: list[_Finisher], sprint: list[_Finisher]
@@ -207,7 +224,7 @@ class OfficialSource:
             city=race.Circuit.Location.locality,
             country=race.Circuit.Location.country,
             starts=_in_order(starts),
-            race=tuple(_row(finisher) for finisher in results),
+            race=tuple(self._raced(race.round, finisher) for finisher in results),
             sprint=tuple(_row(finisher) for finisher in sprint),
             driver_numbers={row.Driver.driverId: row.number for row in results},
             drivers=tuple(

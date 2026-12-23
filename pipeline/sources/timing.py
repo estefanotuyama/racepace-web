@@ -301,9 +301,9 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
     return tuple(
-        _timed(_with_own_start(lap))
+        _timed(lap)
         for _, rows in by_driver
-        for lap in _with_whole_hours(_realigned(list(rows)))
+        for lap in _without_overlaps(_with_whole_hours(_realigned(list(rows))))
     )
 
 
@@ -354,10 +354,30 @@ def _without_copied_sectors(laps: tuple[SourceLap, ...], columns: _Laps) -> tupl
     )
 
 
+def _without_overlaps(laps: list[SourceLap]) -> list[SourceLap]:
+    """A lap ends where the next one begins. After a stoppage in qualifying the feed ends some a
+    tenth of a second later than the car went out again. And when it missed a car at the line, as
+    Stroll's in Spielberg 2021, one lap holds two and the next has no length."""
+
+    def ended(lap: SourceLap, following: SourceLap, *, had_length: bool) -> SourceLap:
+        if None in (lap.end_ms, following.start_ms):
+            return lap
+        over = lap.end_ms - following.start_ms
+        if over <= 0 or over > FEED_ERROR_MS and had_length:
+            return lap
+        return replace(lap, end_ms=following.start_ms)
+
+    started = [_with_own_start(lap) for lap in laps]
+    return [
+        ended(lap, following, had_length=told.start_ms != told.end_ms)
+        for lap, following, told in zip(started, started[1:], laps[1:], strict=False)
+    ] + started[-1:]
+
+
 def _with_own_start(lap: SourceLap) -> SourceLap:
     """The feed starts a lap in qualifying in Jeddah 2022 an hour after it ended. The lap time says
     when it really began."""
-    if None in (lap.start_ms, lap.end_ms, lap.time_ms) or lap.start_ms <= lap.end_ms:
+    if None in (lap.start_ms, lap.end_ms, lap.time_ms) or lap.start_ms < lap.end_ms:
         return lap
     left_pits_later = lap.pit_out_ms is not None and lap.pit_out_ms > lap.end_ms
     return replace(
