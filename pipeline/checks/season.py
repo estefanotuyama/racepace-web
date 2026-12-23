@@ -17,9 +17,9 @@ def check_season(file: dict, weekends: list[RaceWeekend], rounds: int) -> list[C
     return [in_order, _points(file, weekends)]
 
 
-POINTS_TAKEN = {(2020, "racing_point"): 15}
-"""Taken by the stewards in August for copied brake ducts. The record counts them from the first
-round, never below 0."""
+POINTS_TAKEN = {(2018, "force_india"): (13, 59), (2020, "racing_point"): (1, 15)}
+"""With the first round without them, never below 0. Force India was sold and began again from 0 in
+Spa. Racing Point had copied brake ducts, and the record counts that from the first round."""
 
 
 def _points(file: dict, weekends: list[RaceWeekend]) -> Check:
@@ -37,7 +37,8 @@ def _points(file: dict, weekends: list[RaceWeekend]) -> Check:
                 problems.append(f"round {written['round']}: {name} is not in the standings")
         for name, points in standings.items():
             compared += 1
-            left = max(0, scored[name] - POINTS_TAKEN.get((file["year"], name), 0))
+            first, taken = POINTS_TAKEN.get((file["year"], name), (1, 0))
+            left = max(0, scored[name] - (taken if written["round"] >= first else 0))
             if left != points:
                 problems.append(
                     f"round {written['round']}: {name} scored {left}, file says {points}"

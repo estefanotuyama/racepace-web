@@ -8,7 +8,7 @@ import {
 import type { RaceSession, Season } from '@racepace/core/session'
 import type { Command } from '@racepace/core/view'
 import { type ReactNode, useMemo, useState } from 'react'
-import { gapText, lapTimeText, Tyre } from '../ui'
+import { gainedText, gapText, lapTimeText, Tyre } from '../ui'
 import type { RaceView } from '../view'
 import './standings.css'
 
@@ -215,7 +215,7 @@ function Points(props: Props) {
         {rows.map(({ name, points, gained }, i) => {
           if (of === 'drivers' && raced.has(name)) {
             return (
-              <Row key={name} {...props} place={i + 1} driver={name} note={`+${gained}`}>
+              <Row key={name} {...props} place={i + 1} driver={name} note={gainedText(gained)}>
                 <b>{points}</b>
               </Row>
             )
@@ -236,7 +236,7 @@ function Points(props: Props) {
               ) : (
                 <span className="row-team-name">{nameOf(name)}</span>
               )}
-              <span className="row-note">+{gained}</span>
+              <span className="row-note">{gainedText(gained)}</span>
               <span className="row-value">
                 <b>{points}</b>
               </span>

@@ -4,6 +4,7 @@ import './theme.css'
 export { Catch } from './Catch'
 export {
   FLAGS,
+  gainedText,
   gapText,
   lapTimeText,
   namesOf,

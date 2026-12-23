@@ -15,6 +15,9 @@ export function lapTimeText(ms: number): string {
   return `${Math.floor(ms / 60_000)}:${((ms % 60_000) / 1000).toFixed(3).padStart(6, '0')}`
 }
 
+/** Points since the round before: +18, or -41 for a team that lost what it had. */
+export const gainedText = (points: number) => `${points < 0 ? '' : '+'}${points}`
+
 /** Last names of drivers and names of teams. */
 export function namesOf(season: Season, session?: Session): (code: string) => string {
   const names = new Map([

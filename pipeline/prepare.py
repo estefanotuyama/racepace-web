@@ -31,11 +31,15 @@ from .sources import (
     TimingSource,
 )
 
-LEFT_IN_PLACE = {(2023, 10, 77), (2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)}
-"""Year, round and car. Disqualified from qualifying, while the record still has their place and
-times next to the car that moved up: Bottas in Silverstone, Magnussen and Hulkenberg in Monaco,
-Albon in Zandvoort and Gasly in Baku. They are named because a hole in the second source looks the
-same."""
+DISQUALIFIED = {
+    *((2019, 4, 7), (2019, 4, 10), (2019, 15, 3)),
+    *((2023, 10, 77), (2024, 8, 20), (2024, 8, 27), (2024, 15, 23), (2024, 17, 10)),
+}
+"""Year, round and car. Disqualified from qualifying: Raikkonen and Gasly in Baku 2019, Ricciardo in
+Singapore, Bottas in Silverstone, Magnussen and Hulkenberg in Monaco, Albon in Zandvoort and Gasly
+in Baku again. Of the first three the record only says that they have no time. The others still have
+their old place and times, next to the car that moved up. They are named because a hole in a source
+looks the same."""
 
 
 @dataclass(frozen=True)
@@ -237,13 +241,19 @@ def _confirmed(
             settled=settled != row,
         )
 
-    out = {car for year, round, car in LEFT_IN_PLACE if (year, round) == at}
+    out = {car for year, round, car in DISQUALIFIED if (year, round) == at}
     placed = [compared(row) for row in rows if row.number not in out]
     free = sorted(set(range(1, len(rows) + 1)) - {row.position for row in placed})
     if out and free[0] < max(row.position for row in placed if any(row.segments_ms)):
         raise ValueError(f"The record of {at} has a disqualified car in a place of its own")
     last = [
-        replace(row, position=place, segments_ms=(None, None, None), confirmed=True, settled=True)
+        replace(
+            row,
+            position=place,
+            segments_ms=(None, None, None),
+            confirmed=True,
+            settled=any(row.segments_ms) or row.position != place,
+        )
         for row, place in zip((row for row in rows if row.number in out), free, strict=False)
     ]
     return tuple(sorted(placed + last, key=lambda row: row.position))

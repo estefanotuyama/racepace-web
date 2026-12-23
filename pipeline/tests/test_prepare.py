@@ -25,6 +25,16 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a qualifying with two cars disqualified, without a second source": (
+        2019,
+        "azerbaijan/qualifying",
+    ),
+    "a qualifying with a lap that ended after the red flag": (2019, "canadian/qualifying"),
+    "a race with a wrong lap time that looks like a skipped lap": (2019, "german/race"),
+    "a race with a clock a fifth of a second off": (2019, "belgian/race"),
+    "a qualifying with laps that end half a second late": (2019, "italian/qualifying"),
+    "a race whose disqualified were a lap behind": (2019, "japanese/race"),
+    "a race with half the clocks late from the first lap": (2019, "mexican/race"),
     "a race with a penalty served in a quick stop, of a team that lost points": (
         2020,
         "british/race",
@@ -127,6 +137,25 @@ def test_a_lap_with_a_stoppage_of_hours_has_its_full_time(downloads, tmp_path):
     assert [lap["lap"] for lap in race["laps"] if lap["driver"] == "VER"] == list(range(1, 29))
 
 
+def test_a_wrong_lap_time_near_the_end_does_not_move_the_laps(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2019, ["german/race"])
+    race = published(tmp_path, 2019, "german/race")
+    laps = [lap for lap in race["laps"] if lap["driver"] == "KUB"][-2:]
+
+    # The record says 1:19.062 for lap 63. Its sectors and the clock say 1:20.057, and with that his
+    # laps add up to his official race time. By chance they are the time of lap 64 too.
+    assert [lap["timeMs"] for lap in laps] == [80_057, 80_058]
+
+
+def test_a_clock_that_is_late_all_race_gives_way_to_the_lap_times(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2019, ["mexican/race"])
+    race = published(tmp_path, 2019, "mexican/race")
+    first = {lap["driver"]: lap for lap in race["laps"] if lap["lap"] == 1}
+
+    # Giovinazzi was lapped, so no official race time tells. The feed ends his first lap 0.7 s late.
+    assert first["GIO"]["endMs"] - race["lightsOutMs"] == first["GIO"]["timeMs"] == 111_260
+
+
 def test_a_car_missed_at_the_line_has_two_laps(downloads, tmp_path):
     prepare(downloads, tmp_path, 2021, ["styrian/race"])
     race = published(tmp_path, 2021, "styrian/race")
@@ -171,6 +200,19 @@ def test_new_tyres_start_on_the_lap_out_of_the_pits_after_the_feed_skipped_a_lap
 
     # Vettel stopped once, on lap 18, and finished on the same soft tyres.
     assert [(lap["lap"], lap["tyre"], lap["tyreAgeLaps"]) for lap in laps] == [(19, "soft", 1)]
+
+
+def test_a_team_that_lost_its_points_begins_again_from_zero(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2018, ["bahrain/race"])
+    weekends = json.loads((tmp_path / "2018.json").read_text())["weekends"]
+    hungary, spa, last = (weekends[round - 1]["teams"] for round in (12, 13, 21))
+
+    def points(teams: list[dict]) -> int:
+        return next(row["points"] for row in teams if row["team"] == "force_india")
+
+    # Officially Force India has 52 points in 2018 and is seventh, between McLaren and Sauber.
+    assert (points(hungary), points(spa), points(last)) == (59, 18, 52)
+    assert [row["team"] for row in last][5:8] == ["mclaren", "force_india", "sauber"]
 
 
 def test_teams_lost_by_one_source_come_from_the_other(downloads, tmp_path):
@@ -665,14 +707,22 @@ def test_a_season_without_its_last_round_is_refused(downloads, tmp_path):
     ]
 
 
-def test_a_wrong_lap_time_does_not_move_a_retired_car(downloads, tmp_path):
-    # Stroll retired in Australia, so no official race time can confirm his laps.
-    (laps,) = downloads.folder.glob("**/2026/main/Australian Grand Prix/Race/session_laptimes.json")
-    table = json.loads(laps.read_text())
-    row = next(i for i, d in enumerate(table["drv"]) if d == "STR" and table["lap"][i] == 34)
-    table["time"][row] += 20
-    laps.write_text(json.dumps(table))
-    report = prepare(downloads, tmp_path / "out", 2026, ["australian/race"])
+@pytest.mark.parametrize(
+    ("weekend", "driver", "lap", "wrong_s"),
+    [("Australian", "STR", 34, 20), ("Monaco", "LEC", 1, 1)],
+    ids=["in the middle", "in the first lap, which moves the car all race"],
+)
+def test_a_wrong_lap_time_does_not_move_a_retired_car(
+    downloads, tmp_path, weekend, driver, lap, wrong_s
+):
+    # They retired, so no official race time can confirm their laps.
+    (page,) = downloads.folder.glob(f"**/2026/main/{weekend} Grand Prix/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    row = list(zip(table["drv"], table["lap"], strict=True)).index((driver, lap))
+    table["time"][row] += wrong_s
+    page.write_text(json.dumps(table))
+    place = f"{weekend.lower()}/race"
+    report = prepare(downloads, tmp_path / "out", 2026, [place])
 
-    failed = [c for c in report.checks["australian/race"] if not c.passed]
+    failed = [c for c in report.checks[place] if not c.passed]
     assert [c.name for c in failed] == ["lap times match the clock"]

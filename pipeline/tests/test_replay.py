@@ -99,6 +99,17 @@ def test_a_car_that_lost_its_speed_is_still_found_on_the_track(downloads):
     assert max(map(abs, left)) < 110
 
 
+def test_a_car_put_in_its_garage_at_the_pit_entry_drove_its_lap(downloads):
+    # In 2019 the source does this to every car, so without these laps qualifying had no replay.
+    replay = pack(downloads, "Bahrain", "qualifying", {("BOT", 4), ("BOT", 5)}, year=2019)
+    assert replay is not None
+    (run,) = runs(replay, "BOT")
+    last_laps = sum(run["progressM"]) / replay["track"]["lengthM"]
+
+    # Lap 5 ends in the pits, which begin at the line. The garage is not in the replay.
+    assert last_laps == pytest.approx(5, abs=0.03)
+
+
 def test_a_car_that_never_left_the_line_did_not_drive_the_lap(downloads):
     # The clock gives Piastri a lap of 91 s in Miami, while the source has him in his garage.
     assert pack(downloads, "Miami", "practice-1", {("LEC", 36), ("PIA", 11)}) is None

@@ -6,7 +6,7 @@ from statistics import median
 from ..sources import OfficialRaceRow, SourceLap
 
 CLOCK_ERROR_MS = 200
-"""How far a sound clock may be from an official time. The live feed is up to about 150 ms off."""
+"""How far a sound clock may be from an official time."""
 PENALTY_STEP_MS = 5000
 MOST_PENALTY_MS = 50_000
 """Less than any lap, so a miscounted lap can never pass for a penalty."""
@@ -39,13 +39,18 @@ def feed_spans(laps: tuple[SourceLap, ...]) -> dict[tuple[str, int], LapSpan]:
     return spans
 
 
-def race_clock(laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]) -> RaceClock:
+def race_clock(
+    laps: tuple[SourceLap, ...],
+    official: dict[str, OfficialRaceRow],
+    feed_is_off: frozenset[str] = frozenset(),
+) -> RaceClock:
     """Two sources can say when a lap ended: the live feed, and the lap times added up.
 
     The feed is often a few hundredths off and sometimes a minute. Added lap times are exact, but
     only when none is missing or wrong. So the feed is used for a driver with a missing lap time,
     or whose lap times do not lead to the official race time. A car without one, usually retired,
-    needs lap times that agree with the feed, unless the feed itself has holes.
+    needs lap times that agree with the feed, unless the feed itself has holes or is known to be
+    off for that car.
     """
     raced = _raced(laps, official)
     lights_out = _lights_out(raced, official)
@@ -53,19 +58,20 @@ def race_clock(laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]
     for driver, rows in raced.items():
         added = _added_up(rows, lights_out)
         feed = _from_feed(rows, official[driver], lights_out)
-        spans |= added if _is_right(added, feed, official[driver], lights_out) else feed
+        is_right = _is_right(added, feed, official[driver], lights_out, driver in feed_is_off)
+        spans |= added if is_right else feed
     return RaceClock(lights_out, spans)
 
 
 def _raced(
     laps: tuple[SourceLap, ...], official: dict[str, OfficialRaceRow]
 ) -> dict[str, list[SourceLap]]:
-    """Completed laps, and the unfinished one of a car that never reached the finish. The source
+    """Completed laps, and the unfinished one of a car that did not finish. The source
     adds empty laps after a retirement, and one after the finish when a race is cut short."""
     raced: dict[str, list[SourceLap]] = {}
     for lap in laps:
         row = official[lap.driver]
-        if lap.lap <= row.laps + (row.outcome != "finished"):
+        if lap.lap <= row.laps + (row.outcome not in {"finished", "disqualified"}):
             raced.setdefault(lap.driver, []).append(lap)
     return raced
 
@@ -105,11 +111,12 @@ def _is_right(
     feed: dict[tuple[str, int], LapSpan],
     row: OfficialRaceRow,
     lights_out: int,
+    is_feed_off: bool,
 ) -> bool:
     completed = [(row_driver, lap) for row_driver, lap in added if lap <= row.laps]
     if any(added[lap].end_ms is None for lap in completed):
         return False
-    if any(feed[lap].end_ms is None for lap in completed):
+    if is_feed_off or any(feed[lap].end_ms is None for lap in completed):
         return True
     if row.time_ms is None or not completed:
         return all(abs(added[lap].end_ms - feed[lap].end_ms) <= CLOCK_ERROR_MS for lap in completed)

@@ -153,12 +153,23 @@ RACE_TIMES = {
     (2021, 6, 6): 8_058_789,
 }
 QUALIFYING_TIMES = {
+    (2019, 3, 27): (93_644, 92_968, 92_962),
+    (2019, 9, 5): (64_340, 63_667, None),
+    (2019, 15, 11): (99_909, 98_620, None),
+    (2019, 16, 26): (None, None, None),
+    (2019, 19, 5): (93_766, 92_782, 92_041),
     (2020, 2, 7): (81_372, None, None),
     (2021, 7, 18): (132_584, None, None),
 }
-"""Year, round and car, with what formula1.com says where the record is wrong. Most lost or gained
-whole seconds. Raikkonen has another driver's time in Spielberg 2020, and Stroll has none in France.
+"""Year, round and car, with what formula1.com says where the record is wrong. Most are mistyped.
+Kvyat has one in Sochi 2019, where he did not drive, Raikkonen has another
+driver's in Spielberg 2020, and Stroll has none in France.
 Before 2023 there is no second source to find these with."""
+
+
+VOID_POINTS = {(2018, "force_india"): (13, 59)}
+"""Year and team, with the first round without them. The team was sold in August and began again
+from 0 in Spa. The record goes on adding, and has it fifth at the end instead of seventh."""
 
 
 @dataclass(frozen=True)
@@ -208,6 +219,15 @@ class OfficialSource:
         row = _row(finisher)
         return row if right is None else replace(row, time_ms=right, settled=True)
 
+    def _teams(self, round: int, standings: list[_TeamStanding]) -> tuple[SourceTeamStanding, ...]:
+        def row(standing: _TeamStanding) -> SourceTeamStanding:
+            team = standing.Constructor.constructorId
+            first, points = VOID_POINTS.get((self.year, team), (0, 0))
+            void = points if round >= first else 0
+            return SourceTeamStanding(team, standing.points - void, standing.wins)
+
+        return tuple(sorted(map(row, standings), key=lambda row: -row.points))
+
     def _round(
         self, race: _Race, results: list[_Finisher], sprint: list[_Finisher]
     ) -> OfficialRound:
@@ -237,10 +257,7 @@ class OfficialSource:
                 SourceStanding(row.Driver.driverId, row.points, row.wins)
                 for row in drivers.StandingsLists[0].DriverStandings
             ),
-            teams=tuple(
-                SourceTeamStanding(row.Constructor.constructorId, row.points, row.wins)
-                for row in teams.StandingsLists[0].ConstructorStandings
-            ),
+            teams=self._teams(race.round, teams.StandingsLists[0].ConstructorStandings),
         )
 
 

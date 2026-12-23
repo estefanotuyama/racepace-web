@@ -5,7 +5,7 @@ from itertools import accumulate
 
 import numpy as np
 
-from ..pack import LAPS_COVERED, MOVED_BACK_M, NEAR_LINE_M
+from ..pack import LAPS_COVERED, MOVED_BACK_M, NEAR_LINE_M, PIT_ENTRY_S
 from .report import Check
 
 SHARE_NEAR = 0.99
@@ -28,11 +28,15 @@ def check_replay(replay: dict, session: dict) -> list[Check]:
 
 def _coverage(replay: dict, paths: Paths, session: dict) -> Check:
     lapped = [lap for lap in session["laps"] if lap["endMs"] is not None]
-    unseen = Counter(
-        lap["driver"]
-        for lap in lapped
-        if _progress_at(replay, paths, lap["driver"], lap["endMs"]) is None
-    )
+
+    def is_seen(lap: dict) -> bool:
+        """When it ends, or when the car reaches the pits."""
+        moments = [lap["endMs"]]
+        if lap["pitInMs"] is not None:
+            moments.append(lap["pitInMs"] - PIT_ENTRY_S * 1000)
+        return any(_progress_at(replay, paths, lap["driver"], at) is not None for at in moments)
+
+    unseen = Counter(lap["driver"] for lap in lapped if not is_seen(lap))
     share = 1 - unseen.total() / len(lapped)
     problems = () if share >= LAPS_COVERED else (f"only {share:.1%} of laps have a position",)
     lost = ", ".join(f"{driver} {laps}" for driver, laps in unseen.most_common())
