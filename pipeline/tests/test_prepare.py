@@ -25,6 +25,10 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a race with a penalty served in a quick stop, of a team that lost points": (
+        2020,
+        "british/race",
+    ),
     "a sprint with its old name": (2021, "british/sprint"),
     "a race with a mistyped time in the record": (2021, "azerbaijan/race"),
     "a race with a car missed at the line": (2021, "styrian/race"),

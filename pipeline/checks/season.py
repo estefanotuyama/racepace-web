@@ -17,6 +17,11 @@ def check_season(file: dict, weekends: list[RaceWeekend], rounds: int) -> list[C
     return [in_order, _points(file, weekends)]
 
 
+POINTS_TAKEN = {(2020, "racing_point"): 15}
+"""Taken by the stewards in August for copied brake ducts. The record counts them from the first
+round, never below 0."""
+
+
 def _points(file: dict, weekends: list[RaceWeekend]) -> Check:
     code_of = {entry.number: entry.driver for weekend in weekends for entry in weekend.entries}
     scored: dict[str, float] = defaultdict(float)
@@ -32,8 +37,9 @@ def _points(file: dict, weekends: list[RaceWeekend]) -> Check:
                 problems.append(f"round {written['round']}: {name} is not in the standings")
         for name, points in standings.items():
             compared += 1
-            if scored[name] != points:
+            left = max(0, scored[name] - POINTS_TAKEN.get((file["year"], name), 0))
+            if left != points:
                 problems.append(
-                    f"round {written['round']}: {name} scored {scored[name]}, file says {points}"
+                    f"round {written['round']}: {name} scored {left}, file says {points}"
                 )
     return Check("points add up to the standings", tuple(problems), f"{compared} totals")

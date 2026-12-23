@@ -279,7 +279,7 @@ def _without_served_in_the_pits(
     times = sorted(took for of_driver in stops.values() for _, took in of_driver)
     if not times:
         return owed
-    quick = times[len(times) // 4]
+    quick = times[len(times) // 10]
 
     def is_served(driver: str, at_ms: int | None) -> bool:
         if at_ms is None:

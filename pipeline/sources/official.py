@@ -146,11 +146,19 @@ class _Points(Source):
     MRData: _StandingsData
 
 
-MISTYPED_RACE_TIMES = {(2021, 3, 14): 5_736_229, (2021, 6, 6): 8_058_789}
-MISSING_QUALIFYING_TIMES = {(2021, 7, 18): (132_584, None, None)}
-"""Year, round and car, with what formula1.com says. Alonso lost a minute in Portugal, Latifi was
-given a second in Baku, and Stroll has no time in France. Before 2023 there is no second source to
-find these with."""
+RACE_TIMES = {
+    (2020, 17, 31): 5_889_714,
+    (2020, 17, 18): 5_891_383,
+    (2021, 3, 14): 5_736_229,
+    (2021, 6, 6): 8_058_789,
+}
+QUALIFYING_TIMES = {
+    (2020, 2, 7): (81_372, None, None),
+    (2021, 7, 18): (132_584, None, None),
+}
+"""Year, round and car, with what formula1.com says where the record is wrong. Most lost or gained
+whole seconds. Raikkonen has another driver's time in Spielberg 2020, and Stroll has none in France.
+Before 2023 there is no second source to find these with."""
 
 
 @dataclass(frozen=True)
@@ -189,16 +197,14 @@ class OfficialSource:
             return None
 
         def told(row: _Qualifier) -> OfficialQualifyingRow:
-            missing = MISSING_QUALIFYING_TIMES.get((self.year, round, row.number))
-            times = missing or (row.Q1, row.Q2, row.Q3)
-            return OfficialQualifyingRow(
-                row.number, row.position, times, settled=missing is not None
-            )
+            right = QUALIFYING_TIMES.get((self.year, round, row.number))
+            times = right or (row.Q1, row.Q2, row.Q3)
+            return OfficialQualifyingRow(row.number, row.position, times, settled=right is not None)
 
         return tuple(told(row) for row in rows)
 
     def _raced(self, round: int, finisher: _Finisher) -> OfficialRaceRow:
-        right = MISTYPED_RACE_TIMES.get((self.year, round, finisher.number))
+        right = RACE_TIMES.get((self.year, round, finisher.number))
         row = _row(finisher)
         return row if right is None else replace(row, time_ms=right, settled=True)
 
