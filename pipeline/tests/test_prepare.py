@@ -355,18 +355,40 @@ def test_a_hole_in_the_second_source_is_caught(downloads, tmp_path, year, place,
     assert not report.passed
 
 
-def test_the_second_source_corrects_no_place_with_points(downloads, tmp_path):
-    # The record of the sprint in Baku has Russell fourth with less time than Leclerc in second.
-    # Here the second source also swaps him with Sainz.
+@pytest.mark.parametrize(
+    "change",
+    [
+        # Russell and Sainz are swapped, and both have points.
+        {63: {"position": 5}, 55: {"position": 4}},
+        # Bottas gets 5 s and loses a place to Norris. The record has both right.
+        {77: {"position": 17, "duration": 2052.584}, 4: {"position": 16}},
+        # Ocon gets 10 s, and stays last.
+        {31: {"duration": 2068.288}},
+    ],
+)
+def test_the_second_source_settles_only_what_the_record_has_wrong(downloads, tmp_path, change):
+    # The record of the sprint in Baku has less time for Russell and Hamilton than for cars ahead.
     (page,) = downloads.folder.glob("api.openf1.org/v1/session_result*9069*")
     rows = json.loads(page.read_text())
-    russell, sainz = (next(r for r in rows if r["driver_number"] == n) for n in (63, 55))
-    russell["position"], sainz["position"] = 5, 4
+    for row in rows:
+        row.update(change.get(row["driver_number"], {}))
     page.write_text(json.dumps(rows))
     report = prepare(downloads, tmp_path / "out", 2023, ["azerbaijan/sprint"])
 
     failed = [c.name for c in report.checks["azerbaijan/sprint"] if not c.passed]
-    assert "finish times match the official times" in failed
+    assert "official times are in order" in failed
+
+
+def test_a_lapped_car_behind_a_slower_one_is_refused(downloads, tmp_path):
+    # Camara was lapped in Abu Dhabi and finished behind Sainz. Here his time is 5 s shorter.
+    for page in downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/results/*"):
+        page.write_text(page.read_text().replace('"5284208"', '"5279208"'))
+    second = downloads.folder / "api.openf1.org/v1/session_result%3Fsession_key%3D11436"
+    second.write_text("[]")
+    report = prepare(downloads, tmp_path / "out", 2026, ["abu-dhabi/race"])
+
+    failed = [c.name for c in report.checks["abu-dhabi/race"] if not c.passed]
+    assert "official times are in order" in failed
 
 
 def test_nobody_is_disqualified_for_missing_in_the_second_source(downloads, tmp_path):

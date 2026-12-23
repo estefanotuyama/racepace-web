@@ -27,7 +27,8 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Does any of this in more than 15% of the laps | The session is published without a replay |
 | Lists somebody who was disqualified after the flag with 0 laps | The laps come from the timing source |
 | Gives a car in practice without a time the time of the leader | No time |
-| Has somebody in a race behind a car that took longer | A second official source decides, if nobody's points are involved |
+| Has somebody in a race behind a car that took longer | A second official source decides, if it disagrees about nothing else and nobody with points changes place |
+| Mixes up the drivers of a session, as in the first practice in Hungary 2023 | The session is refused |
 | Has two cars in the same place in qualifying | A second official source decides |
 | Keeps somebody disqualified from qualifying in their old place | They are named in the code, last and without times |
 | Repeats a time of Q3 as the time of Q2 | The second official source decides |

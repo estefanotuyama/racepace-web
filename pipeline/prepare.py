@@ -3,7 +3,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
-from itertools import pairwise
+from itertools import combinations
 from pathlib import Path
 
 from .checks import (
@@ -163,7 +163,7 @@ def _missing(
 def _official(season: Season, weekend: OfficialRound, session: SessionId, key: int) -> tuple:
     if session in {"race", "sprint"}:
         rows = weekend.race if session == "race" else weekend.sprint
-        return _in_agreement(rows, season.openf1.race(key)) if _contradicts_itself(rows) else rows
+        return _settled(rows, season.openf1.race(key)) if _out_of_order(rows) else rows
     if session == "qualifying":
         rows = season.official.qualifying(weekend.round)
         others = season.openf1.qualifying(key)
@@ -173,30 +173,31 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
     return season.openf1.practice(key)
 
 
-def _contradicts_itself(rows: tuple[OfficialRaceRow, ...]) -> bool:
-    """Whether somebody is behind a car that took longer for the same laps."""
+def _out_of_order(rows: tuple[OfficialRaceRow, ...]) -> set[int]:
+    """Cars that are behind one that took longer for the same laps. One of the two is wrong."""
     timed = [row for row in rows if row.time_ms is not None]
-    return any(
-        behind.laps == ahead.laps and behind.time_ms < ahead.time_ms
-        for ahead, behind in pairwise(timed)
-    )
+    return {
+        behind.number
+        for ahead, behind in combinations(timed, 2)
+        if behind.laps == ahead.laps and behind.time_ms < ahead.time_ms
+    }
 
 
-def _in_agreement(
+def _settled(
     rows: tuple[OfficialRaceRow, ...], others: dict[int, tuple[int, int]]
 ) -> tuple[OfficialRaceRow, ...]:
-    """With places and times from the second source, unless they would move somebody with points."""
-
-    def settled(row: OfficialRaceRow) -> OfficialRaceRow:
-        if row.time_ms is None or row.number not in others:
-            return row
-        position, time_ms = others[row.number]
-        is_same = (position, time_ms) == (row.position, row.time_ms)
-        return replace(row, position=position, time_ms=time_ms, settled=not is_same)
-
-    now = [settled(row) for row in rows]
-    if any(row.points and row.position != new.position for row, new in zip(rows, now, strict=True)):
-        return rows
+    """With the places of the second source, and its times for the cars out of order. The record is
+    kept, and then refused, where the second source says more than that: another time for any other
+    car, or another place for one with points."""
+    wrong = _out_of_order(rows)
+    now = []
+    for row in rows:
+        position, time_ms = others.get(row.number, (row.position, row.time_ms))
+        is_other_time = row.time_ms is not None and time_ms != row.time_ms
+        if is_other_time and row.number not in wrong or row.points and position != row.position:
+            return rows
+        new = replace(row, position=position, time_ms=time_ms if is_other_time else row.time_ms)
+        now.append(replace(new, settled=new != row))
     return tuple(sorted(now, key=lambda row: row.position))
 
 

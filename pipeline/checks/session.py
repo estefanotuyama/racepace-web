@@ -32,6 +32,7 @@ def check_session(file: dict) -> list[Check]:
             _laps_completed(file),
             _gaps(file),
             _finishing_order(file),
+            _official_order(file),
             _clock_and_times(file),
             _positions(file),
             _penalties(file),
@@ -143,6 +144,17 @@ def _finishing_order(file: dict) -> Check:
         if got != right
     ]
     return Check("order on the winner's lap matches", tuple(problems), f"{len(ends)} cars")
+
+
+def _official_order(file: dict) -> Check:
+    """The official times must agree with the official places, for lapped cars too."""
+    timed = [row for row in file["result"] if row["timeMs"] is not None]
+    problems = [
+        f"{behind['driver']} is behind {ahead['driver']}, who took longer"
+        for ahead, behind in pairwise(timed)
+        if behind["lapsCompleted"] == ahead["lapsCompleted"] and behind["timeMs"] < ahead["timeMs"]
+    ]
+    return Check("official times are in order", tuple(problems), f"{len(timed)} times")
 
 
 def _clock_and_times(file: dict) -> Check:
