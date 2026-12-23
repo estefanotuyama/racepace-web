@@ -25,6 +25,14 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a qualifying whose laps have no part, and a disqualified car in its old place": (
+        2024,
+        "azerbaijan/qualifying",
+    ),
+    "a qualifying with the time of Q3 in Q2": (2024, "sao-paulo/qualifying"),
+    "a race that never says a penalty was served": (2024, "mexico-city/race"),
+    "a race whose disqualified has a place and a time": (2024, "belgian/race"),
+    "a wet practice without times for some": (2024, "japanese/practice-2"),
 }
 
 
@@ -271,6 +279,35 @@ def test_a_penalty_that_was_served_settles_no_other(downloads, tmp_path):
 
     (failed,) = [c for c in report.checks["abu-dhabi/race"] if not c.passed]
     assert failed.problems == ("LEC still owed 10000 ms, result has 0",)
+
+
+def test_a_penalty_nobody_announced_as_served_needs_a_long_stop(downloads, tmp_path):
+    # Verstappen got 10 s twice in Mexico City, and his only stop took 21 s more than a quick one.
+    # Here he leaves the pits 10 s earlier.
+    (page,) = downloads.folder.glob("**/2024/main/Mexico City*/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    rows = list(zip(table["drv"], table["pout"], strict=True))
+    row = next(i for i, (driver, out) in enumerate(rows) if driver == "VER" and out != "None")
+    table["pout"][row] -= 10
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2024, ["mexico-city/race"])
+
+    (failed,) = [c for c in report.checks["mexico-city/race"] if not c.passed]
+    assert failed.problems == ("VER still owed 20000 ms, result has 0",)
+
+
+def test_the_disqualified_are_last_and_have_no_time(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2024, ["belgian/race", "azerbaijan/qualifying"])
+    russell = of(published(tmp_path, 2024, "belgian/race")["result"], "RUS")
+    gasly = of(published(tmp_path, 2024, "azerbaijan/qualifying")["result"], "GAS")
+
+    # Russell crossed the line first in Spa. Gasly had a time in Q2 in Baku.
+    assert (russell["outcome"], russell["position"], russell["timeMs"]) == (
+        "disqualified",
+        20,
+        None,
+    )
+    assert (gasly["position"], gasly["segmentsMs"]) == (20, [None, None, None])
 
 
 def test_a_drive_through_replaces_only_the_penalty_that_was_not_served(downloads, tmp_path):

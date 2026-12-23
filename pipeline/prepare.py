@@ -170,7 +170,8 @@ def _official(season: Season, weekend: OfficialRound, session: SessionId, key: i
 def _confirmed(
     rows: tuple[OfficialQualifyingRow, ...], others: tuple[OfficialQualifyingRow, ...]
 ) -> tuple[OfficialQualifyingRow, ...]:
-    """The official record next to a second source, which also settles a place given to two cars."""
+    """The official record next to a second source. Where the record contradicts itself, the second
+    source decides: two cars in one place, or one time in two parts of qualifying."""
     other_of = {row.number: row for row in others}
     shared = {place for place, cars in Counter(row.position for row in rows).items() if cars > 1}
 
@@ -178,12 +179,29 @@ def _confirmed(
         other = other_of.get(row.number)
         if other is None:
             return replace(row, confirmed=bool(others) and not any(row.segments_ms))
-        moved = row.position in shared and other.position != row.position
-        return replace(
+        times = [time for time in row.segments_ms if time is not None]
+        settled = replace(
             row,
-            position=other.position if moved else row.position,
-            confirmed=other.segments_ms == row.segments_ms,
-            moved=moved,
+            position=other.position if row.position in shared else row.position,
+            segments_ms=other.segments_ms if len(set(times)) < len(times) else row.segments_ms,
+        )
+        return replace(
+            settled,
+            confirmed=other.segments_ms == settled.segments_ms,
+            settled=settled != row,
         )
 
-    return tuple(sorted(map(compared, rows), key=lambda row: row.position))
+    # The record may keep the old place and times of somebody disqualified, next to the car that
+    # moved up. The second source gives them no place. They go to the places nobody else has.
+    out = {
+        row.number
+        for row in rows
+        if others and row.position in shared and row.number not in other_of and any(row.segments_ms)
+    }
+    placed = [compared(row) for row in rows if row.number not in out]
+    free = sorted(set(range(1, len(rows) + 1)) - {row.position for row in placed})
+    last = [
+        replace(row, position=place, segments_ms=(None, None, None), confirmed=True, settled=True)
+        for row, place in zip((row for row in rows if row.number in out), free, strict=False)
+    ]
+    return tuple(sorted(placed + last, key=lambda row: row.position))

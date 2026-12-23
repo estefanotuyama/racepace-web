@@ -220,12 +220,14 @@ class OfficialSource:
 
 
 def _row(row: _Finisher) -> OfficialRaceRow:
-    classified = row.positionText.isdigit()
+    # A few who were disqualified still have a number for a place. The status gives them away.
+    disqualified = row.status == "Disqualified"
+    classified = row.positionText.isdigit() and not disqualified
     if classified:
         finished = row.status in {"Finished", "Lapped"} or row.status.startswith("+")
         outcome: Outcome = "finished" if finished else "retired"
     else:
-        outcome = OUTCOMES[row.positionText]
+        outcome = "disqualified" if disqualified else OUTCOMES[row.positionText]
     return OfficialRaceRow(
         number=row.number,
         team=row.Constructor.constructorId,
@@ -236,5 +238,5 @@ def _row(row: _Finisher) -> OfficialRaceRow:
         laps=None if outcome == "disqualified" and row.laps == 0 else row.laps,
         grid=row.grid or None,
         points=row.points,
-        time_ms=None if row.Time is None else row.Time.millis,
+        time_ms=None if row.Time is None or disqualified else row.Time.millis,
     )
