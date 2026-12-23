@@ -102,7 +102,7 @@ def _open_season(downloads: Downloads, year: int) -> Season:
 
     with ThreadPoolExecutor(DOWNLOADS_AT_ONCE) as pool:
         weekends = sorted(pool.map(weekend, timing.events()), key=lambda w: w.official.round)
-    return Season(year, timing, official, OpenF1Source(downloads), weekends, len(rounds))
+    return Season(year, timing, official, OpenF1Source(downloads, year), weekends, len(rounds))
 
 
 def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, list[Check]]:
@@ -114,7 +114,7 @@ def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, lis
     key = season.timing.header(weekend.event, session).key
     official = _official(season, weekend.official, session, key)
     entries = season.timing.entries(weekend.event, session) or season.openf1.entries(key)
-    entries += _missing(season, entries, official, key)
+    entries += _missing(season, weekend, entries, official, key)
     source = season.timing.session(weekend.event, session, entries)
     traces = season.timing.traces(weekend.event, session, source.laps)
 
@@ -144,18 +144,25 @@ def _prepare_session(season: Season, place: str) -> tuple[dict, dict | None, lis
 
 
 def _missing(
-    season: Season, entries: tuple[SourceEntry, ...], official: tuple, key: int
+    season: Season,
+    weekend: RaceWeekend,
+    entries: tuple[SourceEntry, ...],
+    official: tuple,
+    key: int,
 ) -> tuple[SourceEntry, ...]:
     """Cars in the official result that the timing source leaves out, as when one never started."""
     present = {entry.number for entry in entries}
     left_out = [row for row in official if row.number not in present]
     if not left_out:
         return ()
+    known = {entry.number: entry for other in season.weekends for entry in other.entries}
     if not isinstance(left_out[0], OfficialRaceRow):
-        numbers = {row.number for row in left_out}
-        return tuple(entry for entry in season.openf1.entries(key) if entry.number in numbers)
+        # Without the second source, the team is the one of the race on the same weekend. Russell
+        # drove for another one in Sakhir 2020.
+        there = {entry.number: entry for entry in weekend.entries}
+        there |= {entry.number: entry for entry in season.openf1.entries(key)}
+        return tuple(there[row.number] for row in left_out)
     # The official race result has the team but not every name, so names come from other weekends.
-    known = {entry.number: entry for weekend in season.weekends for entry in weekend.entries}
     name_of = {team: name for name, team in team_ids(season.weekends).items()}
     return tuple(replace(known[row.number], team_name=name_of[row.team]) for row in left_out)
 

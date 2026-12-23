@@ -15,7 +15,7 @@ export type SeasonView = Extract<View, { page: 'season' }>
 export type Place = { year: number; weekend: string | null; session: string | null }
 
 /** Every season that has files, the latest first. A new one is added here when they are ready. */
-export const YEARS = [2026, 2025, 2024, 2023] as const
+export const YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020] as const
 export const LATEST_YEAR = YEARS[0]
 
 export function placeIn(pathname: string): Place {

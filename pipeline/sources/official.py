@@ -5,7 +5,7 @@ became seventh, months later. https://github.com/jolpica/jolpica-f1
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -146,6 +146,21 @@ class _Points(Source):
     MRData: _StandingsData
 
 
+RACE_TIMES = {
+    (2020, 17, 31): 5_889_714,
+    (2020, 17, 18): 5_891_383,
+    (2021, 3, 14): 5_736_229,
+    (2021, 6, 6): 8_058_789,
+}
+QUALIFYING_TIMES = {
+    (2020, 2, 7): (81_372, None, None),
+    (2021, 7, 18): (132_584, None, None),
+}
+"""Year, round and car, with what formula1.com says where the record is wrong. Most lost or gained
+whole seconds. Raikkonen has another driver's time in Spielberg 2020, and Stroll has none in France.
+Before 2023 there is no second source to find these with."""
+
+
 @dataclass(frozen=True)
 class OfficialSource:
     downloads: Downloads
@@ -180,10 +195,18 @@ class OfficialSource:
         rows = race.QualifyingResults
         if all(row.Q1 is None for row in rows):
             return None
-        return tuple(
-            OfficialQualifyingRow(row.number, row.position, (row.Q1, row.Q2, row.Q3))
-            for row in rows
-        )
+
+        def told(row: _Qualifier) -> OfficialQualifyingRow:
+            right = QUALIFYING_TIMES.get((self.year, round, row.number))
+            times = right or (row.Q1, row.Q2, row.Q3)
+            return OfficialQualifyingRow(row.number, row.position, times, settled=right is not None)
+
+        return tuple(told(row) for row in rows)
+
+    def _raced(self, round: int, finisher: _Finisher) -> OfficialRaceRow:
+        right = RACE_TIMES.get((self.year, round, finisher.number))
+        row = _row(finisher)
+        return row if right is None else replace(row, time_ms=right, settled=True)
 
     def _round(
         self, race: _Race, results: list[_Finisher], sprint: list[_Finisher]
@@ -206,8 +229,8 @@ class OfficialSource:
             circuit=race.Circuit.circuitName,
             city=race.Circuit.Location.locality,
             country=race.Circuit.Location.country,
-            starts=_in_order({name: when.utc() for name, when in starts.items() if when}),
-            race=tuple(_row(finisher) for finisher in results),
+            starts=_in_order(starts),
+            race=tuple(self._raced(race.round, finisher) for finisher in results),
             sprint=tuple(_row(finisher) for finisher in sprint),
             driver_numbers={row.Driver.driverId: row.number for row in results},
             drivers=tuple(
@@ -221,11 +244,12 @@ class OfficialSource:
         )
 
 
-def _in_order(starts: dict[SessionId, datetime | None]) -> dict[SessionId, datetime | None]:
-    """As they were driven. In 2023 sprint qualifying came after qualifying."""
-    if None in starts.values():
-        return starts
-    return dict(sorted(starts.items(), key=lambda session: session[1]))
+def _in_order(starts: dict[SessionId, _When | None]) -> dict[SessionId, datetime | None]:
+    """As they were driven, which was not the same on every weekend with a sprint. In 2021 only the
+    day is known, and on each day the order given is right."""
+    held = [(session, when) for session, when in starts.items() if when is not None]
+    held.sort(key=lambda one: (one[1].date, one[1].time or ""))
+    return {session: when.utc() for session, when in held}
 
 
 def _row(row: _Finisher) -> OfficialRaceRow:

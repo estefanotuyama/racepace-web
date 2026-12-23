@@ -34,10 +34,17 @@ A check never gives way. What the source got wrong is left out, and the report s
 | Repeats a time of Q3 as the time of Q2 | The second official source decides |
 | Does not say which part of qualifying a lap belongs to | It is the last part that had begun when the lap ended |
 | Has a disqualified car in the result with a place and a time | It counts as disqualified |
-| Never says that a penalty was served, as until 2024 | It was, if the next stop took that much longer |
+| Never says that a penalty was served, as until 2024 | It was, if the next stop took that much longer than a quick one |
 | Keeps a qualifying time that the stewards took away | The lap counts as deleted, if two official sources agree on the times that are left, or one has no times and the other no place |
 | Has sectors that do not add up to the lap | That lap has no sectors. In more than 15% of the laps, the session is refused |
 | Writes 0 for a moment it missed | It is unknown |
+| Ends the lap of a car that stopped with the last sector of the lap before | That lap has no time, if there is no speed at the line either |
+| Writes a lap of more than an hour without its hours | They come from the feed's clock |
+| Ends a lap a tenth of a second after the next one began, or misses a car at the line and gives one lap the time of two | A lap ends where the next one begins |
+| Misses a car at the line, and its best lap with it, as Leclerc's in Monza 2021 | It is named in the code. The official time stays, without a lap |
+| Has a race time mistyped or a qualifying time missing, before 2023 | It is named in the code, with the time of formula1.com |
+| Takes points from a team without saying so, as from Racing Point in 2020 | It is named in the code |
+| Starts a lap after it ended | The lap time says when it began |
 | Moves a car in a way no car can, after all of the above | The session is published without a replay |
 | Gives a qualifying time to a lap that began or ended in the pit lane | It does not count as a best lap, as in the official result |
 

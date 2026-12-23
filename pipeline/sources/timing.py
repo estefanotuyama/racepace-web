@@ -33,6 +33,11 @@ FOLDERS: dict[SessionId, str] = {
     "qualifying": "Qualifying",
     "race": "Race",
 }
+OTHER_FOLDERS: dict[tuple[int, SessionId], str] = {
+    (2021, "sprint"): "Sprint Qualifying",
+    (2023, "sprint-qualifying"): "Sprint Shootout",
+}
+"""What the sessions were called at first."""
 TRACK_STATES: dict[str, TrackState] = {
     "1": "green",
     "2": "yellow",
@@ -42,6 +47,9 @@ TRACK_STATES: dict[str, TrackState] = {
     "7": "virtual-safety-car",
 }
 ROUNDING_MS = 3
+FEED_ERROR_MS = 200
+"""How far the feed's clock may be from an official time."""
+HOUR_MS = 3_600_000
 NO_TYRE = {"UNKNOWN", "TEST_UNKNOWN"}
 
 
@@ -73,6 +81,8 @@ class _Laps(Source):
     pos: list[int | None]
     pin: list[Seconds | None]
     pout: list[Seconds | None]
+    vfl: list[float | None]
+    """Speed at the finish line."""
     deleted: list[bool | None] = Field(alias="del")
     ff1G: list[bool | None]
     qs: list[str | None] | None = None
@@ -169,8 +179,7 @@ class TimingSource:
 
     def _url(self, event: str, session: SessionId, name: str) -> str:
         root = f"https://raw.githubusercontent.com/TracingInsights/{self.year}/main"
-        is_shootout = self.year == 2023 and session == "sprint-qualifying"
-        folder = "Sprint Shootout" if is_shootout else FOLDERS[session]
+        folder = OTHER_FOLDERS.get((self.year, session), FOLDERS[session])
         return f"{root}/{event}/{folder}/{name}.json"
 
     def _read[M: BaseModel](self, shape: type[M], event: str, session: SessionId, name: str) -> M:
@@ -212,7 +221,10 @@ class TimingSource:
         info = self._read(_Info, event, session, "session_info")
         corners = self._read(_Corners, event, session, "corners")
         status = info.session_status
-        laps = _laps(self._read(_Laps, event, session, "session_laptimes"))
+        columns = self._read(_Laps, event, session, "session_laptimes")
+        laps = _laps(columns)
+        if session not in {"race", "sprint"}:
+            laps = _without_copied_sectors(laps, columns)
         if session.endswith("qualifying") and all(lap.segment is None for lap in laps):
             laps = _with_segments(laps, _part_starts(status))
         return SourceSession(
@@ -288,7 +300,11 @@ def _laps(columns: _Laps) -> tuple[SourceLap, ...]:
     laps = [row(i) for i in range(len(columns.lap))]
     laps.sort(key=lambda row: (row.driver, row.lap))
     by_driver = groupby(laps, lambda row: row.driver)
-    return tuple(_timed(lap) for _, rows in by_driver for lap in _realigned(list(rows)))
+    return tuple(
+        _timed(lap)
+        for _, rows in by_driver
+        for lap in _without_overlaps(_with_whole_hours(_realigned(list(rows))))
+    )
 
 
 def _part_starts(status: _Changes) -> list[int]:
@@ -315,6 +331,85 @@ def _with_segments(laps: tuple[SourceLap, ...], starts: list[int]) -> tuple[Sour
     if len(starts) != 3:
         return laps
     return tuple(replace(lap, segment=segment(lap)) for lap in laps)
+
+
+def _without_copied_sectors(laps: tuple[SourceLap, ...], columns: _Laps) -> tuple[SourceLap, ...]:
+    """When a car stops before the line, the feed can end its lap with the last sector of the lap
+    before. No speed at the line gives it away: of 107,000 timed laps outside races from 2022 to
+    2026, 21,000 have none, and none of those is an official best."""
+    speeds = zip(columns.drv, columns.lap, columns.vfl, strict=True)
+    unseen = {(driver, lap) for driver, lap, kph in speeds if kph is None}
+    last_sector = {(lap.driver, lap.lap): lap.sectors_ms[2] for lap in laps}
+
+    def is_copied(lap: SourceLap) -> bool:
+        third = lap.sectors_ms[2]
+        is_same = third is not None and third == last_sector.get((lap.driver, lap.lap - 1))
+        return is_same and (lap.driver, lap.lap) in unseen
+
+    return tuple(
+        replace(lap, time_ms=None, sectors_ms=(*lap.sectors_ms[:2], None))
+        if is_copied(lap)
+        else lap
+        for lap in laps
+    )
+
+
+def _without_overlaps(laps: list[SourceLap]) -> list[SourceLap]:
+    """A lap ends where the next one begins. After a stoppage in qualifying the feed ends some a
+    tenth of a second later than the car went out again. And when it missed a car at the line, as
+    Stroll's in Spielberg 2021, one lap holds two and the next has no length."""
+
+    def ended(lap: SourceLap, following: SourceLap, *, had_length: bool) -> SourceLap:
+        if None in (lap.end_ms, following.start_ms):
+            return lap
+        over = lap.end_ms - following.start_ms
+        if over <= 0 or over > FEED_ERROR_MS and had_length:
+            return lap
+        cut = replace(lap, end_ms=following.start_ms)
+        # Unless the record says how long it took, the lap has the time of both.
+        is_of_both = over > FEED_ERROR_MS and (lap.time_ms is None or _is_as_long_as_its_time(lap))
+        return replace(cut, time_ms=None, sectors_ms=(None, None, None)) if is_of_both else cut
+
+    started = [_with_own_start(lap) for lap in laps]
+    return [
+        ended(lap, following, had_length=told.start_ms != told.end_ms)
+        for lap, following, told in zip(started, started[1:], laps[1:], strict=False)
+    ] + started[-1:]
+
+
+def _is_as_long_as_its_time(lap: SourceLap) -> bool:
+    if None in (lap.start_ms, lap.end_ms, lap.time_ms):
+        return False
+    return abs(lap.end_ms - lap.start_ms - lap.time_ms) <= FEED_ERROR_MS
+
+
+def _with_own_start(lap: SourceLap) -> SourceLap:
+    """The feed starts a lap in qualifying in Jeddah 2022 an hour after it ended. The lap time says
+    when it really began."""
+    if None in (lap.start_ms, lap.end_ms, lap.time_ms) or lap.start_ms < lap.end_ms:
+        return lap
+    left_pits_later = lap.pit_out_ms is not None and lap.pit_out_ms > lap.end_ms
+    return replace(
+        lap,
+        start_ms=lap.end_ms - lap.time_ms,
+        pit_out_ms=None if left_pits_later else lap.pit_out_ms,
+    )
+
+
+def _with_whole_hours(laps: list[SourceLap]) -> list[SourceLap]:
+    """The official record writes no hours. The third lap in Japan 2022 holds a stoppage of two
+    hours and says 9 minutes, so the hours come from the feed's clock."""
+
+    def whole(before: SourceLap, lap: SourceLap) -> SourceLap:
+        if None in (before.end_ms, lap.end_ms, lap.time_ms):
+            return lap
+        lost = lap.end_ms - before.end_ms - lap.time_ms
+        hours = round(lost / HOUR_MS)
+        if hours < 1 or abs(lost - hours * HOUR_MS) > FEED_ERROR_MS:
+            return lap
+        return replace(lap, time_ms=lap.time_ms + hours * HOUR_MS)
+
+    return laps[:1] + [whole(before, lap) for before, lap in pairwise(laps)]
 
 
 def _on_clock(at_ms: int | None) -> int | None:

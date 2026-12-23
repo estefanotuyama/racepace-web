@@ -25,6 +25,23 @@ SESSIONS = {
     "a practice whose clock misses the start": (2025, "spanish/practice-3"),
     "a practice whose sectors are off": (2025, "las-vegas/practice-1"),
     "a qualifying with a word for a place": (2026, "singapore/qualifying"),
+    "a race with a penalty served in a quick stop, of a team that lost points": (
+        2020,
+        "british/race",
+    ),
+    "a qualifying with a driver in another team for a weekend": (2020, "sakhir/qualifying"),
+    "a sprint with its old name": (2021, "british/sprint"),
+    "a race with a mistyped time in the record": (2021, "azerbaijan/race"),
+    "a race with a car missed at the line": (2021, "styrian/race"),
+    "a race that ended behind the safety car": (2021, "belgian/race"),
+    "a qualifying with a time the record lacks": (2021, "french/qualifying"),
+    "a qualifying with a best lap the feed missed": (2021, "italian/qualifying"),
+    "a qualifying with laps that end after the next began": (2021, "azerbaijan/qualifying"),
+    "a qualifying with a lap that copies a sector": (2022, "emilia-romagna/qualifying"),
+    "a qualifying with a lap that starts after its end": (2022, "saudi-arabian/qualifying"),
+    "a qualifying one car missed, without a second source": (2022, "miami/qualifying"),
+    "a qualifying with times taken away after a review": (2022, "austrian/qualifying"),
+    "a race stopped for two hours": (2022, "japanese/race"),
     "a sprint whose record has two times wrong": (2023, "azerbaijan/sprint"),
     "a sprint qualifying with its old name, and a car too slow for a place": (
         2023,
@@ -37,6 +54,7 @@ SESSIONS = {
     "a qualifying with the time of Q3 in Q2": (2024, "sao-paulo/qualifying"),
     "a race that never says a penalty was served": (2024, "mexico-city/race"),
     "a race with a penalty and a red flag": (2024, "sao-paulo/race"),
+    "a sprint with a penalty served where nobody changed tyres": (2024, "miami/sprint"),
     "a race with a stop and go penalty": (2024, "qatar/race"),
     "a race whose disqualified has a place and a time": (2024, "belgian/race"),
     "a wet practice without times for some": (2024, "japanese/practice-2"),
@@ -94,6 +112,30 @@ def test_a_lap_with_a_stoppage_carries_the_red_flag_for_every_car(downloads, tmp
     long = [lap for lap in race["laps"] if (lap["timeMs"] or 0) > 30 * 60_000]
     assert "BEA" in {lap["driver"] for lap in long}
     assert all("red" in lap["track"] for lap in long)
+
+
+def test_a_lap_with_a_stoppage_of_hours_has_its_full_time(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2022, ["japanese/race"])
+    race = published(tmp_path, 2022, "japanese/race")
+
+    # The record says 9:13.758 for Verstappen's third lap. The race stopped for 2:06:47 in it, and
+    # his laps have to add up to his 3:01:44.004.
+    laps = [lap["timeMs"] for lap in race["laps"] if lap["driver"] == "VER" and lap["timeMs"]]
+    assert laps[2] == 7_753_758
+    assert sum(laps) == 10_904_004
+    # It ended after 28 laps of 53. The feed starts another one for him.
+    assert [lap["lap"] for lap in race["laps"] if lap["driver"] == "VER"] == list(range(1, 29))
+
+
+def test_a_car_missed_at_the_line_has_two_laps(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2021, ["styrian/race"])
+    race = published(tmp_path, 2021, "styrian/race")
+    laps = [lap for lap in race["laps"] if lap["driver"] == "STR"][3:5]
+
+    # The feed has a fourth lap of 2:22.514 and a fifth of nothing.
+    assert [lap["timeMs"] for lap in laps] == [71_308, 71_206]
+    assert [lap["endMs"] - lap["startMs"] for lap in laps] == [71_308, 71_206]
+    assert laps[0]["sectorsMs"] == [None, None, None]
 
 
 def test_a_retired_car_has_no_end_on_its_last_lap(downloads, tmp_path):
@@ -211,6 +253,37 @@ def test_only_laps_whose_time_was_taken_away_count_as_deleted(downloads, tmp_pat
     assert deleted(bahrain, "HUL") == [8, 13, 16]
 
 
+def test_a_lap_that_stopped_before_the_line_has_no_time(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2022, ["emilia-romagna/qualifying"])
+    imola = published(tmp_path, 2022, "emilia-romagna/qualifying")
+
+    # Sainz went off on his last lap in Q2, faster until then than his official 1:18.990.
+    last = [lap for lap in imola["laps"] if lap["driver"] == "SAI"][-1]
+    assert (last["timeMs"], last["sectorsMs"][2]) == (None, None)
+    assert of(imola["result"], "SAI")["segmentsMs"] == [79_305, 78_990, None]
+
+
+def test_a_time_taken_away_without_a_second_source_has_to_be_known(downloads, tmp_path):
+    prepare(downloads, tmp_path, 2022, ["austrian/qualifying"])
+    spielberg = published(tmp_path, 2022, "austrian/qualifying")
+
+    # Perez reached Q3, and then lost his best lap in Q2 and everything after it.
+    lost = [lap for lap in spielberg["laps"] if lap["deleted"] and lap["segment"] > 1]
+    assert {lap["segment"] for lap in lost if lap["driver"] == "PER"} == {2, 3}
+    assert of(spielberg["result"], "PER")["position"] == 13
+
+    # Another car in the same situation is refused.
+    (page,) = downloads.folder.glob("api.jolpi.ca/ergast/f1/2022/11/qualifying/*")
+    record = json.loads(page.read_text())
+    (race,) = record["MRData"]["RaceTable"]["Races"]
+    (row,) = [r for r in race["QualifyingResults"] if r["position"] == "9"]
+    row["Q3"] = ""
+    page.write_text(json.dumps(record))
+    report = prepare(downloads, tmp_path / "again", 2022, ["austrian/qualifying"])
+    failed = [c.name for c in report.checks["austrian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
 def test_a_hole_that_two_sources_share_is_not_a_time_taken_away(downloads, tmp_path):
     # Colapinto was the last of the sixteen in Q2. Verstappen has no row, so there are nineteen.
     (page,) = downloads.folder.glob("api.jolpi.ca/ergast/f1/2026/1/qualifying/*")
@@ -239,6 +312,95 @@ def test_a_lap_faster_than_the_official_best_is_refused(downloads, tmp_path):
     report = prepare(downloads, tmp_path / "out", 2026, ["australian/qualifying"])
 
     failed = [c.name for c in report.checks["australian/qualifying"] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+@pytest.mark.parametrize(
+    ("year", "round", "place", "car", "times"),
+    [
+        # Perez is known to have lost laps in Q2 and Q3. Here his time in Q1 is missing too.
+        (2022, 11, "austrian/qualifying", "11", {"Q1": ""}),
+        # Bearman's best lap was taken away. The best of the others took 1:16.077, not 1:16.936.
+        (2025, 7, "emilia-romagna/qualifying", "87", {"Q1": "1:16.936"}),
+        # Leclerc's best lap of Q1 is not in the feed. It took 1:21.219.
+        (2021, 14, "italian/qualifying", "16", {"Q1": ""}),
+        (2021, 14, "italian/qualifying", "16", {"Q1": "1:20.000"}),
+    ],
+)
+def test_a_known_case_excuses_no_other_official_time(
+    downloads, tmp_path, year, round, place, car, times
+):
+    (page,) = downloads.folder.glob(f"api.jolpi.ca/ergast/f1/{year}/{round}/qualifying/*")
+    record = json.loads(page.read_text())
+    (race,) = record["MRData"]["RaceTable"]["Races"]
+    next(row for row in race["QualifyingResults"] if row["number"] == car).update(times)
+    page.write_text(json.dumps(record))
+    report = prepare(downloads, tmp_path / "out", year, [place])
+
+    failed = [c.name for c in report.checks[place] if not c.passed]
+    assert failed == ["best laps match the official times"]
+
+
+def test_a_lap_after_a_restart_keeps_its_time_when_the_next_is_in_it(downloads, tmp_path):
+    # After a red flag the feed starts a lap at the restart, and the record counts the stoppage in.
+    (page,) = downloads.folder.glob("**/2021/main/Azerbaijan*/Race/session_laptimes.json")
+    table = json.loads(page.read_text())
+    rows = {at: i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True))}
+    first, second = rows["HAM", 49], rows["HAM", 50]
+    table["sesT"][first] = table["lST"][second] = table["sesT"][second]
+    page.write_text(json.dumps(table))
+    prepare(downloads, tmp_path, 2021, ["azerbaijan/race"])
+
+    laps = published(tmp_path, 2021, "azerbaijan/race")["laps"]
+    lap = next(lap for lap in laps if (lap["driver"], lap["lap"]) == ("HAM", 49))
+    assert lap["timeMs"] == lap["endMs"] - lap["startMs"] == 2_184_844
+
+
+def test_two_qualifying_laps_in_one_have_no_time(downloads, tmp_path):
+    # As in Spielberg, but nobody says how long the first of the two took.
+    (page,) = downloads.folder.glob(
+        "**/2021/main/French Grand Prix/Qualifying/session_laptimes.json"
+    )
+    table = json.loads(page.read_text())
+    rows = {at: i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True))}
+    third, fourth = rows["HAM", 3], rows["HAM", 4]
+    table["sesT"][third] = table["lST"][fourth] = table["sesT"][fourth]
+    table["time"][third] += table["time"][fourth]
+    page.write_text(json.dumps(table))
+    prepare(downloads, tmp_path, 2021, ["french/qualifying"])
+
+    laps = published(tmp_path, 2021, "french/qualifying")["laps"]
+    lap = next(lap for lap in laps if (lap["driver"], lap["lap"]) == ("HAM", 3))
+    assert (lap["timeMs"], lap["endMs"] - lap["startMs"]) == (None, 91_692)
+    assert lap["sectorsMs"] == [None, None, None]
+
+
+def test_a_car_the_timing_source_leaves_out_is_in_the_team_of_that_weekend(downloads, tmp_path):
+    # Russell drove a Mercedes in Sakhir 2020 only. Here the source leaves him out of qualifying.
+    (page,) = downloads.folder.glob("**/2020/main/Sakhir Grand Prix/Qualifying/drivers.json")
+    drivers = json.loads(page.read_text())
+    drivers["drivers"] = [row for row in drivers["drivers"] if row["driver"] != "RUS"]
+    page.write_text(json.dumps(drivers))
+    prepare(downloads, tmp_path, 2020, ["sakhir/qualifying"])
+
+    entries = published(tmp_path, 2020, "sakhir/qualifying")["entries"]
+    assert of(entries, "RUS")["team"] == "mercedes"
+
+
+def test_a_best_lap_the_feed_missed_excuses_no_other_hole(downloads, tmp_path):
+    # Leclerc's best lap of Q1 is known to be missing. Here the feed also lost the one that is left.
+    (page,) = downloads.folder.glob(
+        "**/2021/main/Italian Grand Prix/Qualifying/session_laptimes.json"
+    )
+    table = json.loads(page.read_text())
+    row = next(
+        i for i, at in enumerate(zip(table["drv"], table["lap"], strict=True)) if at == ("LEC", 2)
+    )
+    table["time"][row] = None
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2021, ["italian/qualifying"])
+
+    failed = [c.name for c in report.checks["italian/qualifying"] if not c.passed]
     assert failed == ["best laps match the official times"]
 
 
@@ -316,6 +478,24 @@ def test_a_stop_and_go_does_not_serve_another_penalty(downloads, tmp_path):
 
     (failed,) = [c for c in report.checks["qatar/race"] if not c.passed]
     assert failed.problems == ("NOR still owed 5000 ms, result has 0",)
+
+
+def test_driving_through_the_pits_does_not_make_an_ordinary_stop_long(downloads, tmp_path):
+    # In Qatar the field drove through the pits behind the safety car, 5 s quicker than a stop. Here
+    # Piastri gets 5 s before his only stop, an ordinary one of 27.7 s.
+    (page,) = downloads.folder.glob("**/2024/main/Qatar Grand Prix/Race/rcm.json")
+    table = json.loads(page.read_text())
+    row = next(i for i, text in enumerate(table["msg"]) if "PENALTY FOR CAR 44 (HAM)" in text)
+    for column in table.values():
+        column.insert(row + 1, column[row])
+    table["time"][row + 1] = table["time"][row].replace("16:26", "16:40")
+    table["msg"][row + 1] = "5 SECOND TIME PENALTY FOR CAR 81 (PIA) - TRACK LIMITS"
+    table["dNum"][row + 1] = "None"
+    page.write_text(json.dumps(table))
+    report = prepare(downloads, tmp_path / "out", 2024, ["qatar/race"])
+
+    (failed,) = [c for c in report.checks["qatar/race"] if not c.passed]
+    assert failed.problems == ("PIA still owed 5000 ms, result has 0",)
 
 
 def test_waiting_for_a_restart_does_not_serve_a_penalty(downloads, tmp_path):
