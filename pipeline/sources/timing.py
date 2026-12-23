@@ -33,6 +33,11 @@ FOLDERS: dict[SessionId, str] = {
     "qualifying": "Qualifying",
     "race": "Race",
 }
+OTHER_FOLDERS: dict[tuple[int, SessionId], str] = {
+    (2021, "sprint"): "Sprint Qualifying",
+    (2023, "sprint-qualifying"): "Sprint Shootout",
+}
+"""What the sessions were called at first."""
 TRACK_STATES: dict[str, TrackState] = {
     "1": "green",
     "2": "yellow",
@@ -169,8 +174,7 @@ class TimingSource:
 
     def _url(self, event: str, session: SessionId, name: str) -> str:
         root = f"https://raw.githubusercontent.com/TracingInsights/{self.year}/main"
-        is_shootout = self.year == 2023 and session == "sprint-qualifying"
-        folder = "Sprint Shootout" if is_shootout else FOLDERS[session]
+        folder = OTHER_FOLDERS.get((self.year, session), FOLDERS[session])
         return f"{root}/{event}/{folder}/{name}.json"
 
     def _read[M: BaseModel](self, shape: type[M], event: str, session: SessionId, name: str) -> M:

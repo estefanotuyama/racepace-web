@@ -206,7 +206,7 @@ class OfficialSource:
             circuit=race.Circuit.circuitName,
             city=race.Circuit.Location.locality,
             country=race.Circuit.Location.country,
-            starts=_in_order({name: when.utc() for name, when in starts.items() if when}),
+            starts=_in_order(starts),
             race=tuple(_row(finisher) for finisher in results),
             sprint=tuple(_row(finisher) for finisher in sprint),
             driver_numbers={row.Driver.driverId: row.number for row in results},
@@ -221,11 +221,12 @@ class OfficialSource:
         )
 
 
-def _in_order(starts: dict[SessionId, datetime | None]) -> dict[SessionId, datetime | None]:
-    """As they were driven. In 2023 sprint qualifying came after qualifying."""
-    if None in starts.values():
-        return starts
-    return dict(sorted(starts.items(), key=lambda session: session[1]))
+def _in_order(starts: dict[SessionId, _When | None]) -> dict[SessionId, datetime | None]:
+    """As they were driven, which was not the same on every weekend with a sprint. In 2021 only the
+    day is known, and on each day the order given is right."""
+    held = [(session, when) for session, when in starts.items() if when is not None]
+    held.sort(key=lambda one: (one[1].date, one[1].time or ""))
+    return {session: when.utc() for session, when in held}
 
 
 def _row(row: _Finisher) -> OfficialRaceRow:
