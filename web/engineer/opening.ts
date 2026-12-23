@@ -55,11 +55,10 @@ export function openingOf(
   }
 }
 
-/** How the title was won, and what one could ask about the year. */
+/** How the title was won, and what one could ask about that year. */
 export function seasonOpening(season: Season, nameOf: (name: string) => string): Opening {
   const last = season.weekends.at(-1)
   const [first, second] = last?.drivers ?? []
-  const [, , third, fourth] = last?.teams ?? []
   if (!last || !first || !second) throw new Error('A season needs two drivers')
   const { settledAt, settledInRound } = seasonStory(season, 'drivers', [
     first.driver,
@@ -67,19 +66,38 @@ export function seasonOpening(season: Season, nameOf: (name: string) => string):
   ]).outcome.values
   const [champion, rival] = [nameOf(first.driver), nameOf(second.driver)]
   const isSettled = settledAt?.is === 'name' && settledInRound?.is === 'name'
+  const overtaken = season.weekends
+    .map((weekend) => weekend.drivers[0]?.driver)
+    .findLast((leader) => leader && leader !== first.driver)
+  const [driver, chaser] = closest(last.drivers.slice(1, 10))
+  const [team, challenger] = closest(last.teams.slice(0, 4))
   return {
     title: isSettled ? `${champion} won the title` : `${champion} leads ${rival}`,
     text: isSettled
       ? `It was settled at the ${settledAt.name}, round ${settledInRound.name} of ${season.weekends.length}. ${rival} came second, with ${second.points} points to ${first.points}.`
       : `${first.points} points to ${second.points} after round ${last.round}.`,
     questions: [
-      `When was ${champion} sure of the title?`,
-      `Did ${rival} ever lead?`,
-      ...(third && fourth
-        ? [`Who won the fight between ${nameOf(third.team)} and ${nameOf(fourth.team)}?`]
+      overtaken
+        ? `When did ${champion} pass ${nameOf(overtaken)} for good?`
+        : `Did ${rival} ever lead?`,
+      ...(driver && chaser
+        ? [`Was ${nameOf(driver.driver)} ahead of ${nameOf(chaser.driver)} all year?`]
+        : []),
+      ...(team && challenger
+        ? [`Who won the fight between ${nameOf(team.team)} and ${nameOf(challenger.team)}?`]
         : []),
     ],
   }
+}
+
+/** The two neighbours in the standings with the fewest points between them. */
+function closest<T extends { points: number }>(standings: readonly T[]): readonly T[] {
+  const pairs = standings.flatMap((ahead, place) => {
+    const behind = standings[place + 1]
+    return behind ? [[ahead, behind] as const] : []
+  })
+  const gap = ([ahead, behind]: readonly [T, T]) => ahead.points - behind.points
+  return pairs.toSorted((one, other) => gap(one) - gap(other))[0] ?? []
 }
 
 /** Who took pole, and what one could ask about it. */
