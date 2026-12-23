@@ -1,5 +1,5 @@
 import type { Season, Weekend } from '@racepace/core/session'
-import { type ReactNode, use, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { use, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { loadSeason, prepareSession } from '../files'
 import { Chevron, namesOf, seasonColours, sessionName, weekendName } from '../ui'
 import { YEARS } from '../view'
@@ -46,18 +46,7 @@ export function WeekendPicker({ season, weekend, session }: PickerProps) {
       <dialog ref={dialog} className="picker" aria-label="Choose a weekend">
         <div className="picker-inside">
           <div className="picker-head">
-            <Tabs label="Season" open={year}>
-              {YEARS.map((one) => (
-                <button
-                  key={one}
-                  type="button"
-                  aria-current={one === year ? true : undefined}
-                  onClick={() => startMove(() => setYear(one))}
-                >
-                  {one}
-                </button>
-              ))}
-            </Tabs>
+            <SeasonMenu year={year} onChoose={(one) => startMove(() => setYear(one))} />
             <button type="button" className="button" onClick={() => dialog.current?.close()}>
               Close
             </button>
@@ -79,16 +68,24 @@ function OtherYear({ year, session }: { year: number; session: string }) {
   return <Weekends season={use(loadSeason(`${year}`))} session={session} open={null} />
 }
 
-/** Every season, on the page of one. */
-export function SeasonTabs({ year }: { year: number }) {
+/** Every season, in the list the device itself opens. */
+export function SeasonMenu(props: { year: number; onChoose: (year: number) => void }) {
+  const { year, onChoose } = props
   return (
-    <Tabs label="Season" open={year}>
-      {YEARS.map((one) => (
-        <a key={one} aria-current={one === year ? 'page' : undefined} href={`/${one}`}>
-          {one}
-        </a>
-      ))}
-    </Tabs>
+    <label className="button choice season-menu">
+      {year} <span>season</span> <Chevron />
+      <select
+        aria-label="Season"
+        value={year}
+        onChange={(event) => onChoose(Number(event.target.value))}
+      >
+        {YEARS.map((one) => (
+          <option key={one} value={one}>
+            {one}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 
@@ -166,9 +163,23 @@ function WeekendLink(props: {
   )
 }
 
+/** The sessions of a weekend in one line. Where there is no room for all of them it scrolls. */
 export function SessionTabs({ season, weekend, session }: PickerProps) {
+  const tabs = useRef<HTMLElement>(null)
+  // The open one can be out of sight.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another open tab is what moves them
+  useEffect(() => {
+    const chosen = tabs.current?.querySelector<HTMLElement>('[aria-current]')
+    if (chosen) tabs.current?.scrollTo({ left: chosen.offsetLeft - tabs.current.offsetLeft - 24 })
+    if (tabs.current) markHidden(tabs.current)
+  }, [weekend.id, session])
   return (
-    <Tabs label="Session" open={`${weekend.id} ${session}`}>
+    <nav
+      ref={tabs}
+      className="tab-line"
+      aria-label="Session"
+      onScroll={(event) => markHidden(event.currentTarget)}
+    >
       {weekend.sessions.map(({ id, files }) => (
         <a
           key={id}
@@ -181,35 +192,6 @@ export function SessionTabs({ season, weekend, session }: PickerProps) {
           {sessionName(id)}
         </a>
       ))}
-    </Tabs>
-  )
-}
-
-type TabsProps = {
-  label: string
-  /** Which one is open. */
-  open: string | number
-  children: ReactNode
-}
-
-/** One line of choices. Where there is no room for all of them it scrolls. */
-function Tabs({ label, open, children }: TabsProps) {
-  const tabs = useRef<HTMLElement>(null)
-  // The open one can be out of sight.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another open tab is what moves them
-  useEffect(() => {
-    const chosen = tabs.current?.querySelector<HTMLElement>('[aria-current]')
-    if (chosen) tabs.current?.scrollTo({ left: chosen.offsetLeft - tabs.current.offsetLeft - 24 })
-    if (tabs.current) markHidden(tabs.current)
-  }, [open])
-  return (
-    <nav
-      ref={tabs}
-      className="tab-line"
-      aria-label={label}
-      onScroll={(event) => markHidden(event.currentTarget)}
-    >
-      {children}
     </nav>
   )
 }
