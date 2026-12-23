@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import type { Refusal } from '@racepace/core/protocol'
 import type { Env } from '../settings'
 
 export { isOverBudget, openMeter } from './meter'
@@ -29,12 +30,19 @@ type Day = {
   visitors: Record<string, { questions: number; spentUsd: number }>
 }
 
-export type Refusal = 'visitor-limit' | 'budget-used' | 'crowded'
 export type Admission =
-  { isAdmitted: true; reservation: string } | { isAdmitted: false; because: Refusal }
+  { isAdmitted: true; reservation: string } | { isAdmitted: false; because: Refusal['error'] }
 
 /** The one place that knows what was spent today. */
 export const limitsOf = (env: Env) => env.LIMITS.get(env.LIMITS.idFromName('all'))
+
+/** A day of limits ends at midnight UTC. */
+export function nextDay(nowMs: number): string {
+  const now = new Date(nowMs)
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+  ).toISOString()
+}
 
 /** There is one of these, and it handles one request at a time, so nothing slips past together. */
 export class Limits extends DurableObject<Env> {
@@ -99,7 +107,7 @@ const visitorIn = (day: Day, visitor: string) =>
 const fits = (usd: number, limit: number) => usd <= limit + 1e-9
 
 /** Money that is only reserved may come back in seconds, so that refusal says to try again soon. */
-function whyNot(day: Day, visitor: string): Refusal | null {
+function whyNot(day: Day, visitor: string): Refusal['error'] | null {
   const { questions, spentUsd } = visitorIn(day, visitor)
   const open = Object.values(day.open)
   const own = open.filter((one) => one.visitor === visitor)

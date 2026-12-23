@@ -7,6 +7,8 @@ import { Steps } from './Steps'
 import type { Ending, Exchange } from './useEngineer'
 import { useFollow } from './useFollow'
 
+const SOURCE = 'https://github.com/estefanotuyama/racepace'
+
 type Props = {
   exchanges: readonly Exchange[]
   nameOf: (code: string) => string
@@ -45,7 +47,29 @@ export function Talk({ exchanges, nameOf, onShow, onAskAgain }: Props) {
   )
 }
 
-const ENDINGS: Record<Ending, { text: string; canRetry: boolean }> = {
+type DayOver = 'visitor-limit' | 'budget-used'
+
+/** The day is over for this visitor, or for everybody. Nothing they do now changes that. */
+const DAY_OVER: Record<DayOver, { title: string; text: string }> = {
+  'visitor-limit': {
+    title: 'You’ve used your questions for now',
+    text: 'RacePace is a free portfolio project. Its AI engineer runs on a small daily budget, shared so that everyone gets a turn.',
+  },
+  'budget-used': {
+    title: 'No more questions for now',
+    text: 'RacePace is a free portfolio project. Its AI engineer runs on a small daily budget, and visitors have used it up.',
+  },
+}
+const KEEPS_WORKING = 'Replays, charts and results keep working.'
+
+/** today at 21:00. The day of limits rarely ends at the visitor's own midnight. */
+export function whenText(at: Date): string {
+  const isToday = at.toDateString() === new Date().toDateString()
+  const time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return `${isToday ? 'today' : 'tomorrow'} at ${time}`
+}
+
+const ENDINGS: Record<Exclude<Ending, DayOver>, { text: string; canRetry: boolean }> = {
   stopped: { text: 'Stopped.', canRetry: true },
   busy: { text: 'I was still busy with the question before.', canRetry: true },
   'too-long': {
@@ -56,20 +80,16 @@ const ENDINGS: Record<Ending, { text: string; canRetry: boolean }> = {
     text: 'That was the last question of this conversation. Start over to go on.',
     canRetry: false,
   },
-  fault: { text: 'Something went wrong on my side.', canRetry: true },
-  'visitor-limit': {
-    text: 'That was your last question for today. Everything else keeps working.',
-    canRetry: false,
+  fault: {
+    text: 'Something went wrong on my side, not with your question.',
+    canRetry: true,
   },
   crowded: {
     text: 'Too many questions at the same moment. Try again in a minute.',
     canRetry: true,
   },
-  'budget-used': {
-    text: 'Today’s budget for questions is used up. Everything else keeps working. Come back tomorrow.',
-    canRetry: false,
-  },
-  offline: { text: 'I could not be reached. Check your connection.', canRetry: true },
+  offline: { text: 'The connection was lost. Try again, or check yours.', canRetry: true },
+  'open-again': { text: 'Questions are open again.', canRetry: true },
 }
 
 function OneExchange(props: {
@@ -79,11 +99,12 @@ function OneExchange(props: {
   onAskAgain: (() => void) | null
 }) {
   const { exchange, nameOf, onShow, onAskAgain } = props
-  const { question, steps, evidence, claims, state } = exchange
+  const { question, steps, evidence, claims, state, againAt } = exchange
   const isWorking = state === 'working'
   const isAnswered = state === 'answered'
   const cards = cardsUnder(claims, evidence)
-  const ending = isWorking || isAnswered ? null : ENDINGS[state]
+  const isOver = state === 'visitor-limit' || state === 'budget-used'
+  const ending = isWorking || isAnswered || isOver ? null : ENDINGS[state]
   return (
     <div className="exchange">
       <p className="asked">{question}</p>
@@ -110,6 +131,18 @@ function OneExchange(props: {
           </div>
         )
       })}
+      {isOver && againAt && (
+        <div className="day-over">
+          <b>{DAY_OVER[state].title}</b>
+          <p>{DAY_OVER[state].text}</p>
+          <p>
+            You can ask again <b>{whenText(againAt)}</b>. {KEEPS_WORKING}
+          </p>
+          <a href={SOURCE} target="_blank" rel="noreferrer">
+            See how it’s built
+          </a>
+        </div>
+      )}
       {ending && (
         <p className="talk-ending">
           <span>{ending.text}</span>
@@ -158,8 +191,12 @@ function cardsUnder(claims: readonly Claim[], evidence: EvidenceByRef): (Evidenc
 }
 
 function spoken(exchange: Exchange, nameOf: (code: string) => string): string {
-  const { steps, claims, evidence, state } = exchange
+  const { steps, claims, evidence, state, againAt } = exchange
   if (state === 'working') return steps.at(-1) ?? 'Reading your question'
+  if (state === 'visitor-limit' || state === 'budget-used') {
+    const { title, text } = DAY_OVER[state]
+    return `${title}. ${text} ${againAt ? `You can ask again ${whenText(againAt)}. ` : ''}${KEEPS_WORKING}`
+  }
   if (state !== 'answered') return ENDINGS[state].text
   return claims
     .map((claim) => [TAGS[claim.tag], inWords(claim, evidence, nameOf)].filter(Boolean).join(': '))

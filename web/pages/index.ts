@@ -2,6 +2,7 @@ import './pages.css'
 
 export { FrameContext, useNewFrame } from './frame'
 export { Header } from './Header'
+export { MissingPage } from './MissingPage'
 export { Opening } from './Opening'
 export { PracticePage } from './PracticePage'
 export { QualifyingPage } from './QualifyingPage'

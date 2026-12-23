@@ -111,7 +111,14 @@ export function Weekends(props: { season: Season; session: string; open: string 
   )
 }
 
-/** Opens the same kind of session as the one on screen, or else the race. */
+/** The same kind of session as the one asked for, or else the race, or else the latest we have. */
+export function sessionToOpen(weekend: Weekend, session: string) {
+  const here = weekend.sessions.filter(({ files }) => files)
+  return (
+    here.find(({ id }) => id === session) ?? here.find(({ id }) => id === 'race') ?? here.at(-1)
+  )
+}
+
 function WeekendLink(props: {
   season: Season
   weekend: Weekend
@@ -121,16 +128,14 @@ function WeekendLink(props: {
   nameOf: (name: string) => string
 }) {
   const { season, weekend, session, isOpen, colourOf, nameOf } = props
-  const here = weekend.sessions.filter(({ files }) => files)
-  const target =
-    here.find(({ id }) => id === session) ?? here.find(({ id }) => id === 'race') ?? here.at(-1)
+  const target = sessionToOpen(weekend, session)
   const day = weekend.sessions.at(-1)?.startsAt
   const inside = (
     <>
       <span className="weekend-when">
         <span>{weekend.round}</span>
         {/* Another kind of session than the one asked for is said before it opens. */}
-        {target && target.id !== session && <span>{sessionName(target.id)}</span>}
+        {target?.id !== session && <span>{target ? sessionName(target.id) : 'Not available'}</span>}
         <span>{day ? dayText(day) : ''}</span>
       </span>
       <b>{weekendName(weekend)}</b>
@@ -149,19 +154,12 @@ function WeekendLink(props: {
       )}
     </>
   )
-  if (!target) {
-    return (
-      <span className="weekend weekend-missing" title="Not here yet">
-        {inside}
-      </span>
-    )
-  }
   return (
     <a
-      className="weekend"
+      className={target ? 'weekend' : 'weekend weekend-missing'}
       aria-current={isOpen ? 'page' : undefined}
-      href={`/${season.year}/${weekend.id}/${target.id}`}
-      onPointerEnter={() => prepare(target.files)}
+      href={`/${season.year}/${weekend.id}/${target?.id ?? 'race'}`}
+      onPointerEnter={() => prepare(target?.files ?? null)}
     >
       {inside}
     </a>
@@ -171,22 +169,18 @@ function WeekendLink(props: {
 export function SessionTabs({ season, weekend, session }: PickerProps) {
   return (
     <Tabs label="Session" open={`${weekend.id} ${session}`}>
-      {weekend.sessions.map(({ id, files }) =>
-        files ? (
-          <a
-            key={id}
-            aria-current={id === session ? 'page' : undefined}
-            href={`/${season.year}/${weekend.id}/${id}`}
-            onPointerEnter={() => prepare(files)}
-          >
-            {sessionName(id)}
-          </a>
-        ) : (
-          <span key={id} title="Not here yet">
-            {sessionName(id)}
-          </span>
-        ),
-      )}
+      {weekend.sessions.map(({ id, files }) => (
+        <a
+          key={id}
+          aria-current={id === session ? 'page' : undefined}
+          data-missing={!files}
+          title={files ? undefined : 'Not available'}
+          href={`/${season.year}/${weekend.id}/${id}`}
+          onPointerEnter={() => prepare(files)}
+        >
+          {sessionName(id)}
+        </a>
+      ))}
     </Tabs>
   )
 }

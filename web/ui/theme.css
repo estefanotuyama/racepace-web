@@ -136,9 +136,11 @@ ul {
   font-weight: 750;
   line-height: 1.16;
 }
-.whole-page p {
+.whole-page-ways {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-top: 4px;
 }
 
 /* Buttons and marks */

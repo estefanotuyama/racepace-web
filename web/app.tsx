@@ -4,6 +4,7 @@ import { loadReplay, loadSeason, loadSession, NotHere } from './files'
 import {
   FrameContext,
   Header,
+  MissingPage,
   Opening,
   PracticePage,
   QualifyingPage,
@@ -12,7 +13,7 @@ import {
   useNewFrame,
 } from './pages'
 import { Catch, sessionName, weekendName } from './ui'
-import { type Place, usePlace } from './view'
+import { LATEST_YEAR, type Place, usePlace, YEARS } from './view'
 import { SharedNote } from './welcome'
 
 export function App() {
@@ -72,7 +73,15 @@ function Body({ season, place }: { season: Season; place: Place }) {
   }
   const weekend = season.weekends.find((one) => one.id === place.weekend)
   const here = weekend?.sessions.find((one) => one.id === (place.session ?? 'race'))
-  if (!weekend || !here?.files) throw new NotHere(window.location.pathname)
+  if (!weekend || !here) throw new NotHere(window.location.pathname)
+  if (!here.files) {
+    return (
+      <>
+        <title>{`${weekendName(weekend)} ${sessionName(here.id)} ${season.year}, RacePace`}</title>
+        <MissingPage {...{ season, weekend }} session={here.id} />
+      </>
+    )
+  }
   return (
     <>
       <title>{`${weekendName(weekend)} ${sessionName(here.id)} ${season.year}, RacePace`}</title>
@@ -107,9 +116,13 @@ function Failure({ error }: { error: Error }) {
   const isMissing = error instanceof NotHere
   return (
     <div className="whole-page" role="alert">
-      <h1>{isMissing ? 'This session is not here' : 'This page didn’t load'}</h1>
-      <p>{isMissing ? 'It may be added later.' : 'Check your connection and try again.'}</p>
+      <h1>{isMissing ? 'There is nothing at this address' : 'This page didn’t load'}</h1>
       <p>
+        {isMissing
+          ? `RacePace has the seasons of ${YEARS.at(-1)} to ${LATEST_YEAR}.`
+          : 'Check your connection and try again.'}
+      </p>
+      <div className="whole-page-ways">
         {!isMissing && (
           <button
             type="button"
@@ -119,10 +132,10 @@ function Failure({ error }: { error: Error }) {
             Try again
           </button>
         )}
-        <a className="button" href="/2026/abu-dhabi/race">
-          Open the Abu Dhabi race
+        <a className="button" href={`/${LATEST_YEAR}`}>
+          See the {LATEST_YEAR} season
         </a>
-      </p>
+      </div>
     </div>
   )
 }
